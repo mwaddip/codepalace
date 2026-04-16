@@ -277,16 +277,39 @@ Each architectural unit has an explicit contract at its boundary. Per the user's
 
 ### 6.2 Experiential (the actual point)
 
-5. **You load the scene and have the "yes, that's what that codebase felt like" reaction.** Binary signal. If yes → phase 2. If no → project ends, no analyzer is built.
-6. **Someone unfamiliar** with the underlying codebase looks at the same scene and, unprompted, says something close to *"wow, why is the room so empty except for those huge boxes?"* — the dysfunction reads without explanation.
+5. **You load the scene and have the "yes, that's what that codebase felt like" reaction** — *or* you don't have it yet, but can see a concrete path to it by tuning the render (not by changing the metaphor).
+6. **Someone unfamiliar** with the underlying codebase looks at the scene and, unprompted, says something close to *"wow, why is the room so empty except for those huge boxes?"* — the dysfunction reads without explanation.
 
-### 6.3 Decision rule
+### 6.3 Decision rule (with tuning loop)
 
-- (5) = no → project ends.
-- (5) = yes and (6) = no → metaphor works for insiders but doesn't teach; re-brainstorm scope before phase 2.
-- (5) = yes and (6) = yes → write the analyzer.
+Three outcomes after loading the first render:
 
-### 6.4 Explicit non-criteria
+- **Yes, it lands.** → proceed to phase 2.
+- **Not yet, but you can see how it would with changes.** → enter the tuning loop (§6.4). Come back to (5) each round.
+- **No, and you don't see a tuning path that would get there.** → project ends. No analyzer is built.
+
+Criterion (6) is evaluated only after (5) is a firm yes. If (5) is yes but (6) is no, the metaphor works for insiders but doesn't teach — pause for a fresh brainstorm before phase 2, don't just proceed.
+
+### 6.4 Tuning loop
+
+When (5) is "not yet, but I can see it with changes," iterate on the **render**, not on the metaphor or scope. Legitimate tuning dimensions:
+
+- **Scale:** `bytes_per_voxel`, `min_voxels_per_item`.
+- **Camera:** elevation, azimuth, zoom ranges, tween speed.
+- **Materials:** room / wall / floor colors, box colors and textures, sealed-crate treatment, lighting.
+- **Layout:** box packing algorithm, furniture placement, door geometry (width, swing).
+- **Labels:** placement, size, visibility thresholds per LOD tier.
+- **Affordances:** hover tooltips, click highlights, transition easing.
+- **Scene content:** which rooms, which deps per room, byte values — the hand-authored scene can be re-authored if the illustrative choices don't carry the feeling.
+
+**Out of tuning (these mean the metaphor is wrong, not the execution):**
+
+- Changing the core metaphor (e.g., boxes → shelves, rooms → buildings).
+- Adding features scoped to later phases (first-person, Marie Kondo, before/after diffs, multiple ecosystems, analyzer work).
+
+**Budget:** you call the loop done. Either you get to yes, or you lose faith that tuning will get there. No hard round count — but if you've cycled through the tuning list and nothing's landing, that's the signal to stop rather than invent new tuning dimensions.
+
+### 6.5 Explicit non-criteria
 
 - Performance, accessibility, mobile, i18n — not measured.
 - Test coverage beyond Unit B/C invariant inspection.
