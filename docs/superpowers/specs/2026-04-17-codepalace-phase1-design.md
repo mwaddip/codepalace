@@ -1,0 +1,331 @@
+# CodePalace — Phase 1 Design (Metaphor Test)
+
+**Date:** 2026-04-17
+**Status:** Draft, pending user review
+**Scope:** Phase 1 only — metaphor test with hand-authored scene data. No static analysis, no distribution.
+
+---
+
+## 1. Overview
+
+Phase 1 is a **metaphor test**, not a production tool. The question being answered: *does the spatial "rooms + boxes + furniture" visualization produce genuine insight about code bloat, or does it merely seem clever on paper?*
+
+**Approach.** Build only the renderer. Feed it a hand-authored `scene.json` that encodes an illustrative early-stage BlockHost Cardano engine — a codebase we know was full of unopened boxes (`meshjs`, `@emurgo/cardano-serialization-lib` at 8MB, `@blockfrost/blockfrost-js` at 40MB, `libsodium` WASM at 100MB+). Walk the camera through the resulting isometric view. Decide.
+
+**Go/no-go.** If the walk-through produces the *"yes, that is what that codebase felt like"* reaction, phase 2 builds a real static analyzer. If it doesn't, the project ends. Phase 1 must be cheap enough that this binary outcome is acceptable either way.
+
+**Non-hidden pre-existing context:** CLAUDE.md in the repo root is the vision document (rooms = modules, boxes = deps, furniture = functions, sealed crates = WASM, etc.). This spec assumes the reader has read it. CLAUDE.md constraints about shipped artifacts (no WASM, modest distributable) do **not** apply to phase 1 — phase 1 does not ship anything.
+
+---
+
+## 2. Architecture
+
+### 2.1 Pipeline
+
+```
+hand-authored scene.json  ──▶  SchemaValidator  ──▶  SceneLoader  ──▶  Godot scene tree
+                                    │
+                                    └── rejects malformed input with full error list
+```
+
+Two halves:
+- **Scene JSON schema v0** — the renderer-agnostic data contract. Phase 2 will produce scenes from a real analyzer; phase 1 produces them by hand.
+- **Godot 4.x project** — the renderer. Validates, parses, instances a scene tree, runs the camera.
+
+The boundary between halves is the scene JSON. The schema is designed around what the renderer *needs to show*, not around what any particular analyzer can emit. This biases the schema toward honesty.
+
+### 2.2 In scope (phase 1)
+
+- Scene JSON v0 schema definition.
+- A single hand-authored `scene.json` encoding 3-4 rooms of an illustrative early BlockHost Cardano engine.
+- A Godot 4.x project: orthographic camera, pan/zoom/click-to-focus, door-jam via collision, sealed-crate rendering, level-of-detail on zoom.
+- A GDScript schema validator.
+
+### 2.3 Out of scope (deferred or forever)
+
+- Any real static analysis (`ts-morph`, `cargo metadata`, etc.) — phase 2.
+- First-person / walkable mode — phase 3+.
+- Two-mode sizing toggle (code-only vs code+deps) — phase 3+. Phase 1 is **code+deps combined** only, which is where the dysfunction lives.
+- Marie Kondo highlight, before/after diffs, animations, houseguests, dead-code dimming, partially-unpacked boxes — phase 3+.
+- Multiple ecosystems — phase 2+.
+- Installable distribution, cross-platform export, browser build — forever, or until a concrete reason emerges.
+
+---
+
+## 3. Scene JSON v0
+
+### 3.1 Example
+
+```jsonc
+{
+  "version": "0.1",
+  "scale": {
+    "bytes_per_voxel": 100,
+    "min_voxels_per_item": 1
+  },
+  "project": {
+    "name": "blockhost-engine-cardano (early, illustrative)",
+    "ecosystem": "typescript"
+  },
+  "rooms": [
+    {
+      "id": "bw-balance",
+      "label": "bw balance",
+      "code_bytes": 1200,
+      "deps": [
+        {
+          "id": "blockfrost-js",
+          "label": "@blockfrost/blockfrost-js",
+          "bytes": 41943040,
+          "used_exports": 1,
+          "total_exports": 214,
+          "sealed": false
+        },
+        {
+          "id": "libsodium-wasm",
+          "label": "libsodium (WASM)",
+          "bytes": 104857600,
+          "used_exports": 2,
+          "total_exports": null,
+          "sealed": true
+        }
+      ],
+      "functions": [
+        { "id": "fetchBalance", "bytes": 720, "called": true },
+        { "id": "formatOutput", "bytes": 240, "called": true }
+      ],
+      "doors": [
+        { "to": "blockhost-common", "label": "imports config" }
+      ]
+    }
+    // ...bw-send, monitor-service, blockhost-common
+  ]
+}
+```
+
+### 3.2 Field reference
+
+| Path | Type | Semantics |
+|---|---|---|
+| `version` | string | Schema version literal (`"0.1"` for v0). |
+| `scale.bytes_per_voxel` | int ≥ 1 | Rendering hint: how many bytes each voxel of world geometry represents. |
+| `scale.min_voxels_per_item` | int ≥ 1 | Sub-voxel items are rounded up to this size, so a 50-byte function is never invisible. |
+| `project.name` | string | Human label. |
+| `project.ecosystem` | string | One of `typescript`, `rust`, `python` (phase 1 uses `typescript`). |
+| `rooms[]` | array | The modules / components. |
+| `rooms[].id` | string | Unique within the scene. |
+| `rooms[].label` | string | Display name. |
+| `rooms[].code_bytes` | int ≥ 0 | **Source** bytes the author wrote in this room (your code, not compiled). |
+| `rooms[].deps[].id` | string | Unique within the room. |
+| `rooms[].deps[].bytes` | int ≥ 0 | **Shipped dist** bytes of this dependency (`npm install` size of the package's own files). |
+| `rooms[].deps[].used_exports` | int ≥ 0 | How many exports the room actually imports. Always known — the import list is in your source. |
+| `rooms[].deps[].total_exports` | int ≥ 0 \| null | Total exports available in the dep. `null` when the dep is `sealed` (cannot inspect internals). |
+| `rooms[].deps[].sealed` | bool | `true` for WASM blobs or other opaque artifacts whose internals cannot be inspected. |
+| `rooms[].functions[].bytes` | int ≥ 0 | Source bytes of this function. |
+| `rooms[].functions[].called` | bool | Whether the function is invoked anywhere (for future dead-code work; phase 1 may ignore). |
+| `rooms[].doors[].to` | string | The `id` of another room in the scene. |
+| `rooms[].doors[].label` | string | Human description of the import relationship. |
+
+### 3.3 Sizing rule (renderer)
+
+The renderer derives room and contents geometry from the schema:
+
+- **Room volume** = Σ(`code_bytes` + each `dep.bytes` + each `function.bytes`) / `bytes_per_voxel`, with a floor of `min_voxels_per_item` for any sub-voxel item.
+- **Each box volume** = `dep.bytes` / `bytes_per_voxel`.
+- **Each furniture volume** = `function.bytes` / `bytes_per_voxel`, floored to the minimum.
+- **Boxes and furniture live inside the room.** Walls do not bulge. The room is always big enough to contain its contents, because the room's size *is* its contents.
+- **Dysfunction is conveyed by proportion.** A 1.2KB + 145MB room renders as a warehouse with a single voxel of folding-chair furniture.
+
+**Unit semantics are intentionally different across fields.** `code_bytes` and `function.bytes` are source bytes (what you wrote). `dep.bytes` is shipped dist bytes (the baggage each dep brings). These answer different questions, so they use different units. Do not try to normalize.
+
+### 3.4 Hand-authored scene target for phase 1
+
+The canonical `scene.json` encodes ~3-4 rooms illustrative of an early BlockHost Cardano engine:
+
+- `bw-balance` — tiny script (~1 KB), imports `blockfrost-js` (one function used) and `libsodium-wasm` (one used). Demonstrates a room dominated by one regular box and one sealed crate.
+- `bw-send` — larger script, imports `cardano-serialization-lib` (8 MB), `blockfrost-js`, `libsodium-wasm`, `meshjs`. Demonstrates multiple co-located big boxes.
+- `monitor-service` — polls chain; imports `meshjs`, `blockfrost-js`, `libsodium-wasm`. Demonstrates repeated occurrence of the same bloat across modules.
+- `blockhost-common` — shared library room; smaller, no big deps. Exists to have a room the others connect to via doors, demonstrating between-room navigation.
+
+Exact byte values for dep sizes are taken from real install sizes known at the time of the early Cardano engine commit. Used-exports counts are illustrative: 1-3 per dep is typical, per the user's recollection ("a huge WASM is loaded into memory for 1 or 2 functions inside it").
+
+---
+
+## 4. Renderer (Godot 4.x)
+
+### 4.1 Stack
+
+- **Engine:** Godot 4.x.
+- **Language:** GDScript.
+- **Runtime:** Godot editor — run via the editor's play button. No export, no distribution.
+- **Browser:** not used.
+
+### 4.2 Project structure
+
+```
+phase1/
+  project.godot
+  scenes/
+    World.tscn          # root: camera, lights, placeholder for loaded rooms
+    Room.tscn           # reusable: floor, walls, door mounts, content slots
+    Box.tscn            # reusable: dep crate (regular or sealed)
+    Furniture.tscn      # reusable: function block
+  scripts/
+    SceneLoader.gd      # parses scene.json, instances World
+    SchemaValidator.gd  # Unit B — validates scene.json against v0
+    RoomLayout.gd       # packs boxes inside a room
+    DoorJam.gd          # computes door-jam from box positions
+    CameraController.gd # iso pan/zoom/click-to-focus
+  data/
+    scene.json          # canonical hand-authored scene
+    scene.invalid.json  # deliberately-broken, for validator spot-checks
+```
+
+### 4.3 Camera and interaction
+
+- `Camera3D` with `projection = ORTHOGONAL`, fixed isometric angle (~30° elevation, 45° azimuth).
+- Mouse drag → pan. Mouse wheel → zoom (modifies `size`).
+- Click on a room → camera tweens to a framed close-up of that room. Click empty space → tween back to overview.
+- No first-person movement. No gamepad. No WASD.
+
+### 4.4 Layout algorithm (rooms)
+
+For each room:
+1. Instance `Room.tscn` sized per the schema.
+2. Place boxes along the wall opposite the door, stacking from the back. When the back wall is full, spill toward the door.
+3. Place furniture in whatever floor remains.
+4. Each door's swing arc is checked against box footprints. If any box occupies any voxel of the arc, mark the door jammed.
+
+Door-jam emerges from geometry; it is not declared in the scene JSON.
+
+### 4.5 Level of detail
+
+- **Zoomed out:** rooms are solid labeled blocks. No internal detail.
+- **Mid zoom:** box outlines and dep names visible.
+- **Zoomed in:** full detail — `used_exports / total_exports` on hover for regular boxes; sealed crates show their name but no internal stats; individual furniture labeled.
+
+### 4.6 Sealed crate rendering
+
+- Opaque dark material (no transparency, no internal geometry).
+- Name label outside the crate.
+- **No** `used_exports` / `total_exports` affordance, because those fields are `null` for sealed crates.
+- Visually distinct from regular boxes (different material / color).
+
+---
+
+## 5. Contracts (Design by Contract)
+
+Each architectural unit has an explicit contract at its boundary. Per the user's practice, contracts live at the architectural (not function) level.
+
+### 5.1 Unit A — Scene JSON Schema v0 (data contract)
+
+- **Preconditions (for a scene to be valid):**
+  - The input is syntactically valid JSON.
+  - Required top-level fields are present: `version`, `scale`, `project`, `rooms`.
+- **Postconditions (for any consumer reading a valid scene):**
+  - All rooms, deps, functions, and doors can be iterated without null-check surprises on required fields.
+  - All size values are non-negative integers in defined units.
+- **Invariants (must hold for every valid scene):**
+  1. Every `room.id` is unique within the scene.
+  2. Every `dep.id` is unique within its parent room.
+  3. All `bytes`, `code_bytes`, `used_exports`, `total_exports` are non-negative integers (or `null` where allowed).
+  4. `used_exports ≤ total_exports` when both are non-null.
+  5. `sealed: true` ⇒ `total_exports == null` and `used_exports` may be any non-negative integer.
+  6. `code_bytes ≥ Σ function.bytes` within each room (named functions are a subset of all source bytes).
+  7. Every `door.to` resolves to an existing `room.id` in the same scene.
+  8. `scale.bytes_per_voxel ≥ 1` and `scale.min_voxels_per_item ≥ 1`.
+
+### 5.2 Unit B — Schema Validator
+
+- **Preconditions:** input is either a JSON string or a parsed object; not null.
+- **Postconditions:** returns either
+  - `{ ok: true, scene }` where `scene` is the typed object and every Unit A invariant has been verified; or
+  - `{ ok: false, errors }` where `errors` is a non-empty list of every violation found.
+- **Invariants:**
+  1. Never returns `ok: true` for a scene that violates any Unit A invariant.
+  2. Validation is pure: no I/O beyond reading input, no mutation of input.
+  3. Deterministic: same input → same output.
+  4. Reports *all* violations found, not just the first (hand-authoring needs full feedback to iterate).
+
+### 5.3 Unit C — Renderer
+
+- **Preconditions:**
+  - Receives a scene object that satisfies Unit A invariants.
+  - Runs inside Godot 4.x runtime (editor or export).
+- **Postconditions:**
+  - An interactive isometric view is mounted in the Godot viewport.
+  - The user can pan (drag), zoom (wheel), and click a room to focus.
+  - Each room's visual volume reflects its sized contents per §3.3.
+  - Doors visibly jam when their swing arc intersects a placed box.
+- **Invariants:**
+  1. **No box extends beyond its room's walls.** Boxes can fill a room; they cannot pierce it.
+  2. **No content under-renders.** Any item smaller than `min_voxels_per_item` is rendered at exactly that minimum; items never disappear due to scale.
+  3. **Sealed crates never reveal internals.** No `used_exports / total_exports` affordance is rendered for any dep with `sealed: true`.
+  4. **Door-jam state is derived, never declared.** Computed from current box placement and door swing arcs; no "this door is jammed" field exists in the schema.
+  5. **Renderer reads, does not write.** The scene object is not mutated by rendering.
+
+---
+
+## 6. Success criteria
+
+### 6.1 Mechanical (verifiable)
+
+1. `SchemaValidator` rejects every Unit A violation in `scene.invalid.json` (a deliberately-malformed test scene), and accepts the canonical `scene.json`.
+2. The Godot project runs `scene.json` from the editor without errors. Pan / zoom / click behave per §4.3.
+3. Unit C invariants hold under inspection: no box pierces a wall; no item vanishes at any zoom; no sealed crate shows `used/total` text; door-jam is observable only when a box is in the swing arc.
+4. The canonical scene encodes "early BlockHost Cardano engine"-shaped data: 3-4 rooms, 4 heavy deps including 1-2 sealed crates, sizes producing visible dysfunction (warehouse rooms with folding-chair furniture, ≥ 1 jammed door).
+
+### 6.2 Experiential (the actual point)
+
+5. **You load the scene and have the "yes, that's what that codebase felt like" reaction.** Binary signal. If yes → phase 2. If no → project ends, no analyzer is built.
+6. **Someone unfamiliar** with the underlying codebase looks at the same scene and, unprompted, says something close to *"wow, why is the room so empty except for those huge boxes?"* — the dysfunction reads without explanation.
+
+### 6.3 Decision rule
+
+- (5) = no → project ends.
+- (5) = yes and (6) = no → metaphor works for insiders but doesn't teach; re-brainstorm scope before phase 2.
+- (5) = yes and (6) = yes → write the analyzer.
+
+### 6.4 Explicit non-criteria
+
+- Performance, accessibility, mobile, i18n — not measured.
+- Test coverage beyond Unit B/C invariant inspection.
+- Cross-browser or cross-platform compatibility.
+- Code quality metrics on the renderer itself (prototype code).
+
+---
+
+## 7. Non-goals
+
+### 7.1 Deferred to phase 2 (analyzer)
+
+- Any static analysis backend (`ts-morph`, `cargo metadata`, `importlab`, etc.).
+- Multiple ecosystem support.
+
+### 7.2 Deferred to phase 3+ (richer renderer)
+
+- First-person walkable mode (WASD, mouse-look).
+- Two-mode sizing toggle (code-only vs code+deps).
+- Before/after diffs (two scenes, animated transition).
+- Marie Kondo highlight mode (color-code by % used).
+- Houseguest visualization (transitive deps distinct from direct).
+- Furniture-never-sat-on dead-code dimming (beyond the schema's `called` bool, which is collected but unused in phase 1).
+- Partially-unpacked boxes (extracted functions on a shelf next to the carton).
+- Any animation.
+- ASCII / terminal renderer.
+
+### 7.3 Out of scope entirely (unless concrete need appears)
+
+- Installable package, CLI, or distribution.
+- Cross-browser / cross-platform compatibility.
+- Accessibility, mobile support, i18n.
+- Documentation beyond this spec.
+
+---
+
+## 8. Open items
+
+- **`bytes_per_voxel` value.** Draft pick is 100. User has not explicitly confirmed; this is a rendering-scale choice that can be tuned once the canonical scene is visible.
+- **Exact dep-set per room.** User has confirmed four heavy deps (`meshjs`, `@emurgo/cardano-serialization-lib`, `@blockfrost/blockfrost-js`, libsodium WASM). Precise which-room-uses-which distribution for the canonical scene is to be finalized during authoring; the shape above is the current plan.
+
+These are tuning decisions that do not block phase 1's shape.
