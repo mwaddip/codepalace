@@ -1,0 +1,17 @@
+; Engine configuration file.
+; Generated manually for CodePalace phase 1.
+
+config_version=5
+
+[application]
+
+config/name="CodePalace Phase 1"
+config/description="Metaphor test: hand-authored scene walkthrough"
+run/main_scene="res://scenes/World.tscn"
+config/features=PackedStringArray("4.2", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
