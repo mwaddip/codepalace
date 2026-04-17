@@ -2,74 +2,58 @@
 
 ## What CodePalace is
 
-A spatial visualizer for code bloat. Each module is a **room**, function calls are **furniture**, external dependencies are **unopened boxes** — so you can walk through a codebase and *see* where the weight lives. Full vision is in `CLAUDE.md`. Phase 1's goal (from `docs/superpowers/specs/2026-04-17-codepalace-phase1-design.md`) is a metaphor test: build the renderer with hand-authored data, decide whether the metaphor clicks, and only then invest in the analyzer.
+A spatial visualizer for code bloat. Modules → rooms, functions → furniture, third-party deps → boxes stacked in rooms, non-code files (icons, templates, configs, docs) → paintings on walls. Full vision in `CLAUDE.md`.
 
-## What's done
+Phase 1 built the metaphor-test renderer with a hand-authored scene. Phase 2 defines a language-agnostic palace model and real analyzers that produce scenes from actual codebases.
 
-**Phase 1 plan (all 27 tasks): complete.** 46/46 GUT tests green. Plan at `docs/superpowers/plans/2026-04-17-codepalace-phase1.md`; verification checklist at `phase1/PHASE1_VERIFICATION.md`.
+## Phase 2 (current focus)
 
-**Visual template iteration: complete, polished.** The spec's original "rooms on a grid" layout did not communicate the metaphor once rendered. We pivoted to a **hallway-based layout**:
+**Design spec committed** — `docs/superpowers/specs/2026-04-17-codepalace-palace-model-design.md`
 
-- Hallway corridor with N/S entry/exit doors.
-- Rooms attach to the east and west sides via doors in the long walls.
-- Rooms have per-room `z_width` (along hallway) and `x_depth` (perpendicular), both varying with data.
-- Ordering: **alternating** (east/west/east/west) chosen after comparing split and sorted-alternated.
-- Doors staggered per room: `DOOR_STAGGER = 0.25` (east doors near room's north edge, west near south).
-- Partition walls between adjacent same-side rooms size to the deeper neighbour.
-- Visual polish: warm-brown floor/wall materials, dark threshold strips at every door, cycled per-room floor tints, shadows from a directional light with ambient fill.
+- 8 primitives: super-hallway, hallway, sub-hallway, room, furniture, box, painting, door.
+- Recursive static palace — one scene, no scene-switching. Meta → submodule → inner dispatcher all first-class.
+- Procedural identity via SHA-256 hashes: canonical `path::symbol` for functions; name for rooms and hallways; package name for dep boxes; filename + category for paintings.
+- Scene.json schema v1 with a recursive `root` node.
+- Design-by-contract per architectural unit (§7).
+- **Two view modes plumbed:** source view (spec'd here) and shipped view (plumbing only, deferred). `project.view` is a required field.
 
-Spec §9 (added post-hoc) documents this pivot. Memory `project_hallway_layout.md` captures the architectural decisions and constants.
+**Implementation plan committed** — `docs/superpowers/plans/2026-04-17-codepalace-ts-frontend-source-view.md`
 
-**Live templates:**
-- `phase1/scenes/HallwayDemo.tscn` + `HallwayDemo.gd` — single empty hallway, iteration sandbox.
-- `phase1/scenes/HallwayVariants.tscn` + `HallwayVariants.gd` — **current default scene**. Polished, alternating, four rooms (A 6×10, B 12×14, C 20×20, D 4×7). Room interiors are **empty**.
+- 15 TDD tasks building `analyzers/ts/` — a Node.js package using `ts-morph`, `node:test`, `tsx`.
+- Corpus for end-to-end test: `blockhost-engine-cardano` (46 TS files, 6764 LOC) via `BLOCKHOST_CARDANO_PATH` env var; default path `/home/mwaddip/projects/blockhost/blockhost-engine-cardano`.
+- Known gaps deferred (all documented in the plan's self-review): shared-utility duplication (spec §5.6), cross-room doors, per-symbol byte measurement, dep `used_exports` / `total_exports`.
+- No code yet — plan is ready for a fresh session to execute task-by-task.
 
-## Camera controls (both scenes)
+## Phase 1 state (unchanged)
 
-- **Left-drag** → pan (moves orbit centre)
-- **Mouse wheel** → zoom
-- **Q / E** → orbit around vertical axis (90°/s)
+Phase 1 plan complete. 46/46 GUT tests green. `phase1/scenes/HallwayVariants.tscn` is the polished main scene — 4 empty rooms (A 6×10, B 12×14, C 20×20, D 4×7) on a hallway. Room interiors are empty (the "fill the rooms" follow-up task was parked when the 2026-04-17 session pivoted to phase 2). `HANDOFF.md` still describes the fill-rooms task if you want to return to it; it is not the current priority.
 
-## What's NOT done
-
-1. **Rooms are empty.** No boxes (deps), no furniture (functions) inside any room. This is the natural next task.
-2. **`World.gd` still uses the old grid layout.** It hasn't been rebuilt for the hallway model. The canonical `scene.json` (4 BlockHost-Cardano rooms) exists and is validated, but rendering it through `World.gd` gives the old broken output, not the hallway.
-3. **`z_width` / `x_depth` aren't derived from data yet.** The template uses hand-picked numbers (`A 6×10`, etc.). A rule is needed — likely `z_width ∝ f(function bytes)` and `x_depth ∝ f(dep bytes)`, with a minimum floor for door fit. Noted in spec §8 open items.
-4. **Door-jam reinterpretation.** Spec §5.3 invariant 4 was about boxes jamming room doors. In the hallway model, each room has one door into the hallway. Same semantics still apply (box-swing-arc collision) but need to be reimplemented at the room-interior level.
-5. **Spec §4 is partially obsolete** — §4.2-4.4 describe the grid layout. §9 supersedes it. The plan document has the same drift.
-
-## Current main scene
-
-`run/main_scene` is `res://scenes/HallwayVariants.tscn`. Switch to `HallwayDemo.tscn` or `World.tscn` by editing `phase1/project.godot`.
-
-## Run
+### Run / test phase 1
 
 ```bash
 ~/.local/bin/godot --path /home/mwaddip/projects/codepalace/phase1
+cd phase1 && godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 ```
 
-or open the project in the editor (`-e` flag) and F5.
+## Next task
 
-## Tests
+**Execute the TS frontend plan in a fresh session.** Start at Task 1 (package scaffolding in `analyzers/ts/`). Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`. The plan is self-contained: 15 tasks with complete code snippets, tests, and commit messages.
 
-```bash
-cd phase1
-godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
-```
+Alternative paths (not started, deferred per spec §9):
 
-46/46 should pass. No new tests have been added for the hallway template (it's visual iteration, not unit-testable in the normal sense).
+- **Renderer v1 extension** (phase 2.2) — nested hallways, paintings, identity-hash traits. Needed for the phase-1 renderer to actually visualize a scene.json v1. Independent of the TS frontend; can be done before, after, or in parallel.
+- **Shipped-view frontend** (phase 2.6) — after source-view is validated.
+- **Additional language frontends** (Rust, Python, Go) — after TS is validated.
 
 ## Key files
 
 - `CLAUDE.md` — vision document.
-- `docs/superpowers/specs/2026-04-17-codepalace-phase1-design.md` — spec, §9 has the hallway update.
-- `docs/superpowers/plans/2026-04-17-codepalace-phase1.md` — original plan (outdated in layout details).
-- `phase1/PHASE1_VERIFICATION.md` — mechanical criteria checklist.
-- `phase1/scripts/HallwayVariants.gd` — current reference for visual language.
-- `phase1/scripts/CameraController.gd` — orbital camera used by both templates.
-- `OVERNIGHT_REPORT.md` — earlier session summary (from the 27-task implementation pass).
+- `docs/superpowers/specs/2026-04-17-codepalace-phase1-design.md` — phase 1 design (scene v0).
+- `docs/superpowers/specs/2026-04-17-codepalace-palace-model-design.md` — phase 2 design (scene v1, palace model).
+- `docs/superpowers/plans/2026-04-17-codepalace-phase1.md` — phase 1 plan (executed).
+- `docs/superpowers/plans/2026-04-17-codepalace-ts-frontend-source-view.md` — **phase 2.3 plan (next to execute).**
+- `phase1/PHASE1_VERIFICATION.md` — phase 1 mechanical criteria.
+- `phase1/scripts/HallwayVariants.gd` — current phase 1 renderer reference.
+- `phase1/scripts/CameraController.gd` — orbital camera.
+- `HANDOFF.md` — prompt for the parked "fill the rooms" phase-1 task.
 - Per-project memory: `~/.claude/projects/-home-mwaddip-projects-codepalace/memory/` — auto-loaded.
-
-## Next task
-
-See `HANDOFF.md` for the prompt to start the next session on. Short version: **fill the rooms** — put boxes (deps) and furniture (functions) inside each room of `HallwayVariants`, respecting room dimensions and avoiding the wall-clipping issues encountered earlier.
