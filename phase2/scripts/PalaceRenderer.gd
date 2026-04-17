@@ -26,11 +26,11 @@ const DOOR_H: float = 3.0
 const DOOR_STAGGER: float = 0.25
 
 # --- Sizing: code_bytes → floor side in voxels ---
-# side = max(SIDE_MIN, ceil(sqrt(code_bytes / SIZE_SCALE))).
-# SIZE_SCALE is a knob; smaller → bigger rooms. Chosen so the corpus's
-# 127KB-room ~= 16 voxels and the smallest ~= 4 voxels (clamped).
-const SIZE_SCALE: float = 500.0
+# Floor area in voxels = code_bytes / bytes_per_voxel, so side = sqrt(area).
+# bytes_per_voxel comes from scene.scale.bytes_per_voxel — smaller → bigger
+# rooms. SIDE_MIN is a renderer-side floor so tiny rooms stay walkable.
 const SIDE_MIN: float   = 4.0
+var _bytes_per_voxel: float = 10.0  # overwritten in _ready from scene.scale
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
@@ -56,8 +56,10 @@ func _ready() -> void:
 	if scene_data.is_empty():
 		push_error("Failed to load scene.json at %s" % SCENE_JSON_PATH)
 		return
+	var scale_dict = scene_data.get("scale", {})
+	_bytes_per_voxel = float(scale_dict.get("bytes_per_voxel", 10.0))
 	_rooms = _flatten_rooms(scene_data.root)
-	print("Loaded %d rooms from scene.json" % _rooms.size())
+	print("Loaded %d rooms (bytes_per_voxel=%.1f)" % [_rooms.size(), _bytes_per_voxel])
 	_assign_sides()
 	_compute_hallway_metrics()
 
@@ -109,7 +111,7 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 			_collect_rooms_recursive(c, out)
 
 func _side_for_bytes(bytes: float) -> float:
-	return max(SIDE_MIN, ceil(sqrt(bytes / SIZE_SCALE)))
+	return max(SIDE_MIN, ceil(sqrt(bytes / _bytes_per_voxel)))
 
 # ---------- side assignment: alternating east/west ----------
 
