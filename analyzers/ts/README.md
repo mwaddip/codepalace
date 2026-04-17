@@ -22,3 +22,12 @@ npm test
 ```
 
 End-to-end tests against `blockhost-engine-cardano` run only if `BLOCKHOST_CARDANO_PATH` points at that codebase (default: `/home/mwaddip/projects/blockhost/blockhost-engine-cardano`).
+
+## Corpus example
+
+```bash
+npm run analyze -- /path/to/blockhost-engine-cardano > scene.json
+jq '.root | .children | map({kind, label})' scene.json
+```
+
+This is the canonical worked example from the palace-model design spec.
