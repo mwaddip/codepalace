@@ -25,6 +25,9 @@ func validate(scene) -> Dictionary:
     if scene.has("project"):
         _validate_project(scene["project"], errors)
 
+    if scene.has("rooms"):
+        _validate_rooms(scene["rooms"], errors)
+
     if errors.is_empty():
         return {"ok": true, "errors": [], "scene": scene}
     else:
@@ -53,6 +56,24 @@ func _require_positive_int(d: Dictionary, field: String, minimum: int, errors: A
 func _require_field(d: Dictionary, field: String, errors: Array) -> void:
     if not d.has(field):
         errors.append("missing required field: %s" % field)
+
+func _validate_rooms(rooms, errors: Array) -> void:
+    if typeof(rooms) != TYPE_ARRAY:
+        errors.append("rooms must be an array")
+        return
+    var seen_ids: Dictionary = {}
+    for i in rooms.size():
+        var room = rooms[i]
+        if typeof(room) != TYPE_DICTIONARY:
+            errors.append("rooms[%d] must be an object" % i)
+            continue
+        if not room.has("id") or typeof(room["id"]) != TYPE_STRING:
+            errors.append("rooms[%d].id is required and must be a string" % i)
+            continue
+        var id = room["id"]
+        if seen_ids.has(id):
+            errors.append("duplicate room id: '%s'" % id)
+        seen_ids[id] = true
 
 func _validate_project(project, errors: Array) -> void:
     if typeof(project) != TYPE_DICTIONARY:

@@ -73,6 +73,26 @@ func test_rejects_invalid_ecosystem():
     assert_false(r.ok)
     assert_string_contains(str(r.errors), "ecosystem")
 
+func test_rejects_duplicate_room_ids():
+    var scene = _minimal_valid_scene()
+    scene["rooms"] = [
+        _minimal_room("room-a"),
+        _minimal_room("room-a"),  # duplicate id
+    ]
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "duplicate room id")
+
+func _minimal_room(id: String) -> Dictionary:
+    return {
+        "id": id,
+        "label": id,
+        "code_bytes": 0,
+        "deps": [],
+        "functions": [],
+        "doors": [],
+    }
+
 func _minimal_valid_scene() -> Dictionary:
     return {
         "version": "0.1",
