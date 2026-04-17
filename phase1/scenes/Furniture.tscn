@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3 uid="uid://furniture-tscn"]
+
+[ext_resource type="Script" path="res://scripts/Furniture.gd" id="1_furn"]
+
+[node name="Furniture" type="Node3D"]
+script = ExtResource("1_furn")
+
+[node name="Label3D" type="Label3D" parent="."]
+pixel_size = 0.015
+double_sided = true
+text = "furniture"
