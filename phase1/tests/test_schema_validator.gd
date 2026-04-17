@@ -140,6 +140,36 @@ func test_accepts_sealed_with_null_total():
     var res = V.validate(scene)
     assert_true(res.ok, "sealed with null total should be valid. errors: %s" % str(res.errors))
 
+func test_rejects_code_bytes_less_than_function_sum():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["code_bytes"] = 100
+    r["functions"] = [
+        {"id": "f1", "bytes": 80, "called": true},
+        {"id": "f2", "bytes": 80, "called": true},  # total 160 > 100
+    ]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_false(res.ok)
+    assert_string_contains(str(res.errors), "code_bytes")
+
+func test_accepts_code_bytes_equal_to_function_sum():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["code_bytes"] = 100
+    r["functions"] = [{"id": "f1", "bytes": 60, "called": true}, {"id": "f2", "bytes": 40, "called": false}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_true(res.ok, "errors: %s" % str(res.errors))
+
+func test_rejects_negative_function_bytes():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["functions"] = [{"id": "f", "bytes": -1, "called": true}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_false(res.ok)
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

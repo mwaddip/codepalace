@@ -80,6 +80,26 @@ func _validate_room_body(room: Dictionary, errors: Array) -> void:
     var rid = room.get("id", "<unknown>")
     _require_non_negative_int(room, "code_bytes", "rooms[%s].code_bytes" % rid, errors)
     _validate_deps(room.get("deps", []), rid, errors)
+    _validate_functions(room, rid, errors)
+
+func _validate_functions(room: Dictionary, rid: String, errors: Array) -> void:
+    var functions = room.get("functions", [])
+    if typeof(functions) != TYPE_ARRAY:
+        errors.append("rooms[%s].functions must be an array" % rid)
+        return
+    var sum: int = 0
+    for i in functions.size():
+        var f = functions[i]
+        if typeof(f) != TYPE_DICTIONARY:
+            errors.append("rooms[%s].functions[%d] must be an object" % [rid, i])
+            continue
+        _require_non_negative_int(f, "bytes", "rooms[%s].functions[%d].bytes" % [rid, i], errors)
+        if f.has("bytes") and (typeof(f["bytes"]) == TYPE_INT or typeof(f["bytes"]) == TYPE_FLOAT):
+            sum += int(f["bytes"])
+    var code_bytes = room.get("code_bytes", 0)
+    if typeof(code_bytes) == TYPE_INT or typeof(code_bytes) == TYPE_FLOAT:
+        if int(code_bytes) < sum:
+            errors.append("rooms[%s].code_bytes (%d) < sum of function bytes (%d)" % [rid, int(code_bytes), sum])
 
 func _validate_deps(deps, rid: String, errors: Array) -> void:
     if typeof(deps) != TYPE_ARRAY:
