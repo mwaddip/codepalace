@@ -188,6 +188,26 @@ func test_accepts_valid_door():
     var res = V.validate(scene)
     assert_true(res.ok, "errors: %s" % str(res.errors))
 
+func test_reports_all_violations_not_just_first():
+    var scene = {
+        # Deliberate sum of violations: missing version, bad ecosystem, duplicate room ids
+        "version": "9.9",
+        "scale": {"bytes_per_voxel": 100, "min_voxels_per_item": 1, "room_height_voxels": 8, "walking_padding_voxels": 2},
+        "project": {"name": "x", "ecosystem": "cobol"},
+        "rooms": [
+            _minimal_room("r1"),
+            _minimal_room("r1"),  # duplicate
+        ],
+    }
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    # Should report at LEAST the three distinct violations
+    assert_true(r.errors.size() >= 3, "expected >= 3 errors, got %d: %s" % [r.errors.size(), str(r.errors)])
+    var joined = str(r.errors)
+    assert_string_contains(joined, "version")
+    assert_string_contains(joined, "ecosystem")
+    assert_string_contains(joined, "duplicate room id")
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,
