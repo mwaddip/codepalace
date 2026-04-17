@@ -12,7 +12,7 @@ config_version=5
 
 config/name="CodePalace Phase 1"
 config/description="Metaphor test: hand-authored scene walkthrough"
-run/main_scene="res://scenes/HallwayDemo.tscn"
+run/main_scene="res://scenes/HallwayVariants.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [editor_plugins]
