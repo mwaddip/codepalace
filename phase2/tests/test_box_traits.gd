@@ -58,3 +58,39 @@ func test_slots_match_ts_for_foo():
 
 func test_slots_match_ts_for_bar():
     assert_eq(T.traits_slots("bar"), [15, 13, 2, 2, 13, 10, 6, 15])
+
+# --- palette tables ---
+
+func test_all_palettes_are_size_16():
+    # Spec §8.2 / §10.3: every palette must be exactly 16 entries
+    # so the slot index can be used directly without modulo.
+    assert_eq(T.PALETTE_GRAIN.size(), 16)
+    assert_eq(T.PALETTE_STRAP.size(), 16)
+    assert_eq(T.PALETTE_LABEL.size(), 16)
+    assert_eq(T.PALETTE_SHAPE.size(), 16)
+    assert_eq(T.PALETTE_ORIENT.size(), 16)
+    assert_eq(T.PALETTE_WEAR.size(), 16)
+    assert_eq(T.PALETTE_SEAL.size(), 16)
+
+func test_grain_palette_includes_cardboard_and_wood():
+    var has_cardboard := false
+    var has_wood := false
+    for entry in T.PALETTE_GRAIN:
+        if String(entry).begins_with("cardboard"):
+            has_cardboard = true
+        if String(entry) in ["pine", "oak-light", "oak-dark", "walnut", "mahogany"]:
+            has_wood = true
+    assert_true(has_cardboard, "palette must have at least one cardboard variant")
+    assert_true(has_wood, "palette must have at least one wood variant")
+
+func test_seal_palette_has_open_and_taped_only_for_v1():
+    # v1 supports open / taped. sealed-WASM is forced via override (see task 4),
+    # not selected by hash. partially-open is reserved for future.
+    for entry in T.PALETTE_SEAL:
+        assert_true(entry in ["open", "taped"],
+            "v1 PALETTE_SEAL must contain only 'open' or 'taped', got: %s" % entry)
+
+func test_shape_palette_has_cube_first():
+    # Slot 4 == 0 should resolve to a cube so the most common visual is a normal moving box.
+    assert_true(String(T.PALETTE_SHAPE[0].name).begins_with("cube"),
+        "PALETTE_SHAPE[0] should be a cube variant; got: %s" % T.PALETTE_SHAPE[0].name)
