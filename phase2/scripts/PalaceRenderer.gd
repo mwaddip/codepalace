@@ -301,7 +301,7 @@ func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: f
 	# Label flat on the floor, centered in the room.
 	# pixel_size scales with the smaller room dimension so labels stay
 	# proportional (tiny rooms get tiny text; big rooms get big text).
-	var label_pixel_size = max(0.08, min(x_depth, z_width) / 100.0)
+	var label_pixel_size = max(0.03, min(x_depth, z_width) / 300.0)
 	_place_label_on_floor(
 		Vector3(floor_x_center, 0.05, z_start + z_width / 2.0),
 		label,
@@ -376,9 +376,14 @@ func _place_label_on_floor(pos: Vector3, text: String, pixel_size: float) -> voi
 	l.position = pos
 	l.pixel_size = pixel_size
 	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	l.rotation_degrees = Vector3(-90, 0, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Flat on the floor with reading direction along the world diagonal
+	# that matches the iso-camera's screen-horizontal at yaw=45°.
+	var reading := Vector3(0.7071, 0, -0.7071)
+	var normal := Vector3.UP
+	var up_on_floor := normal.cross(reading)
+	l.basis = Basis(reading, up_on_floor, normal)
 	add_child(l)
 
 func _place_threshold(wall_x: float, door_z: float) -> void:
