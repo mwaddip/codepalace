@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3 uid="uid://world-tscn"]
+
+[ext_resource type="Script" path="res://scripts/World.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/CameraController.gd" id="2_cam"]
+
+[node name="World" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+script = ExtResource("2_cam")

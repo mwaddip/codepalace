@@ -1,0 +1,88 @@
+# Top-level integration: loads scene.json, validates, instances rooms.
+extends Node3D
+
+@export var scene_json_path: String = "res://data/scene.json"
+@export var grid_spacing: int = 6  # world units between adjacent rooms
+
+var _rooms_by_id: Dictionary = {}
+var _camera: Camera3D
+
+func _ready():
+    _camera = $Camera3D
+    _load_and_render()
+
+func _load_and_render() -> void:
+    var loader = load("res://scripts/SceneLoader.gd").new()
+    var result = loader.load_scene(scene_json_path)
+    if not result.ok:
+        push_error("Scene load failed:\n" + "\n".join(result.errors))
+        return
+
+    var scene: Dictionary = result.scene
+    var scale: Dictionary = scene["scale"]
+    var layout = load("res://scripts/RoomLayout.gd").new()
+    var door_jam = load("res://scripts/DoorJam.gd").new()
+
+    # Simple grid layout of rooms on the world plane
+    var cols: int = int(ceil(sqrt(float(scene["rooms"].size()))))
+    var row: int = 0
+    var col: int = 0
+    for room_data in scene["rooms"]:
+        var room_layout = layout.compute_layout(room_data, scale)
+        _instance_room(room_data, room_layout, col, row, scale, door_jam)
+        col += 1
+        if col >= cols:
+            col = 0
+            row += 1
+
+    # Add a simple light
+    var light = DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-45, 45, 0)
+    add_child(light)
+
+    # Frame the camera on the whole world (approximate)
+    _camera.global_position = Vector3(50, 50, 50)
+    _camera.look_at(Vector3(25, 0, 25), Vector3.UP)
+
+func _instance_room(room_data: Dictionary, layout: Dictionary, col: int, row: int, scale: Dictionary, door_jam) -> void:
+    var room_scene = preload("res://scenes/Room.tscn")
+    var box_scene = preload("res://scenes/Box.tscn")
+    var furniture_scene = preload("res://scenes/Furniture.tscn")
+
+    var room: Node3D = room_scene.instantiate()
+    var side: int = layout["side_length"]
+    room.label_text = room_data["label"]
+    room.side_voxels = side
+    room.height_voxels = layout["height_voxels"]
+    # World position: offset by grid
+    room.position = Vector3(col * (side + grid_spacing), 0, row * (side + grid_spacing))
+    add_child(room)
+    _rooms_by_id[room_data["id"]] = room
+
+    for placed in layout["boxes"]:
+        var box: Node3D = box_scene.instantiate()
+        box.label_text = placed["label"]
+        box.sealed = placed["sealed"]
+        box.used_exports = placed["used_exports"]
+        box.total_exports_or_null = placed["total_exports"]
+        box.bytes = placed["bytes"]
+        room.add_box(box, placed["position"])
+        box.set_size(placed["size"], layout["height_voxels"])
+
+    for placed in layout["furniture"]:
+        var f: Node3D = furniture_scene.instantiate()
+        f.set_params(placed["shape"], placed["size"], placed["id"])
+        room.add_furniture(f, placed["position"])
+
+    # Door-jam check: for phase 1 we log jammed doors to the console
+    # (visualization can be added under §6.4 tuning if the metaphor lands)
+    for door_data in room_data.get("doors", []):
+        # Put a notional door at the south wall center, swinging inward
+        var door_def = {
+            "hinge": Vector2i(side / 2, side - 1),
+            "width": 2,
+            "swing_into": Vector2i(0, -1),
+        }
+        var jammed = door_jam.is_jammed(door_def, layout["boxes"])
+        if jammed:
+            print("Door jammed in room '%s' → '%s'" % [room_data["id"], door_data["to"]])
