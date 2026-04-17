@@ -30,6 +30,12 @@ const NUM_ROOMS: int       = 4      # number of connected rooms; each gets one l
 const DOOR_W: float = 1.8     # door opening width
 const DOOR_H: float = 3.0     # door opening height; (ROOM_H - DOOR_H) = lintel
 
+# East and west doors of the same hallPart are offset from each other by
+# ±DOOR_STAGGER × HALL_PART_LEN from the hallPart's centre (east shifted
+# toward the part's start, west toward its end). Set to 0.0 to have doors
+# face each other again.
+const DOOR_STAGGER: float = 0.25
+
 # --- Colours ---
 const C_FLOOR = Color(0.48, 0.37, 0.25)   # warm wood
 const C_WALL  = Color(0.86, 0.80, 0.72)   # warm beige
@@ -100,18 +106,22 @@ func _build_walls_with_doors() -> void:
     _build_short_wall_with_door(_room_d + WALL_T / 2.0)   # south
 
     # Long-side door slots: each hallPart gets one east door and one west
-    # door. Slot numbering is per-hallPart (east first, then west); if
-    # NUM_ROOMS is odd, the last slot is dropped.
+    # door, staggered by ±DOOR_STAGGER × HALL_PART_LEN from the hallPart's
+    # centre. East is shifted toward the start of the part, west toward
+    # the end. Slot order is per-hallPart (east first, then west); if
+    # NUM_ROOMS is odd, the last slot (west of the last hallPart) is dropped.
     var east_doors: Array = []
     var west_doors: Array = []
     for i in _num_hall_parts:
-        var z = (float(i) + 0.5) * HALL_PART_LEN
+        var centre_z = (float(i) + 0.5) * HALL_PART_LEN
+        var east_z = centre_z - DOOR_STAGGER * HALL_PART_LEN
+        var west_z = centre_z + DOOR_STAGGER * HALL_PART_LEN
         var east_slot = 2 * i + 1  # 1-based
         var west_slot = 2 * i + 2
         if east_slot <= NUM_ROOMS:
-            east_doors.append(z)
+            east_doors.append(east_z)
         if west_slot <= NUM_ROOMS:
-            west_doors.append(z)
+            west_doors.append(west_z)
 
     _build_long_wall_with_doors(ROOM_W + WALL_T / 2.0, east_doors)  # east
     _build_long_wall_with_doors(-WALL_T / 2.0, west_doors)          # west
