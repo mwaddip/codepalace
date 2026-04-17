@@ -7,9 +7,9 @@
 extends Node3D
 
 # --- Room dimensions (world units, not voxels) ---
-const ROOM_W: float  = 14.0   # width (east-west)
+const ROOM_W: float  = 8.0    # width (east-west, cross-section)
 const ROOM_H: float  = 8.0    # height (ceiling)
-const ROOM_D: float  = 22.0   # depth (north-south) — makes it hallway-shaped
+const ROOM_D: float  = 30.0   # depth (north-south, hallway length) — ~3.75:1
 const WALL_T: float  = 0.4    # wall thickness
 const FLOOR_T: float = 0.1    # floor thickness
 
