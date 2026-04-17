@@ -44,6 +44,26 @@ func _load_and_render() -> void:
     _camera.global_position = Vector3(50, 50, 50)
     _camera.look_at(Vector3(25, 0, 25), Vector3.UP)
 
+    # LOD: register all labels so they can be shown/hidden by zoom level
+    var lod = load("res://scripts/LODController.gd").new()
+    lod.camera_path = _camera.get_path()
+    add_child(lod)
+    # Register labels found on room/box/furniture instances
+    for room_id in _rooms_by_id:
+        var room: Node3D = _rooms_by_id[room_id]
+        var room_label = room.get_node_or_null("Label3D")
+        if room_label: lod.register_room_label(room_label)
+        # Box and furniture labels are on the content children
+        var content = room.get_node_or_null("Content")
+        if content:
+            for child in content.get_children():
+                var cl = child.get_node_or_null("Label3D")
+                if cl == null: continue
+                if child.get_script() and child.get_script().resource_path.ends_with("Box.gd"):
+                    lod.register_box_label(cl)
+                else:
+                    lod.register_furniture_label(cl)
+
 func _instance_room(room_data: Dictionary, layout: Dictionary, col: int, row: int, scale: Dictionary, door_jam) -> void:
     var room_scene = preload("res://scenes/Room.tscn")
     var box_scene = preload("res://scenes/Box.tscn")
