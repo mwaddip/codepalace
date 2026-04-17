@@ -39,9 +39,21 @@ func _load_and_render() -> void:
         var col_i: int = i % cols
         _instance_room(scene["rooms"][i], room_layouts[i], col_i, row_i, cell, scale, door_jam)
 
-    # Add a simple light
+    # Ambient fill so shadowed faces aren't pitch black
+    var env = Environment.new()
+    env.background_mode = Environment.BG_CLEAR_COLOR
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.55, 0.58, 0.65)
+    env.ambient_light_energy = 0.6
+    var world_env = WorldEnvironment.new()
+    world_env.environment = env
+    add_child(world_env)
+
+    # Directional light with shadows so walls and boxes read in 3D
     var light = DirectionalLight3D.new()
-    light.rotation_degrees = Vector3(-45, 45, 0)
+    light.rotation_degrees = Vector3(-55, 35, 0)
+    light.light_energy = 1.2
+    light.shadow_enabled = true
     add_child(light)
 
     # Frame the camera on the whole world — look at the grid centre from an

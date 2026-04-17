@@ -30,11 +30,12 @@ func _apply_dimensions() -> void:
     # Floor
     (_floor.mesh as PlaneMesh).size = Vector2(s, s)
     _floor.position = Vector3(s / 2.0, 0, s / 2.0)
-    # Walls: thin boxes on four sides
-    _size_wall(_walls[0], Vector3(s, h, 0.2), Vector3(s / 2.0, h / 2.0, 0))           # north
-    _size_wall(_walls[1], Vector3(s, h, 0.2), Vector3(s / 2.0, h / 2.0, s))            # south
-    _size_wall(_walls[2], Vector3(0.2, h, s), Vector3(s, h / 2.0, s / 2.0))            # east
-    _size_wall(_walls[3], Vector3(0.2, h, s), Vector3(0, h / 2.0, s / 2.0))            # west
+    # Walls: boxes on four sides (thickness tuned so walls read at room scale)
+    var wt: float = 1.5
+    _size_wall(_walls[0], Vector3(s, h, wt), Vector3(s / 2.0, h / 2.0, 0))             # north
+    _size_wall(_walls[1], Vector3(s, h, wt), Vector3(s / 2.0, h / 2.0, s))              # south
+    _size_wall(_walls[2], Vector3(wt, h, s), Vector3(s, h / 2.0, s / 2.0))              # east
+    _size_wall(_walls[3], Vector3(wt, h, s), Vector3(0, h / 2.0, s / 2.0))              # west
     _label.position = Vector3(s / 2.0, h + 1.0, s / 2.0)
     _label.text = label_text
 
