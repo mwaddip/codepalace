@@ -298,10 +298,14 @@ func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: f
 		Vector3(outer_wall_x, ROOM_H / 2.0, z_start + z_width / 2.0),
 		Vector3(WALL_T, ROOM_H, z_width)
 	)
-	var label_x = hall_edge_x + sign_x * (x_depth + 0.5)
-	_place_label(
-		Vector3(label_x, 0.5, z_start + z_width / 2.0),
-		label, 0.03
+	# Label flat on the floor, centered in the room.
+	# pixel_size scales with the smaller room dimension so labels stay
+	# proportional (tiny rooms get tiny text; big rooms get big text).
+	var label_pixel_size = max(0.08, min(x_depth, z_width) / 100.0)
+	_place_label_on_floor(
+		Vector3(floor_x_center, 0.05, z_start + z_width / 2.0),
+		label,
+		label_pixel_size
 	)
 
 func _draw_side_partitions(hall_edge_x: float, sign_x: int, rooms: Array) -> void:
@@ -364,6 +368,17 @@ func _place_label(pos: Vector3, text: String, pixel_size: float = 0.08) -> void:
 	l.pixel_size = pixel_size
 	l.double_sided = true
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(l)
+
+func _place_label_on_floor(pos: Vector3, text: String, pixel_size: float) -> void:
+	var l = Label3D.new()
+	l.text = text
+	l.position = pos
+	l.pixel_size = pixel_size
+	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	l.rotation_degrees = Vector3(-90, 0, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(l)
 
 func _place_threshold(wall_x: float, door_z: float) -> void:
