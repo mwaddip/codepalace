@@ -83,6 +83,37 @@ func test_rejects_duplicate_room_ids():
     assert_false(r.ok)
     assert_string_contains(str(r.errors), "duplicate room id")
 
+func test_rejects_duplicate_dep_ids_within_room():
+    var scene = _minimal_valid_scene()
+    var room = _minimal_room("r1")
+    room["deps"] = [
+        {"id": "d1", "label": "d1", "bytes": 100, "used_exports": 0, "total_exports": 10, "sealed": false},
+        {"id": "d1", "label": "d1", "bytes": 100, "used_exports": 0, "total_exports": 10, "sealed": false},
+    ]
+    scene["rooms"] = [room]
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "duplicate dep id")
+
+func test_rejects_negative_bytes():
+    var scene = _minimal_valid_scene()
+    var room = _minimal_room("r1")
+    room["code_bytes"] = -1
+    scene["rooms"] = [room]
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "code_bytes")
+
+func test_accepts_unique_dep_ids_across_rooms():
+    var scene = _minimal_valid_scene()
+    var r1 = _minimal_room("r1")
+    r1["deps"] = [{"id": "shared", "label": "x", "bytes": 1, "used_exports": 0, "total_exports": 1, "sealed": false}]
+    var r2 = _minimal_room("r2")
+    r2["deps"] = [{"id": "shared", "label": "x", "bytes": 1, "used_exports": 0, "total_exports": 1, "sealed": false}]
+    scene["rooms"] = [r1, r2]
+    var r = V.validate(scene)
+    assert_true(r.ok, "dep ids only need to be unique within a room, not across. errors: %s" % str(r.errors))
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

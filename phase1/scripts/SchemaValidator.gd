@@ -70,10 +70,46 @@ func _validate_rooms(rooms, errors: Array) -> void:
         if not room.has("id") or typeof(room["id"]) != TYPE_STRING:
             errors.append("rooms[%d].id is required and must be a string" % i)
             continue
-        var id = room["id"]
+        var id: String = room["id"]
         if seen_ids.has(id):
             errors.append("duplicate room id: '%s'" % id)
         seen_ids[id] = true
+        _validate_room_body(room, errors)
+
+func _validate_room_body(room: Dictionary, errors: Array) -> void:
+    var rid = room.get("id", "<unknown>")
+    _require_non_negative_int(room, "code_bytes", "rooms[%s].code_bytes" % rid, errors)
+    _validate_deps(room.get("deps", []), rid, errors)
+
+func _validate_deps(deps, rid: String, errors: Array) -> void:
+    if typeof(deps) != TYPE_ARRAY:
+        errors.append("rooms[%s].deps must be an array" % rid)
+        return
+    var seen_dep_ids: Dictionary = {}
+    for i in deps.size():
+        var dep = deps[i]
+        if typeof(dep) != TYPE_DICTIONARY:
+            errors.append("rooms[%s].deps[%d] must be an object" % [rid, i])
+            continue
+        if not dep.has("id") or typeof(dep["id"]) != TYPE_STRING:
+            errors.append("rooms[%s].deps[%d].id is required and must be a string" % [rid, i])
+            continue
+        var did: String = dep["id"]
+        if seen_dep_ids.has(did):
+            errors.append("duplicate dep id: '%s' within room '%s'" % [did, rid])
+        seen_dep_ids[did] = true
+        _require_non_negative_int(dep, "bytes", "rooms[%s].deps[%s].bytes" % [rid, did], errors)
+
+func _require_non_negative_int(d: Dictionary, field: String, label: String, errors: Array) -> void:
+    if not d.has(field):
+        errors.append("%s is required" % label)
+        return
+    var v = d[field]
+    if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+        errors.append("%s must be an integer" % label)
+        return
+    if int(v) < 0:
+        errors.append("%s must be >= 0, got %d" % [label, int(v)])
 
 func _validate_project(project, errors: Array) -> void:
     if typeof(project) != TYPE_DICTIONARY:
