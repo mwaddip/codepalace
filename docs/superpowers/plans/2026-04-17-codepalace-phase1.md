@@ -1634,7 +1634,7 @@ func compute_layout(room: Dictionary, scale: Dictionary) -> Dictionary:
         row_height = max(row_height, box_side)
 
     # Furniture placed starting below the last box row
-    var shapes := load("res://scripts/FurnitureShapes.gd").new()
+    var shapes = load("res://scripts/FurnitureShapes.gd").new()
     var furniture: Array = []
     var f_cursor_x: int = wpv
     var f_row_y: int = row_y + row_height + wpv
