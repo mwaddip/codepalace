@@ -29,11 +29,10 @@ const ROOMS = [
     {"id": "D", "z_width": 7.0,  "x_depth": 4.0,  "label": "D 4x7"},
 ]
 
-# --- Ordering patterns: room ids in z-order on each side (north → south) ---
+# --- Ordering pattern: alternating (chosen as default after side-by-side
+#     comparison with split and sorted). Add more entries to compare again.
 const PATTERNS = [
     {"name": "alternating (A,B,C,D → E,W,E,W)", "east": ["A", "C"], "west": ["B", "D"]},
-    {"name": "split (A,B east; C,D west)",      "east": ["A", "B"], "west": ["C", "D"]},
-    {"name": "sorted asc, alternated (D,A,B,C)", "east": ["D", "B"], "west": ["A", "C"]},
 ]
 
 # --- Hallway cross-section ---
@@ -53,9 +52,17 @@ const DOOR_STAGGER: float = 0.25
 const CELL_SPACING: float = 10.0
 
 # --- Colours ---
-const C_FLOOR_HALL = Color(0.48, 0.37, 0.25)
-const C_FLOOR_ROOM = Color(0.55, 0.42, 0.28)
+const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)   # darker, public-corridor feel
 const C_WALL       = Color(0.86, 0.80, 0.72)
+const C_THRESHOLD  = Color(0.22, 0.19, 0.15)   # dark strip under each door
+
+# Per-room floor tints — cycled per room so adjacent rooms read as distinct.
+const C_FLOOR_ROOM_PALETTE = [
+    Color(0.58, 0.44, 0.28),   # warm wood
+    Color(0.62, 0.48, 0.28),   # golden
+    Color(0.55, 0.40, 0.30),   # reddish brown
+    Color(0.60, 0.46, 0.32),   # pale tan
+]
 
 # --- Derived at runtime ---
 var _max_depth: float
@@ -153,11 +160,15 @@ func _build_one_cell(hallway_x0: float, pattern: Dictionary) -> void:
     _build_east_side(hallway_x0, pattern.east)
     _build_west_side(hallway_x0, pattern.west)
 
-    # Pattern label above the cell
-    _place_label(
-        Vector3(hallway_x0 + ROOM_W / 2.0, ROOM_H + 2.0, -WALL_T - 3.5),
-        pattern.name, 0.09
-    )
+    # Door thresholds (dark floor strips at each door — makes the opening read)
+    for dz in east_doors:
+        _place_threshold(hallway_x0 + ROOM_W + WALL_T / 2.0, dz)
+    for dz in west_doors:
+        _place_threshold(hallway_x0 - WALL_T / 2.0, dz)
+    # Short-side entry thresholds (N and S)
+    var door_x = hallway_x0 + ROOM_W / 2.0
+    _place_threshold_rotated(door_x, -WALL_T / 2.0)
+    _place_threshold_rotated(door_x, hall_d + WALL_T / 2.0)
 
 func _compute_door_positions(room_ids: Array, stagger: float) -> Array:
     var doors: Array = []
@@ -244,10 +255,9 @@ func _build_east_side(hall_x0: float, room_ids: Array) -> void:
     for i in room_ids.size():
         var room = _room_by_id(room_ids[i])
         _draw_side_room(
-            hall_east_outer, +1, z_cursor, float(room.z_width), float(room.x_depth), room.label
+            hall_east_outer, +1, z_cursor, float(room.z_width), float(room.x_depth), room.label, i
         )
         z_cursor += float(room.z_width)
-    # Partition walls: n+1 walls total (N-end, between each pair, S-end)
     _draw_side_partitions(hall_east_outer, +1, room_ids)
 
 func _build_west_side(hall_x0: float, room_ids: Array) -> void:
@@ -257,20 +267,21 @@ func _build_west_side(hall_x0: float, room_ids: Array) -> void:
     for i in room_ids.size():
         var room = _room_by_id(room_ids[i])
         _draw_side_room(
-            hall_west_outer, -1, z_cursor, float(room.z_width), float(room.x_depth), room.label
+            hall_west_outer, -1, z_cursor, float(room.z_width), float(room.x_depth), room.label, i
         )
         z_cursor += float(room.z_width)
     _draw_side_partitions(hall_west_outer, -1, room_ids)
 
 # Shared helpers — `sign_x` is +1 for east (extends x positive), -1 for west.
-
-func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: float, x_depth: float, label: String) -> void:
+# `palette_i` picks a floor tint from C_FLOOR_ROOM_PALETTE.
+func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: float, x_depth: float, label: String, palette_i: int) -> void:
+    var floor_color = C_FLOOR_ROOM_PALETTE[palette_i % C_FLOOR_ROOM_PALETTE.size()]
     # Floor
     var floor_x_center = hall_edge_x + sign_x * x_depth / 2.0
     _place_floor(
         Vector3(floor_x_center, -FLOOR_T / 2.0, z_start + z_width / 2.0),
         Vector3(x_depth, FLOOR_T, z_width),
-        C_FLOOR_ROOM
+        floor_color
     )
     # Outer wall (east for east-rooms, west for west-rooms)
     var outer_wall_x = hall_edge_x + sign_x * (x_depth + WALL_T / 2.0)
@@ -278,11 +289,11 @@ func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: f
         Vector3(outer_wall_x, ROOM_H / 2.0, z_start + z_width / 2.0),
         Vector3(WALL_T, ROOM_H, z_width)
     )
-    # Room label (hovers just outside the outer wall, near the floor)
+    # Label hovers just outside the outer wall, near the floor
     var label_x = hall_edge_x + sign_x * (x_depth + 0.5)
     _place_label(
         Vector3(label_x, 0.5, z_start + z_width / 2.0),
-        label, 0.05
+        label, 0.03
     )
 
 func _draw_side_partitions(hall_edge_x: float, sign_x: int, room_ids: Array) -> void:
@@ -356,6 +367,32 @@ func _place_label(pos: Vector3, text: String, pixel_size: float = 0.08) -> void:
     l.double_sided = true
     l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     add_child(l)
+
+# Dark floor strip under a long-side door (crosses the wall at wall_x,
+# centred on door_z). Reads like a metal threshold or welcome mat.
+func _place_threshold(wall_x: float, door_z: float) -> void:
+    const STRIP_HEIGHT: float = 0.04
+    const STRIP_WIDTH_X: float = 1.4   # extent perpendicular to wall (1.4 = covers WALL_T + ~0.5 each side)
+    var m = MeshInstance3D.new()
+    var bm = BoxMesh.new()
+    bm.size = Vector3(STRIP_WIDTH_X, STRIP_HEIGHT, DOOR_W)
+    m.mesh = bm
+    m.position = Vector3(wall_x, STRIP_HEIGHT / 2.0, door_z)
+    m.material_override = _mat(C_THRESHOLD)
+    add_child(m)
+
+# Threshold for a short-side door (N/S entry), rotated so its long axis
+# is along x.
+func _place_threshold_rotated(door_x: float, wall_z: float) -> void:
+    const STRIP_HEIGHT: float = 0.04
+    const STRIP_WIDTH_Z: float = 1.4
+    var m = MeshInstance3D.new()
+    var bm = BoxMesh.new()
+    bm.size = Vector3(DOOR_W, STRIP_HEIGHT, STRIP_WIDTH_Z)
+    m.mesh = bm
+    m.position = Vector3(door_x, STRIP_HEIGHT / 2.0, wall_z)
+    m.material_override = _mat(C_THRESHOLD)
+    add_child(m)
 
 func _mat(color: Color) -> StandardMaterial3D:
     var mat = StandardMaterial3D.new()
