@@ -19,10 +19,33 @@ func validate(scene) -> Dictionary:
     if scene.has("version") and scene["version"] != C.SCHEMA_VERSION:
         errors.append("version must be '%s', got '%s'" % [C.SCHEMA_VERSION, scene["version"]])
 
+    if scene.has("scale"):
+        _validate_scale(scene["scale"], errors)
+
     if errors.is_empty():
         return {"ok": true, "errors": [], "scene": scene}
     else:
         return {"ok": false, "errors": errors}
+
+func _validate_scale(scale, errors: Array) -> void:
+    if typeof(scale) != TYPE_DICTIONARY:
+        errors.append("scale must be an object")
+        return
+    _require_positive_int(scale, "bytes_per_voxel", 1, errors)
+    _require_positive_int(scale, "min_voxels_per_item", 1, errors)
+    _require_positive_int(scale, "room_height_voxels", 1, errors)
+    _require_positive_int(scale, "walking_padding_voxels", 0, errors)
+
+func _require_positive_int(d: Dictionary, field: String, minimum: int, errors: Array) -> void:
+    if not d.has(field):
+        errors.append("scale.%s is required" % field)
+        return
+    var v = d[field]
+    if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+        errors.append("scale.%s must be an integer" % field)
+        return
+    if int(v) < minimum:
+        errors.append("scale.%s must be >= %d, got %d" % [field, minimum, int(v)])
 
 func _require_field(d: Dictionary, field: String, errors: Array) -> void:
     if not d.has(field):

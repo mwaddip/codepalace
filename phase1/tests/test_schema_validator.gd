@@ -24,6 +24,41 @@ func test_accepts_minimal_valid_scene():
     var r = V.validate(scene)
     assert_true(r.ok, "should accept minimal valid scene. errors: %s" % str(r.errors))
 
+func test_rejects_scale_bytes_per_voxel_below_1():
+    var scene = _minimal_valid_scene()
+    scene["scale"]["bytes_per_voxel"] = 0
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "bytes_per_voxel")
+
+func test_rejects_scale_min_voxels_per_item_below_1():
+    var scene = _minimal_valid_scene()
+    scene["scale"]["min_voxels_per_item"] = 0
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "min_voxels_per_item")
+
+func test_rejects_scale_room_height_voxels_below_1():
+    var scene = _minimal_valid_scene()
+    scene["scale"]["room_height_voxels"] = 0
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "room_height_voxels")
+
+func test_rejects_scale_walking_padding_negative():
+    var scene = _minimal_valid_scene()
+    scene["scale"]["walking_padding_voxels"] = -1
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "walking_padding_voxels")
+
+func test_rejects_scale_missing_fields():
+    var scene = _minimal_valid_scene()
+    scene["scale"] = {}
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_true(r.errors.size() >= 4, "should report 4 missing scale fields, got %d" % r.errors.size())
+
 func _minimal_valid_scene() -> Dictionary:
     return {
         "version": "0.1",
