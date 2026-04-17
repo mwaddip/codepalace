@@ -113,16 +113,28 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 func _side_for_bytes(bytes: float) -> float:
 	return max(SIDE_MIN, ceil(sqrt(bytes / _bytes_per_voxel)))
 
-# ---------- side assignment: alternating east/west ----------
+# ---------- side assignment: greedy-least-sum, biggest first ----------
+# Naive alternating (i%2) ignores size and produces visibly unbalanced
+# corridors when rooms vary a lot (one side runs out while the other
+# keeps going). Sort rooms by z_width descending, then drop each onto
+# whichever side currently has the shorter total length. The biggest-
+# first sort matters: a single large room placed mid-sequence can create
+# an imbalance that later small rooms can't correct.
 
 func _assign_sides() -> void:
 	_east.clear()
 	_west.clear()
-	for i in _rooms.size():
-		if i % 2 == 0:
-			_east.append(_rooms[i])
+	var sorted := _rooms.duplicate()
+	sorted.sort_custom(func(a, b): return float(a.z_width) > float(b.z_width))
+	var east_sum := 0.0
+	var west_sum := 0.0
+	for r in sorted:
+		if east_sum <= west_sum:
+			_east.append(r)
+			east_sum += float(r.z_width)
 		else:
-			_west.append(_rooms[i])
+			_west.append(r)
+			west_sum += float(r.z_width)
 
 func _compute_hallway_metrics() -> void:
 	_max_depth = 0.0
