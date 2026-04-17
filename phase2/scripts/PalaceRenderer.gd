@@ -25,12 +25,15 @@ const DOOR_W: float = 1.8
 const DOOR_H: float = 3.0
 const DOOR_STAGGER: float = 0.25
 
-# --- Sizing: code_bytes → floor side in voxels ---
-# Floor area in voxels = code_bytes / bytes_per_voxel, so side = sqrt(area).
-# bytes_per_voxel comes from scene.scale.bytes_per_voxel — smaller → bigger
-# rooms. SIDE_MIN is a renderer-side floor so tiny rooms stay walkable.
+# --- Sizing: (code_bytes + dep_bytes) → floor side in voxels ---
+# Log-scaled: side = LOG_SIDE_K * ln(total / bytes_per_voxel). Each 10×
+# growth in total bytes adds a constant to side, so the spread is a
+# caricature (big rooms clearly bigger, small rooms still walkable)
+# rather than a 25:1 linear tyranny. bytes_per_voxel (from scene.scale)
+# is the "start point" — totals below it clamp to SIDE_MIN.
 const SIDE_MIN: float   = 4.0
-var _bytes_per_voxel: float = 10.0  # overwritten in _ready from scene.scale
+const LOG_SIDE_K: float = 8.0
+var _bytes_per_voxel: float = 100.0  # overwritten in _ready from scene.scale
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
@@ -122,7 +125,8 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 			_collect_rooms_recursive(c, out)
 
 func _side_for_bytes(bytes: float) -> float:
-	return max(SIDE_MIN, ceil(sqrt(bytes / _bytes_per_voxel)))
+	var ratio = max(1.0, bytes / _bytes_per_voxel)
+	return max(SIDE_MIN, ceil(LOG_SIDE_K * log(ratio)))
 
 # ---------- side assignment: greedy-least-sum in walk order ----------
 # Naive alternating (i%2) ignores size — one side runs out while the
