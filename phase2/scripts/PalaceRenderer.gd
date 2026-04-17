@@ -71,6 +71,7 @@ var _cam: Node3D
 var _k_value_label: Label
 var _p_value_label: Label
 var _bpv_value_label: Label
+var _ff_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -240,6 +241,7 @@ func _build_ui() -> void:
 	_k_value_label  = _add_knob_row(vbox, "LOG_SIDE_K", LOG_SIDE_K, 0.1, 3.0, 0.05, _on_k_changed)
 	_p_value_label  = _add_knob_row(vbox, "LOG_SIDE_P", LOG_SIDE_P, 0.5, 4.0, 0.05, _on_p_changed)
 	_bpv_value_label = _add_knob_row(vbox, "bytes/voxel", _bytes_per_voxel, 10.0, 1000.0, 10.0, _on_bpv_changed)
+	_ff_value_label = _add_knob_row(vbox, "fill_factor", _fill_factor, 0.05, 0.95, 0.05, _on_ff_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -276,6 +278,11 @@ func _on_p_changed(v: float) -> void:
 func _on_bpv_changed(v: float) -> void:
 	_bytes_per_voxel = v
 	_bpv_value_label.text = "%.0f" % v
+	_rebuild_palace()
+
+func _on_ff_changed(v: float) -> void:
+	_fill_factor = v
+	_ff_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 # ---------- top-level build ----------
