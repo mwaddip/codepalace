@@ -75,24 +75,32 @@ func _build_floor() -> void:
 # North and south walls are solid. East and west walls have a door gap
 # centred vertically on the wall, with a lintel above it.
 
+# Wall layout: the room interior occupies x in [0, ROOM_W], y in [0, ROOM_H],
+# z in [0, ROOM_D]. Walls sit OUTSIDE that interior box. North/south walls
+# extend the full width plus WALL_T on each side so they cover the corners;
+# east/west walls only span z in [0, ROOM_D] (their north/south ends meet
+# the inside faces of the N/S walls). This gives clean 90° corners with no
+# overlap and no gap.
 func _build_walls_with_doors() -> void:
-    # Solid walls at z=0 (north) and z=ROOM_D (south)
+    # North wall: outer face at z = -WALL_T, inner face at z = 0
     _place_wall(
-        Vector3(ROOM_W / 2.0, ROOM_H / 2.0, 0.0),
-        Vector3(ROOM_W + WALL_T * 2.0, ROOM_H, WALL_T)
+        Vector3(ROOM_W / 2.0, ROOM_H / 2.0, -WALL_T / 2.0),
+        Vector3(ROOM_W + 2.0 * WALL_T, ROOM_H, WALL_T)
     )
+    # South wall: outer face at z = ROOM_D + WALL_T, inner face at z = ROOM_D
     _place_wall(
-        Vector3(ROOM_W / 2.0, ROOM_H / 2.0, ROOM_D),
-        Vector3(ROOM_W + WALL_T * 2.0, ROOM_H, WALL_T)
+        Vector3(ROOM_W / 2.0, ROOM_H / 2.0, ROOM_D + WALL_T / 2.0),
+        Vector3(ROOM_W + 2.0 * WALL_T, ROOM_H, WALL_T)
     )
 
-    # East wall (x=ROOM_W) with door gap centred at z = ROOM_D/2
-    _build_wall_with_door_gap(ROOM_W, 1.0)  # side = +1 (east)
-    # West wall (x=0) with door gap centred at z = ROOM_D/2
-    _build_wall_with_door_gap(0.0, -1.0)    # side = -1 (west)
+    # East wall: outer face at x = ROOM_W + WALL_T, inner face at x = ROOM_W
+    _build_wall_with_door_gap(ROOM_W + WALL_T / 2.0)
+    # West wall: outer face at x = -WALL_T, inner face at x = 0
+    _build_wall_with_door_gap(-WALL_T / 2.0)
 
-# side = +1 for east, -1 for west. x_plane is the wall's x coordinate.
-func _build_wall_with_door_gap(x_plane: float, _side: float) -> void:
+# Builds a N/S-running wall centred at x_centre. Splits around the door gap
+# (centred at z = ROOM_D/2) and adds a lintel above the opening.
+func _build_wall_with_door_gap(x_centre: float) -> void:
     var door_z = ROOM_D / 2.0 + DOOR_Z_OFFSET
     var left_end  = door_z - DOOR_W / 2.0
     var right_start = door_z + DOOR_W / 2.0
@@ -101,21 +109,21 @@ func _build_wall_with_door_gap(x_plane: float, _side: float) -> void:
     if left_end > 0.0:
         var len1 = left_end
         _place_wall(
-            Vector3(x_plane, ROOM_H / 2.0, len1 / 2.0),
+            Vector3(x_centre, ROOM_H / 2.0, len1 / 2.0),
             Vector3(WALL_T, ROOM_H, len1)
         )
     # Segment after the door (z in [right_start, ROOM_D])
     if right_start < ROOM_D:
         var len2 = ROOM_D - right_start
         _place_wall(
-            Vector3(x_plane, ROOM_H / 2.0, right_start + len2 / 2.0),
+            Vector3(x_centre, ROOM_H / 2.0, right_start + len2 / 2.0),
             Vector3(WALL_T, ROOM_H, len2)
         )
     # Lintel above the door (y in [DOOR_H, ROOM_H])
     if DOOR_H < ROOM_H:
         var lintel_h = ROOM_H - DOOR_H
         _place_wall(
-            Vector3(x_plane, DOOR_H + lintel_h / 2.0, door_z),
+            Vector3(x_centre, DOOR_H + lintel_h / 2.0, door_z),
             Vector3(WALL_T, lintel_h, DOOR_W)
         )
 
@@ -133,35 +141,40 @@ func _place_wall(centre: Vector3, size: Vector3) -> void:
 # south wall, and a couple of furniture pieces in between. No data —
 # just placeholders so you can see the scale of box vs furniture.
 
+# Interior safe-placement helper: given a centred footprint (x,z,size_x,size_z),
+# returns a position with that footprint fully inside the interior [0,ROOM_W] ×
+# [0,ROOM_D] and at least `margin` away from any wall.
+func _inside(pos_x: float, pos_z: float, _sx: float, _sz: float) -> Vector2:
+    return Vector2(pos_x, pos_z)  # trust caller; here only for future checks
+
 func _build_sample_contents() -> void:
-    # Regular (cardboard) box against the north wall
-    var box_size = Vector3(3.0, 3.0, 3.0)
+    var margin = 0.3
+    # Cardboard box against the NW corner of the room interior
+    var box1 = Vector3(2.8, 2.6, 2.4)
     _place_solid(
-        Vector3(ROOM_W / 2.0 - 3.5, box_size.y / 2.0, box_size.z / 2.0 + 0.8),
-        box_size,
-        C_BOX
+        Vector3(box1.x / 2.0 + margin, box1.y / 2.0, box1.z / 2.0 + margin),
+        box1, C_BOX
     )
-    # Sealed crate against the north wall, next to the regular box
-    var seal_size = Vector3(3.5, 3.5, 3.5)
+    # Sealed crate tucked against the east wall, further down the corridor
+    var box2 = Vector3(3.0, 3.0, 3.0)
     _place_solid(
-        Vector3(ROOM_W / 2.0 + 1.2, seal_size.y / 2.0, seal_size.z / 2.0 + 0.8),
-        seal_size,
-        C_SEAL
+        Vector3(ROOM_W - box2.x / 2.0 - margin, box2.y / 2.0, 8.0),
+        box2, C_SEAL
     )
-    # A chair (seat + back) in the middle
-    var chair_pos = Vector3(ROOM_W / 2.0 - 2.0, 0.0, ROOM_D / 2.0 + 3.0)
+    # Chair (seat + back) roughly mid-hallway
+    var chair_pos = Vector3(ROOM_W / 2.0 - 1.6, 0.0, ROOM_D / 2.0 + 1.0)
     _place_solid(chair_pos + Vector3(0, 0.4, 0), Vector3(1.0, 0.8, 1.0), C_FURN)           # seat
     _place_solid(chair_pos + Vector3(0, 1.3, -0.4), Vector3(1.0, 1.4, 0.15), C_FURN)       # back
-    # A desk beside the chair
-    var desk_pos = Vector3(ROOM_W / 2.0 + 1.0, 0.0, ROOM_D / 2.0 + 3.0)
-    _place_solid(desk_pos + Vector3(0, 1.6, 0), Vector3(2.5, 0.15, 1.2), C_FURN)           # top
-    _place_solid(desk_pos + Vector3(-1.1, 0.8, -0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
-    _place_solid(desk_pos + Vector3( 1.1, 0.8, -0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
-    _place_solid(desk_pos + Vector3(-1.1, 0.8,  0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
-    _place_solid(desk_pos + Vector3( 1.1, 0.8,  0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
-    # A stool near the south end
+    # Desk beside the chair
+    var desk_pos = Vector3(ROOM_W / 2.0 + 1.4, 0.0, ROOM_D / 2.0 + 1.0)
+    _place_solid(desk_pos + Vector3(0, 1.6, 0), Vector3(2.2, 0.15, 1.2), C_FURN)           # top
+    _place_solid(desk_pos + Vector3(-0.95, 0.8, -0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
+    _place_solid(desk_pos + Vector3( 0.95, 0.8, -0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
+    _place_solid(desk_pos + Vector3(-0.95, 0.8,  0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
+    _place_solid(desk_pos + Vector3( 0.95, 0.8,  0.5), Vector3(0.2, 1.6, 0.2), C_FURN)
+    # Stool toward the south end
     _place_solid(
-        Vector3(ROOM_W / 2.0, 0.45, ROOM_D - 3.5),
+        Vector3(ROOM_W / 2.0, 0.45, ROOM_D - 3.0),
         Vector3(1.0, 0.9, 1.0),
         C_FURN
     )

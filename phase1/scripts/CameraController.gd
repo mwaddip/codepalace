@@ -64,7 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
         var right = Vector3(cos(_yaw), 0, -sin(_yaw))
         var forward = Vector3(sin(_yaw), 0, cos(_yaw))
         var world_shift = -right * delta.x * size * 0.0015 * pan_speed \
-                        + forward * delta.y * size * 0.0015 * pan_speed
+                        - forward * delta.y * size * 0.0015 * pan_speed
         _target += world_shift
         _apply_orbit()
 
