@@ -170,6 +170,24 @@ func test_rejects_negative_function_bytes():
     var res = V.validate(scene)
     assert_false(res.ok)
 
+func test_rejects_dangling_door():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["doors"] = [{"to": "nowhere", "label": "x"}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_false(res.ok)
+    assert_string_contains(str(res.errors), "door")
+
+func test_accepts_valid_door():
+    var scene = _minimal_valid_scene()
+    var r1 = _minimal_room("r1")
+    var r2 = _minimal_room("r2")
+    r1["doors"] = [{"to": "r2", "label": "imports"}]
+    scene["rooms"] = [r1, r2]
+    var res = V.validate(scene)
+    assert_true(res.ok, "errors: %s" % str(res.errors))
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

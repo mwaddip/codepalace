@@ -61,6 +61,7 @@ func _validate_rooms(rooms, errors: Array) -> void:
     if typeof(rooms) != TYPE_ARRAY:
         errors.append("rooms must be an array")
         return
+    # Pass 1: collect room ids and validate room bodies
     var seen_ids: Dictionary = {}
     for i in rooms.size():
         var room = rooms[i]
@@ -75,6 +76,28 @@ func _validate_rooms(rooms, errors: Array) -> void:
             errors.append("duplicate room id: '%s'" % id)
         seen_ids[id] = true
         _validate_room_body(room, errors)
+    # Pass 2: doors must resolve to known room ids
+    for i in rooms.size():
+        var room = rooms[i]
+        if typeof(room) != TYPE_DICTIONARY:
+            continue
+        var rid = room.get("id", "<unknown>")
+        _validate_doors(room.get("doors", []), rid, seen_ids, errors)
+
+func _validate_doors(doors, rid: String, known_ids: Dictionary, errors: Array) -> void:
+    if typeof(doors) != TYPE_ARRAY:
+        errors.append("rooms[%s].doors must be an array" % rid)
+        return
+    for i in doors.size():
+        var door = doors[i]
+        if typeof(door) != TYPE_DICTIONARY:
+            errors.append("rooms[%s].doors[%d] must be an object" % [rid, i])
+            continue
+        if not door.has("to") or typeof(door["to"]) != TYPE_STRING:
+            errors.append("rooms[%s].doors[%d].to is required (string)" % [rid, i])
+            continue
+        if not known_ids.has(door["to"]):
+            errors.append("rooms[%s].doors[%d].to='%s' does not resolve to any known room" % [rid, i, door["to"]])
 
 func _validate_room_body(room: Dictionary, errors: Array) -> void:
     var rid = room.get("id", "<unknown>")
