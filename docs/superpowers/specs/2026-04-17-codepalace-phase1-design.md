@@ -287,8 +287,9 @@ Each architectural unit has an explicit contract at its boundary. Per the user's
   - Runs inside Godot 4.x runtime (editor or export).
 - **Postconditions:**
   - An interactive isometric view is mounted in the Godot viewport.
-  - The user can pan (drag), zoom (wheel), and click a room to focus.
-  - Each room's visual dimensions reflect its derived floor area and the fixed ceiling height per §3.3.
+  - The user can pan (drag), zoom (wheel), orbit (Q/E around vertical axis), and click a room to focus.
+  - Each room's visual dimensions reflect its derived content volume and the fixed ceiling height per §3.3 — split across `z_width` and `x_depth` per §9 (hallway layout).
+  - Rooms attach orthogonally to a hallway corridor; each has one door into the hallway (§9). Short-side doors on the hallway are entry/exit.
   - Doors visibly jam when their swing arc intersects a placed box.
 - **Invariants:**
   1. **No box extends beyond its room's walls.** Boxes can fill a room; they cannot pierce it.
@@ -381,8 +382,37 @@ When (5) is "not yet, but I can see it with changes," iterate on the **render**,
 
 ## 8. Open items
 
-- **Scale constant draft values.** `bytes_per_voxel: 100`, `min_voxels_per_item: 1`, `room_height_voxels: 8`, `walking_padding_voxels: 2`. All four are draft picks. They're tunable per §6.4 once the canonical scene is visible; expect to adjust on first render.
+- **Scale constant draft values.** `bytes_per_voxel: 5000`, `min_voxels_per_item: 1`, `room_height_voxels: 24`, `walking_padding_voxels: 2`. Tuned during visual iteration; document once canonical scene regenerates.
 - **Exact dep-set per room.** User has confirmed four heavy deps (`meshjs`, `@emurgo/cardano-serialization-lib`, `@blockfrost/blockfrost-js`, libsodium WASM). Precise which-room-uses-which distribution for the canonical scene is to be finalized during authoring; the shape above is the current plan.
 - **Furniture bucket thresholds.** The `< 300`, `300-1000`, etc. boundaries in §4.5 are illustrative. Actual bucket cutoffs should be tuned against the byte sizes of the canonical scene's functions so each bucket is populated.
+- **Deriving `z_width` and `x_depth` from data (§9).** Currently hand-picked in `HallwayVariants.gd`. Needs a rule: probably `z_width ∝ some_f(function_total_bytes)` and `x_depth ∝ some_f(dep_total_bytes)`, with min-size floors so doors fit. To be decided when rooms become data-driven.
 
 These are tuning decisions that do not block phase 1's shape.
+
+---
+
+## 9. Rendering update: hallway-based layout (added post-hoc during iteration)
+
+During visual iteration, the "rooms on a grid" organization of §4 was replaced with a **hallway-based layout**:
+
+- A hallway corridor (`ROOM_W` × `ROOM_H` × derived length) is the organizing backbone.
+- Rooms attach to the east and west sides of the hallway via doors in the hallway's long walls.
+- Short-side (N/S) hallway doors are entry/exit — not connected to a room.
+- Each room has its own `z_width` (along the hallway) and `x_depth` (perpendicular, away from the hallway). Both derive from room data; larger rooms are longer *and* deeper.
+- Ordering rule (default): **alternating** — rooms 1/2/3/4/... go east/west/east/west. Chosen after side-by-side comparison with "split" and "sorted-alternated".
+- Door positions within each room's z-span use **DOOR_STAGGER = 0.25** — east doors near the room's north edge, west doors near its south edge, so the two long walls never have facing doors.
+- Partition walls between adjacent same-side rooms are sized to the deeper of the two, so the outer corner is always covered.
+
+**Live templates (current visual reference):**
+- `phase1/scenes/HallwayDemo.tscn` — single empty hallway, for pure-hallway iteration.
+- `phase1/scenes/HallwayVariants.tscn` — current polished default (alternating pattern, four rooms, empty interiors).
+
+**What this changes vs §4:**
+- §4.2 project structure still applies (Room, Box, Furniture prefabs) but the world-level arrangement is hallway-driven.
+- §4.4 layout algorithm (rooms) was for room *interior* placement (boxes + furniture inside a room). That's still valid but becomes a per-room concern; `HallwayVariants.gd` currently leaves interiors empty.
+- §3.3 sizing rule becomes 2D: instead of a single `floor_area` scalar, each room has `(z_width, x_depth)`. The product is analogous to the old floor area.
+
+**What does NOT change:**
+- Scene JSON schema (§3) — still the data contract.
+- Validator (Unit B) — still enforces all Unit A invariants.
+- Success criteria (§6) — the experiential test still applies; it's just that the visual vocabulary now has a hallway.
