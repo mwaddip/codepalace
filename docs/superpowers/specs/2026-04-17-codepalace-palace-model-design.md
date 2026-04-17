@@ -16,8 +16,12 @@ Key differences from phase 1:
 - **Paintings** as a first-class primitive for non-code files (icons, templates, configs, docs).
 - **Procedural identity** — every primitive (function, room, box, painting) derives its visual traits from a hash of a stable input. Rename a thing → its identity changes. Shared utilities appear as identical furniture across every room that imports them.
 - **Language-agnostic schema.** Any per-language frontend (TS first; Rust, Python, Go later) emits the same JSON. The renderer does not care about source language.
+- **View modes** (plumbing only, one mode implemented first). The same codebase can be rendered through different mappings:
+  - **Source view** — rooms are mapped from source-tree structure (directories, dispatcher patterns). Dead code visible. Internal organization preserved. This is the only view this spec fully specifies.
+  - **Shipped view** (deferred) — rooms are mapped from build artifacts / bundled outputs. Room size reflects what actually ships. Shared utilities appear *literally* duplicated (because they are, post-compile). Tree-shaken dead code disappears. Dep box sizes reflect bundled bytes, not manifest-declared bytes.
+  Both views produce the same schema; they differ only in how a codebase is mapped to primitives. Users can toggle between views at render time if both are produced. The first implementation produces only the source view; the plumbing must not preclude a later shipped-view frontend.
 
-This spec does **not** cover: the TypeScript frontend implementation, renderer changes to consume v1 (hallway recursion, paintings, nested sub-hallways), or non-TS analyzer backends. Each is a separate plan.
+This spec does **not** cover: the TypeScript frontend implementation, renderer changes to consume v1 (hallway recursion, paintings, nested sub-hallways), non-TS analyzer backends, or the shipped-view mapping rules. Each is a separate plan.
 
 ---
 
@@ -154,6 +158,8 @@ Occasional accidental collisions between unrelated same-named rooms in different
 
 ## 5. Mapping rules (codebase → primitives)
 
+This section specifies the **source view** mapping (§1): how source-tree structure becomes scene primitives. The shipped view will be specified in a later plan; §5.8 sketches the direction without committing to rules.
+
 ### 5.1 Per-directory decision
 
 Given a directory `D`:
@@ -218,6 +224,20 @@ A file whose exported symbols are imported by **2+ distinct rooms** is a **share
 
 `min_room_bytes` (default **500**, measuring code bytes only; paintings do not count). A directory below the threshold with no sub-dir rooms of its own is absorbed into its parent: its code files contribute furniture to the parent room, and its non-code files become paintings of the parent room. A directory below the threshold *but* containing a promoted sub-hallway keeps the sub-hallway; the dir's own loose files (code and paintings) attach to the sub-hallway's **index room** (see §5.2).
 
+### 5.8 Shipped view (direction sketch, not specified)
+
+The shipped view replaces the source-tree walk above with a walk of **build outputs**. A later plan specifies the rules. High-level intent captured now so the schema and contracts don't preclude it:
+
+- **One room per shipped artifact.** Each binary / bundle / published library / wheel / npm package is a room. Room name = artifact name.
+- **Workspaces with multiple artifacts** become a hallway whose rooms are those artifacts. Submodule boundaries still create super-hallways / nested hallways as in §5.3.
+- **Sub-hallways are opt-in.** The dispatcher pattern in the source still promotes to a sub-hallway if the artifact's build preserves the sub-structure (e.g. the bundle's metafile shows chunk boundaries that line up with dispatcher commands). Otherwise the artifact is one flat room with all its code as furniture.
+- **Deps are bundled-bytes, not manifest-bytes.** A box's size reflects what actually lands in the artifact after tree-shaking / dead-code elimination.
+- **Shared first-party code appears in every artifact it ships into.** This makes "identical furniture across rooms" a literal truth rather than a metaphorical one — the code really is compiled into both places.
+- **Dead code absent.** If it doesn't ship, it's not in the room.
+- **Data sources per language**: `cargo bloat --crates`, esbuild/webpack/vite metafiles, `.whl` inspection for Python, `go build` output size breakdown, etc.
+
+The schema and the per-language frontend contract (§7.4) must accommodate this view; nothing in §5.1–5.7 is allowed to be required-only-in-source-view in a way that would break a shipped-view frontend emitting the same v1 scene.json.
+
 ---
 
 ## 6. Scene JSON schema v1
@@ -246,7 +266,8 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
   "project": {
     "name": "blockhost-engine-cardano",
     "ecosystem": "typescript",
-    "kind": "submodule"
+    "kind": "submodule",
+    "view": "source"
   },
   "root": {
     "kind": "hallway",
@@ -306,7 +327,7 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 
 - `version`: `"1.0"`.
 - `scale`: same as v0 plus `min_room_bytes`.
-- `project`: name, ecosystem (`"typescript"` / `"rust"` / `"python"` / `"go"` / `"mixed"`), kind (`"standalone"` / `"submodule"` / `"meta"`).
+- `project`: `name`, `ecosystem` (`"typescript"` / `"rust"` / `"python"` / `"go"` / `"mixed"`), `kind` (`"standalone"` / `"submodule"` / `"meta"`), `view` (`"source"` / `"shipped"` — declares which mapping produced this scene so the renderer can label it and so two scenes of the same codebase can be toggled).
 - `root`: a hallway or super-hallway node (see below).
 - `doors`: flat array of cross-room edges (may cross hallway boundaries).
 
@@ -332,6 +353,7 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 - Every `sub-hallway` is a descendant of exactly one `hallway`.
 - A `room` has no `children`; a `super-hallway` has no direct rooms (only hallway children).
 - `traits_hash_input` is present on every hallway/room node (so renderer can procedurally generate visuals without the frontend pre-computing traits).
+- `project.view` is always present and equals exactly one of `"source"` or `"shipped"`.
 
 ---
 
@@ -357,19 +379,23 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 
 ### 7.2 Unit B — Palace Model (frontend analyzer)
 
-**Boundary**: the function `analyze(codebase_root, options) → scene.json`.
+**Boundary**: the function `analyze(codebase_root, view, options) → scene.json`.
 
 **Preconditions**:
 - `codebase_root` points at a directory containing a recognized ecosystem (package.json, Cargo.toml, etc.) OR the caller specifies the ecosystem.
+- `view` is either `"source"` or `"shipped"`. A given frontend may support one or both views; unsupported views raise an error rather than silently falling back.
 - All dependency manifests are present and parseable.
+- For `view: "shipped"`, build artifacts (bundle output, installed packages, etc.) exist at known locations and are readable. Source-only codebases cannot produce a shipped view.
 
 **Postconditions**:
-- Returns a scene.json satisfying Unit A's preconditions.
-- Classification is deterministic: same input → same output.
+- Returns a scene.json satisfying Unit A's preconditions, with `project.view` equal to the requested view.
+- Classification is deterministic: same (input, view) → same output.
 
 **Invariants**:
-- Every file in the codebase root (except those explicitly filtered — `.git`, `node_modules`, build output) is accounted for in the scene. Nothing is silently dropped.
+- For `view: "source"`: every file in the codebase root (except those explicitly filtered — `.git`, `node_modules`, build output) is accounted for in the scene. Nothing is silently dropped.
+- For `view: "shipped"`: every shipped artifact and every byte of code inside each artifact (after tree-shaking and bundling) is accounted for.
 - `min_room_bytes` is respected: no emitted room has `code_bytes < min_room_bytes` unless justified by a sub-hallway or dispatcher promotion.
+- The two views may produce different scene trees for the same codebase; that is not a correctness violation — it is the purpose of view modes.
 
 ### 7.3 Unit C — Identity System
 
@@ -391,7 +417,8 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 **Boundary**: each language frontend (TS, Rust, Python, Go, …) implements this contract.
 
 **Preconditions**:
-- Receives `codebase_root` and produces v1 scene.json.
+- Receives `codebase_root` and a `view` parameter and produces v1 scene.json.
+- Each frontend declares which views it supports (`"source"`, `"shipped"`, or both). Unsupported views must error, not degrade.
 
 **Postconditions**:
 - Resolves language-specific questions before emitting scene.json:
@@ -399,6 +426,7 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
   - What counts as an import (language-specific syntax).
   - How submodules / workspaces are detected.
   - What dispatcher patterns exist (index + subdir convention).
+  - For shipped view: where build artifacts live and how to enumerate them (e.g. `target/release/` for Rust, `dist/` for TS bundlers, `.whl` archives for Python, output binaries listed in `go build -o`).
 - Emits hash inputs that are canonical for that language (e.g. TS: `path/to/file.ts::symbolName`).
 
 **Invariants**:
@@ -416,6 +444,8 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 - **TS frontend implementation.** Separate plan. This spec defines the contract it must satisfy.
 - **Non-TS frontends.** Rust, Python, Go frontends are separate later plans.
 - **Runtime coverage data** (e.g. `called` status informed by actual execution). v1 uses static detection (import reachability) only.
+- **Shipped view frontend.** The plumbing exists (§5.8, §6.3 `view` field, §7.2 / §7.4 view parameters), but no frontend that produces shipped-view scenes is specified here. A later plan specifies the mapping rules and per-language extraction strategies.
+- **View toggling in the renderer.** Rendering two scenes of the same codebase and providing a toggle is out of scope; both views currently produce standalone scenes.
 
 ---
 
@@ -423,9 +453,10 @@ Phase 1's v0 schema has a flat `rooms` array with a fixed global scale. v1:
 
 1. **This spec** — approved and committed.
 2. **Renderer v1 extension plan** — adds nested hallway rendering, paintings, and the identity-hash traits pipeline. Consumes scene.json v1.
-3. **TypeScript frontend plan** — implements Unit B (Palace Model) for TS. Uses `ts-morph` or the TypeScript compiler API for imports. Target: produce a valid v1 scene.json for blockhost-engine-cardano.
+3. **TypeScript frontend plan (source view)** — implements Unit B (Palace Model) for TS in source view. Uses `ts-morph` or the TypeScript compiler API for imports. Target: produce a valid v1 scene.json for blockhost-engine-cardano.
 4. **Worked example** — run the TS frontend against blockhost-engine-cardano, render in the v1 renderer, iterate until the walk-through produces the desired "yes, that's what it feels like" reaction.
-5. **Additional frontends** (Rust, Python, Go) — each a separate plan after TS is validated.
+5. **Additional frontends** (Rust, Python, Go) — each a separate plan after TS is validated, in source view first.
+6. **Shipped view (later)** — specify the §5.8 mapping rules concretely, then add shipped-view capability to one or more existing frontends. Unlocks view toggling in the renderer as a follow-up.
 
 ---
 
