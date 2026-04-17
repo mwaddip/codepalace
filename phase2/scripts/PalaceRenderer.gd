@@ -3,9 +3,9 @@
 # rooms become siblings on the one corridor ("only rooms for now"; floors /
 # nested hallways come later).
 #
-# Room sizing: each room's floor is square, with side length derived from
-# code_bytes via a knob-tunable sqrt scale. Clamp at SIDE_MIN so tiny rooms
-# stay walkable.
+# All generated geometry lives under `_palace_root` so the sizing-knob HUD
+# can rebuild the palace on every slider change without disturbing the
+# camera, light, or UI.
 #
 # Visual language inherited from phase 1 (colors, wall/floor thickness,
 # alternating east/west doors, dark threshold strips).
@@ -28,18 +28,10 @@ const DOOR_STAGGER: float = 0.25
 # --- Sizing: (code_bytes + dep_bytes) → floor side in voxels ---
 # side = LOG_SIDE_K * ln(total / bytes_per_voxel) ^ LOG_SIDE_P
 #
-# Two knobs:
-# - LOG_SIDE_K scales every room uniformly (bigger number → bigger
-#   rooms everywhere; doesn't change ratios).
-# - LOG_SIDE_P is the "drama" exponent. 1.0 is pure log (flat spread
-#   at the high end). >1 makes big rooms pull further ahead of mid
-#   rooms — caricature. <1 flattens further.
-#
-# bytes_per_voxel (scene.scale) is the reference point: totals below
-# it clamp to SIDE_MIN.
+# Mutable so the HUD sliders can adjust them live.
 const SIDE_MIN: float    = 4.0
-const LOG_SIDE_K: float  = 0.8
-const LOG_SIDE_P: float  = 2.0
+var LOG_SIDE_K: float    = 0.8
+var LOG_SIDE_P: float    = 2.0
 var _bytes_per_voxel: float = 100.0  # overwritten in _ready from scene.scale
 
 # --- Colours ---
@@ -55,28 +47,48 @@ const C_FLOOR_ROOM_PALETTE = [
 ]
 
 # --- Derived at runtime ---
-var _rooms: Array = []          # flattened leaf rooms, each with z_width/x_depth/label
-var _east: Array = []           # room refs assigned to the east side
-var _west: Array = []           # room refs assigned to the west side
-var _max_depth: float = 0.0     # max x_depth among all rooms (for camera framing)
-var _hall_d: float = 0.0        # hallway length (z-axis)
+var _rooms: Array = []
+var _east: Array = []
+var _west: Array = []
+var _max_depth: float = 0.0
+var _hall_d: float = 0.0
+
+# --- Stable (set up once, survive rebuilds) ---
+var _scene_data: Dictionary = {}
+var _palace_root: Node3D
+var _cam: Node3D
+var _k_value_label: Label
+var _p_value_label: Label
+var _bpv_value_label: Label
 
 func _ready() -> void:
-	var scene_data := _load_scene_json(SCENE_JSON_PATH)
-	if scene_data.is_empty():
+	_scene_data = _load_scene_json(SCENE_JSON_PATH)
+	if _scene_data.is_empty():
 		push_error("Failed to load scene.json at %s" % SCENE_JSON_PATH)
 		return
-	var scale_dict = scene_data.get("scale", {})
-	_bytes_per_voxel = float(scale_dict.get("bytes_per_voxel", 10.0))
-	_rooms = _flatten_rooms(scene_data.root)
-	print("Loaded %d rooms (bytes_per_voxel=%.1f)" % [_rooms.size(), _bytes_per_voxel])
-	_assign_sides()
-	_compute_hallway_metrics()
+	var scale_dict = _scene_data.get("scale", {})
+	_bytes_per_voxel = float(scale_dict.get("bytes_per_voxel", 100.0))
 
 	_setup_world_env()
 	_setup_light()
-	_build_hallway_and_rooms()
 	_setup_camera()
+	_palace_root = Node3D.new()
+	add_child(_palace_root)
+	_build_ui()
+	_rebuild_palace()
+
+# ---------- rebuild pipeline ----------
+
+func _rebuild_palace() -> void:
+	# Tear down the previous palace but keep env/light/camera/UI.
+	for c in _palace_root.get_children():
+		c.queue_free()
+	# Re-collect rooms (sizes recompute based on current K/P/bpv).
+	_rooms = _flatten_rooms(_scene_data.root)
+	_assign_sides()
+	_compute_hallway_metrics()
+	_build_hallway_and_rooms()
+	_update_camera_orbit()
 
 # ---------- scene.json loading ----------
 
@@ -93,8 +105,6 @@ func _load_scene_json(path: String) -> Dictionary:
 		return {}
 	return parsed
 
-# Walk the tree, collecting every node whose kind == "room".
-# Sub-hallways and hallways are recursed into but not themselves drawn.
 func _flatten_rooms(node: Variant) -> Array:
 	var out: Array = []
 	_collect_rooms_recursive(node, out)
@@ -106,9 +116,6 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 	var kind = node.get("kind", "")
 	if kind == "room":
 		var code_bytes := float(node.get("code_bytes", 0))
-		# Dep boxes take floor space too — the "room you're actually
-		# renting" mode. Linear sum, no log scaling, so a room that
-		# imports 2 MB of deps is visibly a warehouse.
 		var dep_bytes := 0.0
 		var deps = node.get("deps", [])
 		if deps is Array:
@@ -136,13 +143,6 @@ func _side_for_bytes(bytes: float) -> float:
 	return max(SIDE_MIN, ceil(LOG_SIDE_K * pow(log(ratio), LOG_SIDE_P)))
 
 # ---------- side assignment: greedy-least-sum in walk order ----------
-# Naive alternating (i%2) ignores size — one side runs out while the
-# other keeps going. Biggest-first greedy (LPT) balances perfectly but
-# turns the corridor into a size-descending pyramid and destroys
-# variety. Middle way: iterate rooms in tree-walk order (varied sizes
-# appear as they occur in the source tree) and drop each onto whichever
-# side is currently shorter. Variety is preserved; residual imbalance
-# is bounded by ~the largest single room's size.
 
 func _assign_sides() -> void:
 	_east.clear()
@@ -191,12 +191,78 @@ func _setup_light() -> void:
 	add_child(light)
 
 func _setup_camera() -> void:
-	var cam = load("res://scripts/CameraController.gd").new()
-	add_child(cam)
+	_cam = load("res://scripts/CameraController.gd").new()
+	add_child(_cam)
+
+func _update_camera_orbit() -> void:
+	if _cam == null:
+		return
 	var hall_centre_x = _max_depth + WALL_T + ROOM_W / 2.0
 	var centre = Vector3(hall_centre_x, ROOM_H / 2.0, _hall_d / 2.0)
 	var extent = max(_hall_d, 2.0 * _max_depth + ROOM_W)
-	cam.set_orbit(centre, extent * 1.3, extent * 1.0)
+	_cam.set_orbit(centre, extent * 1.3, extent * 1.0)
+
+# ---------- HUD sliders ----------
+
+func _build_ui() -> void:
+	var layer = CanvasLayer.new()
+	add_child(layer)
+
+	var panel = PanelContainer.new()
+	panel.offset_left = 16
+	panel.offset_top = 16
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_KEEP_SIZE)
+	panel.position = Vector2(16, 16)
+	layer.add_child(panel)
+
+	var vbox = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	panel.add_child(vbox)
+
+	var title = Label.new()
+	title.text = "Sizing knobs"
+	vbox.add_child(title)
+
+	_k_value_label  = _add_knob_row(vbox, "LOG_SIDE_K", LOG_SIDE_K, 0.1, 3.0, 0.05, _on_k_changed)
+	_p_value_label  = _add_knob_row(vbox, "LOG_SIDE_P", LOG_SIDE_P, 0.5, 4.0, 0.05, _on_p_changed)
+	_bpv_value_label = _add_knob_row(vbox, "bytes/voxel", _bytes_per_voxel, 10.0, 1000.0, 10.0, _on_bpv_changed)
+
+func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var label = Label.new()
+	label.text = name
+	label.custom_minimum_size.x = 110
+	row.add_child(label)
+	var slider = HSlider.new()
+	slider.min_value = vmin
+	slider.max_value = vmax
+	slider.step = step
+	slider.value = value
+	slider.custom_minimum_size = Vector2(220, 20)
+	slider.value_changed.connect(cb)
+	row.add_child(slider)
+	var vlabel = Label.new()
+	vlabel.text = "%.2f" % value
+	vlabel.custom_minimum_size.x = 60
+	row.add_child(vlabel)
+	parent.add_child(row)
+	return vlabel
+
+func _on_k_changed(v: float) -> void:
+	LOG_SIDE_K = v
+	_k_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_p_changed(v: float) -> void:
+	LOG_SIDE_P = v
+	_p_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_bpv_changed(v: float) -> void:
+	_bytes_per_voxel = v
+	_bpv_value_label.text = "%.0f" % v
+	_rebuild_palace()
 
 # ---------- top-level build ----------
 
@@ -239,7 +305,7 @@ func _build_hallway_floor(hall_x0: float, hall_d: float) -> void:
 	f.mesh = bm
 	f.position = Vector3(hall_x0 + ROOM_W / 2.0, -FLOOR_T / 2.0, hall_d / 2.0)
 	f.material_override = _mat(C_FLOOR_HALL)
-	add_child(f)
+	_palace_root.add_child(f)
 
 func _build_short_wall_with_door(hall_x0: float, z_centre: float) -> void:
 	var door_x = hall_x0 + ROOM_W / 2.0
@@ -293,7 +359,6 @@ func _build_long_wall_with_doors(x_centre: float, door_z_list: Array, hall_d: fl
 		)
 
 # ---------- rooms on one side ----------
-# sign_x = +1 for east (rooms extend into +x), -1 for west.
 
 func _build_side(hall_x0: float, rooms: Array, sign_x: int) -> void:
 	if rooms.is_empty(): return
@@ -320,9 +385,6 @@ func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: f
 		Vector3(outer_wall_x, ROOM_H / 2.0, z_start + z_width / 2.0),
 		Vector3(WALL_T, ROOM_H, z_width)
 	)
-	# Label flat on the floor, centered in the room.
-	# pixel_size scales with the smaller room dimension so labels stay
-	# proportional (tiny rooms get tiny text; big rooms get big text).
 	var label_pixel_size = max(0.03, min(x_depth, z_width) / 300.0)
 	_place_label_on_floor(
 		Vector3(floor_x_center, 0.05, z_start + z_width / 2.0),
@@ -363,7 +425,7 @@ func _draw_side_partitions(hall_edge_x: float, sign_x: int, rooms: Array) -> voi
 			Vector3(x_size, ROOM_H, WALL_T)
 		)
 
-# ---------- primitives ----------
+# ---------- primitives (all attach to _palace_root so rebuilds clear them) ----------
 
 func _place_wall(centre: Vector3, size: Vector3) -> void:
 	var w = MeshInstance3D.new()
@@ -372,7 +434,7 @@ func _place_wall(centre: Vector3, size: Vector3) -> void:
 	w.mesh = bm
 	w.position = centre
 	w.material_override = _mat(C_WALL)
-	add_child(w)
+	_palace_root.add_child(w)
 
 func _place_floor(centre: Vector3, size: Vector3, color: Color) -> void:
 	var m = MeshInstance3D.new()
@@ -381,7 +443,7 @@ func _place_floor(centre: Vector3, size: Vector3, color: Color) -> void:
 	m.mesh = bm
 	m.position = centre
 	m.material_override = _mat(color)
-	add_child(m)
+	_palace_root.add_child(m)
 
 func _place_label(pos: Vector3, text: String, pixel_size: float = 0.08) -> void:
 	var l = Label3D.new()
@@ -390,7 +452,7 @@ func _place_label(pos: Vector3, text: String, pixel_size: float = 0.08) -> void:
 	l.pixel_size = pixel_size
 	l.double_sided = true
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(l)
+	_palace_root.add_child(l)
 
 func _place_label_on_floor(pos: Vector3, text: String, pixel_size: float) -> void:
 	var l = Label3D.new()
@@ -400,13 +462,11 @@ func _place_label_on_floor(pos: Vector3, text: String, pixel_size: float) -> voi
 	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# Flat on the floor with reading direction along the world diagonal
-	# that matches the iso-camera's screen-horizontal at yaw=45°.
 	var reading := Vector3(0.7071, 0, -0.7071)
 	var normal := Vector3.UP
 	var up_on_floor := normal.cross(reading)
 	l.basis = Basis(reading, up_on_floor, normal)
-	add_child(l)
+	_palace_root.add_child(l)
 
 func _place_threshold(wall_x: float, door_z: float) -> void:
 	const STRIP_HEIGHT: float = 0.04
@@ -417,7 +477,7 @@ func _place_threshold(wall_x: float, door_z: float) -> void:
 	m.mesh = bm
 	m.position = Vector3(wall_x, STRIP_HEIGHT / 2.0, door_z)
 	m.material_override = _mat(C_THRESHOLD)
-	add_child(m)
+	_palace_root.add_child(m)
 
 func _place_threshold_rotated(door_x: float, wall_z: float) -> void:
 	const STRIP_HEIGHT: float = 0.04
@@ -428,7 +488,7 @@ func _place_threshold_rotated(door_x: float, wall_z: float) -> void:
 	m.mesh = bm
 	m.position = Vector3(door_x, STRIP_HEIGHT / 2.0, wall_z)
 	m.material_override = _mat(C_THRESHOLD)
-	add_child(m)
+	_palace_root.add_child(m)
 
 func _mat(color: Color) -> StandardMaterial3D:
 	var mat = StandardMaterial3D.new()
