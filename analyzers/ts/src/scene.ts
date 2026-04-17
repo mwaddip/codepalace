@@ -63,8 +63,7 @@ function buildHallway(
   const children: (RoomNode | SubHallwayNode)[] = [];
   for (const child of dir.children) {
     if (child.kind !== "dir") continue;
-    const node = buildNodeFromDir(child, rootPath, sharedDeps, minRoomBytes);
-    if (node) children.push(node);
+    children.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes));
   }
   return {
     kind: "hallway",
@@ -75,26 +74,42 @@ function buildHallway(
   };
 }
 
-function buildNodeFromDir(
+/**
+ * Recursively classify a directory and its descendants into a flat list of
+ * rooms and sub-hallways (§5.1: "each subdirectory is independently classified";
+ * §6.2 example shows descendants flattened into root hallway children).
+ *
+ * - Dispatcher dirs emit one sub-hallway and stop recursing into subdirs.
+ * - Non-dispatcher dirs may emit a room for their own loose code (§5.1 step 3)
+ *   AND recurse into their subdirs to collect deeper rooms/sub-hallways.
+ */
+function collectNodes(
   dir: DirNode,
   rootPath: string,
   sharedDeps: ReturnType<typeof inspectDeps>,
   minRoomBytes: number
-): RoomNode | SubHallwayNode | null {
+): (RoomNode | SubHallwayNode)[] {
   const dispatcher = detectDispatcher(dir.path);
   if (dispatcher) {
-    return buildSubHallway(dir, dispatcher, rootPath, sharedDeps, minRoomBytes);
+    return [buildSubHallway(dir, dispatcher, rootPath, sharedDeps, minRoomBytes)];
   }
+
+  const out: (RoomNode | SubHallwayNode)[] = [];
 
   const codeFiles = collectCodeFiles(dir);
   const codeBytes = codeFiles.reduce((s, f) => s + f.bytes, 0);
   const nonTrivial = codeFiles.filter((f) => f.bytes > 80).length;
 
-  if (shouldAbsorb({ codeBytes, nonTrivialFiles: nonTrivial, hasSubHallway: false }, minRoomBytes)) {
-    return null;
+  if (!shouldAbsorb({ codeBytes, nonTrivialFiles: nonTrivial, hasSubHallway: false }, minRoomBytes)) {
+    out.push(buildRoom(dir, rootPath, sharedDeps));
   }
 
-  return buildRoom(dir, rootPath, sharedDeps);
+  for (const child of dir.children) {
+    if (child.kind !== "dir") continue;
+    out.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes));
+  }
+
+  return out;
 }
 
 function buildSubHallway(
