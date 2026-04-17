@@ -6,7 +6,8 @@ func before_each():
     V = load("res://scripts/SchemaValidator.gd").new()
 
 func test_rejects_missing_version():
-    var scene = {"scale": {}, "project": {}, "rooms": []}
+    var scene = _minimal_valid_scene()
+    scene.erase("version")
     var r = V.validate(scene)
     assert_false(r.ok, "should reject missing version")
     assert_true(r.errors.size() >= 1, "should report at least one error")
@@ -16,6 +17,7 @@ func test_rejects_wrong_version():
     var scene = {"version": "9.9", "scale": {}, "project": {}, "rooms": []}
     var r = V.validate(scene)
     assert_false(r.ok, "should reject unsupported schema version")
+    assert_string_contains(str(r.errors), "version", "error should mention 'version'")
 
 func test_accepts_minimal_valid_scene():
     var scene = _minimal_valid_scene()
