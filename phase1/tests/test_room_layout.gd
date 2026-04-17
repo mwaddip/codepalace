@@ -50,3 +50,47 @@ func test_function_footprint_respects_minimum():
     }
     var dims = L.compute_dimensions(room, _scale(100, 2))  # min=2
     assert_gte(dims.function_footprints[0], 4, "50-byte function must be >= 2x2=4 voxels with min=2")
+
+func test_placement_returns_positions_for_all_items():
+    var room = {
+        "id": "r",
+        "code_bytes": 5000,
+        "deps": [
+            {"id": "d1", "bytes": 100000, "used_exports": 1, "total_exports": 10, "sealed": false},
+            {"id": "d2", "bytes": 50000,  "used_exports": 1, "total_exports": 10, "sealed": false},
+        ],
+        "functions": [
+            {"id": "f1", "bytes": 1000, "called": true},
+            {"id": "f2", "bytes": 500,  "called": true},
+        ],
+        "doors": []
+    }
+    var layout = L.compute_layout(room, _scale())
+    assert_eq(layout.boxes.size(), 2, "two box positions expected")
+    assert_eq(layout.furniture.size(), 2, "two furniture positions expected")
+    # All positions should be Vector2i and >= 0
+    for p in layout.boxes:
+        assert_gte(p.position.x, 0)
+        assert_gte(p.position.y, 0)
+    for p in layout.furniture:
+        assert_gte(p.position.x, 0)
+        assert_gte(p.position.y, 0)
+
+func test_boxes_never_overlap_each_other():
+    var room = {
+        "id": "r",
+        "code_bytes": 100,
+        "deps": [
+            {"id": "d1", "bytes": 10000, "used_exports": 1, "total_exports": 10, "sealed": false},
+            {"id": "d2", "bytes": 10000, "used_exports": 1, "total_exports": 10, "sealed": false},
+        ],
+        "functions": [],
+        "doors": []
+    }
+    var layout = L.compute_layout(room, _scale())
+    var a = _rect_from(layout.boxes[0])
+    var b = _rect_from(layout.boxes[1])
+    assert_false(a.intersects(b), "boxes must not overlap")
+
+func _rect_from(placement: Dictionary) -> Rect2i:
+    return Rect2i(placement.position, Vector2i(placement.size, placement.size))
