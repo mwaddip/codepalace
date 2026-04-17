@@ -1,0 +1,8 @@
+{
+  "name": "deps-project",
+  "type": "module",
+  "dependencies": {
+    "pkg-a": "^1.0.0",
+    "pkg-b": "^2.0.0"
+  }
+}
