@@ -208,6 +208,16 @@ func test_reports_all_violations_not_just_first():
     assert_string_contains(joined, "ecosystem")
     assert_string_contains(joined, "duplicate room id")
 
+func test_canonical_scene_is_valid():
+    var f = FileAccess.open("res://data/scene.json", FileAccess.READ)
+    assert_not_null(f, "canonical scene.json must exist")
+    var text = f.get_as_text()
+    f.close()
+    var parsed = JSON.parse_string(text)
+    assert_not_null(parsed, "scene.json must parse as JSON")
+    var r = V.validate(parsed)
+    assert_true(r.ok, "canonical scene must validate. errors: %s" % str(r.errors))
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

@@ -1,0 +1,75 @@
+{
+  "version": "0.1",
+  "scale": {
+    "bytes_per_voxel": 100,
+    "min_voxels_per_item": 1,
+    "room_height_voxels": 8,
+    "walking_padding_voxels": 2
+  },
+  "project": {
+    "name": "blockhost-engine-cardano (early, illustrative)",
+    "ecosystem": "typescript"
+  },
+  "rooms": [
+    {
+      "id": "bw-balance",
+      "label": "bw balance",
+      "code_bytes": 1200,
+      "deps": [
+        {"id": "blockfrost-js",  "label": "@blockfrost/blockfrost-js", "bytes": 41943040,  "used_exports": 1, "total_exports": 214, "sealed": false},
+        {"id": "libsodium-wasm", "label": "libsodium (WASM)",           "bytes": 104857600, "used_exports": 2, "total_exports": null, "sealed": true}
+      ],
+      "functions": [
+        {"id": "fetchBalance",  "bytes": 720, "called": true},
+        {"id": "formatOutput",  "bytes": 240, "called": true}
+      ],
+      "doors": [{"to": "blockhost-common", "label": "imports config"}]
+    },
+    {
+      "id": "bw-send",
+      "label": "bw send",
+      "code_bytes": 4500,
+      "deps": [
+        {"id": "cardano-serialization-lib", "label": "@emurgo/cardano-serialization-lib", "bytes": 8388608,   "used_exports": 3, "total_exports": 421, "sealed": false},
+        {"id": "blockfrost-js",             "label": "@blockfrost/blockfrost-js",         "bytes": 41943040,  "used_exports": 1, "total_exports": 214, "sealed": false},
+        {"id": "meshjs",                    "label": "@meshsdk/core",                     "bytes": 12582912,  "used_exports": 5, "total_exports": 187, "sealed": false},
+        {"id": "libsodium-wasm",            "label": "libsodium (WASM)",                   "bytes": 104857600, "used_exports": 2, "total_exports": null, "sealed": true}
+      ],
+      "functions": [
+        {"id": "buildTx",      "bytes": 1600, "called": true},
+        {"id": "signTx",       "bytes": 800,  "called": true},
+        {"id": "broadcastTx",  "bytes": 450,  "called": true},
+        {"id": "formatError",  "bytes": 200,  "called": true}
+      ],
+      "doors": [{"to": "blockhost-common", "label": "imports config"}]
+    },
+    {
+      "id": "monitor-service",
+      "label": "monitor service",
+      "code_bytes": 2800,
+      "deps": [
+        {"id": "meshjs",          "label": "@meshsdk/core",              "bytes": 12582912,  "used_exports": 4, "total_exports": 187, "sealed": false},
+        {"id": "blockfrost-js",   "label": "@blockfrost/blockfrost-js",  "bytes": 41943040,  "used_exports": 2, "total_exports": 214, "sealed": false},
+        {"id": "libsodium-wasm",  "label": "libsodium (WASM)",            "bytes": 104857600, "used_exports": 1, "total_exports": null, "sealed": true}
+      ],
+      "functions": [
+        {"id": "pollChain",   "bytes": 1100, "called": true},
+        {"id": "handleEvent", "bytes": 700,  "called": true},
+        {"id": "reconcile",   "bytes": 400,  "called": true}
+      ],
+      "doors": [{"to": "blockhost-common", "label": "imports config"}]
+    },
+    {
+      "id": "blockhost-common",
+      "label": "blockhost-common",
+      "code_bytes": 3200,
+      "deps": [],
+      "functions": [
+        {"id": "loadConfig",    "bytes": 420, "called": true},
+        {"id": "writeStateFile","bytes": 380, "called": true},
+        {"id": "logger",        "bytes": 260, "called": true}
+      ],
+      "doors": []
+    }
+  ]
+}
