@@ -34,6 +34,17 @@ var LOG_SIDE_K: float    = 1.45
 var LOG_SIDE_P: float    = 1.45
 var _bytes_per_voxel: float = 10.0  # overwritten in _ready from scene.scale
 
+# --- Box rendering ---
+const _BoxLayout = preload("res://scripts/BoxLayout.gd")
+const _BoxTraits = preload("res://scripts/BoxTraits.gd")
+const _BoxMesh   = preload("res://scripts/BoxMesh.gd")
+
+const BOX_CEILING_CLEARANCE: float = 0.4
+const BOX_WALL_PADDING:      float = 0.2
+
+var _fill_factor: float = 0.75
+var _box_bpv:     float = 1.0
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -86,6 +97,8 @@ func _rebuild_palace() -> void:
 	# Re-collect rooms (sizes recompute based on current K/P/bpv).
 	_rooms = _flatten_rooms(_scene_data.root)
 	_assign_sides()
+	var box_layout := _BoxLayout.new()
+	_box_bpv = box_layout.compute_calibration(_rooms, _fill_factor, ROOM_H)
 	_compute_hallway_metrics()
 	_build_hallway_and_rooms()
 	_update_camera_orbit()
@@ -131,6 +144,7 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 			"x_depth":    side,
 			"code_bytes": code_bytes,
 			"dep_bytes":  dep_bytes,
+			"deps":       (deps if deps is Array else []),
 		})
 		return
 	var children = node.get("children", null)
@@ -369,6 +383,7 @@ func _build_side(hall_x0: float, rooms: Array, sign_x: int) -> void:
 		_draw_side_room(
 			hall_edge_x, sign_x, z_cursor, float(r.z_width), float(r.x_depth), r.label, i
 		)
+		_populate_room_boxes(r, hall_edge_x, sign_x, z_cursor)
 		z_cursor += float(r.z_width)
 	_draw_side_partitions(hall_edge_x, sign_x, rooms)
 
@@ -495,3 +510,36 @@ func _mat(color: Color) -> StandardMaterial3D:
 	mat.albedo_color = color
 	mat.roughness = 0.75
 	return mat
+
+# ---------- box population ----------
+
+func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_start: float) -> void:
+	if room.get("deps", []).is_empty():
+		return
+	var box_layout := _BoxLayout.new()
+	var traits := _BoxTraits.new()
+	var box_mesh := _BoxMesh.new()
+	var layouts: Array = box_layout.layout_room(
+		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, BOX_WALL_PADDING
+	)
+	for l in layouts:
+		var t: Dictionary = traits.traits_for(String(l.dep.get("id", "")), bool(l.dep.get("sealed", false)))
+		var node: Node3D = box_mesh.build(l.dims, t, String(l.dep.get("label", l.dep.get("id", ""))))
+
+		# Local layout coords: position.x = back-wall offset (back→front),
+		#                     position.z = wall-axis offset (left→right as you walk in).
+		# Translate to world for the room's side:
+		#   East room (sign_x=+1): back wall at x = hall_edge_x + x_depth, "left" = north (low z).
+		#   West room (sign_x=-1): back wall at x = hall_edge_x - x_depth, "left" = south (high z).
+		var x_depth: float = float(room.x_depth)
+		var z_width: float = float(room.z_width)
+		var world_x: float
+		var world_z: float
+		if sign_x > 0:
+			world_x = hall_edge_x + x_depth - l.position.x - l.dims.y
+			world_z = z_start + l.position.z
+		else:
+			world_x = hall_edge_x - x_depth + l.position.x
+			world_z = z_start + z_width - l.position.z - l.dims.x
+		node.position = Vector3(world_x, 0.0, world_z)
+		_palace_root.add_child(node)

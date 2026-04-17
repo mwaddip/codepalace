@@ -128,8 +128,8 @@ func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: Strin
     if label != "":
         var panel := MeshInstance3D.new()
         var pbm := BoxMesh.new()
-        var panel_w := min(dims.z * 0.55, dims.x * 0.6)
-        var panel_h := dims.z * 0.22
+        var panel_w: float = min(dims.z * 0.55, dims.x * 0.6)
+        var panel_h: float = dims.z * 0.22
         pbm.size = Vector3(0.005, panel_h, panel_w)
         panel.mesh = pbm
         panel.position = Vector3(-0.01, dims.z * 0.45, dims.x / 2.0)
