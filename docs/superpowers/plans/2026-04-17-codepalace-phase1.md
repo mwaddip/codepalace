@@ -130,7 +130,7 @@ Run GUT tests from the Godot editor (GUT panel) or CLI:
 - [ ] **Step 6: Verify Godot opens the project**
 
 Run: `cd /home/mwaddip/projects/codepalace/phase1 && godot --headless --quit`
-Expected: exits cleanly (exit code 0), no errors about malformed project.godot. The `.godot/` cache will be created.
+Expected at this stage: Godot parses `project.godot` without "malformed config" errors. **Exit code 1 is expected** because `run/main_scene` references `res://scenes/World.tscn`, which is not created until Task 24. The error will read `Cannot open file 'res://scenes/World.tscn'` — that is a known forward reference, not a defect in this task. The implementation passes if there are no errors mentioning `project.godot` itself being malformed.
 
 - [ ] **Step 7: Commit**
 
