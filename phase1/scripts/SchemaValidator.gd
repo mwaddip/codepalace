@@ -22,6 +22,9 @@ func validate(scene) -> Dictionary:
     if scene.has("scale"):
         _validate_scale(scene["scale"], errors)
 
+    if scene.has("project"):
+        _validate_project(scene["project"], errors)
+
     if errors.is_empty():
         return {"ok": true, "errors": [], "scene": scene}
     else:
@@ -50,3 +53,14 @@ func _require_positive_int(d: Dictionary, field: String, minimum: int, errors: A
 func _require_field(d: Dictionary, field: String, errors: Array) -> void:
     if not d.has(field):
         errors.append("missing required field: %s" % field)
+
+func _validate_project(project, errors: Array) -> void:
+    if typeof(project) != TYPE_DICTIONARY:
+        errors.append("project must be an object")
+        return
+    if not project.has("name") or typeof(project["name"]) != TYPE_STRING:
+        errors.append("project.name is required and must be a string")
+    if not project.has("ecosystem"):
+        errors.append("project.ecosystem is required")
+    elif not C.ALLOWED_ECOSYSTEMS.has(project["ecosystem"]):
+        errors.append("project.ecosystem must be one of %s, got '%s'" % [str(C.ALLOWED_ECOSYSTEMS), project["ecosystem"]])

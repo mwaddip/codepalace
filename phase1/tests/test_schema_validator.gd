@@ -59,6 +59,20 @@ func test_rejects_scale_missing_fields():
     assert_false(r.ok)
     assert_true(r.errors.size() >= 4, "should report 4 missing scale fields, got %d" % r.errors.size())
 
+func test_rejects_project_missing_name():
+    var scene = _minimal_valid_scene()
+    scene["project"].erase("name")
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "project.name")
+
+func test_rejects_invalid_ecosystem():
+    var scene = _minimal_valid_scene()
+    scene["project"]["ecosystem"] = "cobol"
+    var r = V.validate(scene)
+    assert_false(r.ok)
+    assert_string_contains(str(r.errors), "ecosystem")
+
 func _minimal_valid_scene() -> Dictionary:
     return {
         "version": "0.1",
