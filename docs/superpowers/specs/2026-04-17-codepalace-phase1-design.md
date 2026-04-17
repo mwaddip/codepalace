@@ -272,7 +272,7 @@ Each architectural unit has an explicit contract at its boundary. Per the user's
 
 - **Preconditions:** input is either a JSON string or a parsed object; not null.
 - **Postconditions:** returns either
-  - `{ ok: true, scene }` where `scene` is the typed object and every Unit A invariant has been verified; or
+  - `{ ok: true, errors: [], scene }` where `scene` is the typed object, `errors` is an empty array, and every Unit A invariant has been verified; or
   - `{ ok: false, errors }` where `errors` is a non-empty list of every violation found.
 - **Invariants:**
   1. Never returns `ok: true` for a scene that violates any Unit A invariant.

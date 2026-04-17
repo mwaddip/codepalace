@@ -349,7 +349,7 @@ func validate(scene) -> Dictionary:
         errors.append("version must be '%s', got '%s'" % [C.SCHEMA_VERSION, scene["version"]])
 
     if errors.is_empty():
-        return {"ok": true, "scene": scene}
+        return {"ok": true, "errors": [], "scene": scene}
     else:
         return {"ok": false, "errors": errors}
 
@@ -451,7 +451,7 @@ func validate(scene) -> Dictionary:
         _validate_scale(scene["scale"], errors)
 
     if errors.is_empty():
-        return {"ok": true, "scene": scene}
+        return {"ok": true, "errors": [], "scene": scene}
     else:
         return {"ok": false, "errors": errors}
 
