@@ -94,3 +94,46 @@ func test_shape_palette_has_cube_first():
     # Slot 4 == 0 should resolve to a cube so the most common visual is a normal moving box.
     assert_true(String(T.PALETTE_SHAPE[0].name).begins_with("cube"),
         "PALETTE_SHAPE[0] should be a cube variant; got: %s" % T.PALETTE_SHAPE[0].name)
+
+# --- traits_for (composition + sealed override) ---
+
+func test_traits_for_returns_dictionary_with_all_slots():
+    var t = T.traits_for("@noble/curves", false)
+    var keys = ["grain", "strap", "label", "shape", "orient", "wear", "seal"]
+    for k in keys:
+        assert_true(t.has(k), "traits dict missing key: %s" % k)
+
+func test_traits_for_resolves_via_palette():
+    # Slots for "@noble/curves" are [8, 3, 7, 0, 3, 13, 12, 7].
+    # Slot 0 (grain, idx 8) → PALETTE_GRAIN[8] == "mahogany"
+    var t = T.traits_for("@noble/curves", false)
+    assert_eq(t.grain, T.PALETTE_GRAIN[8])
+    assert_eq(t.strap, T.PALETTE_STRAP[3])
+    assert_eq(t.label, T.PALETTE_LABEL[7])
+    assert_eq(t.shape, T.PALETTE_SHAPE[0])
+    assert_eq(t.orient, T.PALETTE_ORIENT[3])
+    assert_eq(t.wear, T.PALETTE_WEAR[13])
+    assert_eq(t.seal, T.PALETTE_SEAL[12])
+
+func test_traits_for_is_deterministic():
+    var a = T.traits_for("cmttk", false)
+    var b = T.traits_for("cmttk", false)
+    assert_eq(a, b)
+
+func test_sealed_true_forces_seal_to_sealed_wasm():
+    var t = T.traits_for("@noble/curves", true)
+    assert_eq(t.seal, "sealed-WASM")
+
+func test_sealed_true_leaves_other_slots_hash_driven():
+    var t = T.traits_for("@noble/curves", true)
+    assert_eq(t.grain, T.PALETTE_GRAIN[8])
+    assert_eq(t.shape, T.PALETTE_SHAPE[0])
+
+func test_sealed_false_seal_comes_from_palette():
+    var t = T.traits_for("@noble/curves", false)
+    assert_eq(t.seal, "open")
+    assert_ne(t.seal, "sealed-WASM")
+
+func test_empty_dep_id_returns_valid_traits():
+    var t = T.traits_for("", false)
+    assert_true(t.has("grain"))

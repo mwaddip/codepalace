@@ -97,3 +97,19 @@ func traits_slots(input: String) -> Array:
     for i in range(8):
         slots.append(int(bytes[i]) >> 4)
     return slots
+
+# Returns a dictionary of palette-resolved trait values for a dep.
+# Slot 7 (seal) is overridden to "sealed-WASM" when sealed is true,
+# regardless of the hash. All other slots are hash-driven.
+func traits_for(dep_id: String, sealed: bool) -> Dictionary:
+    var slots := traits_slots(dep_id)
+    var seal_value: Variant = "sealed-WASM" if sealed else PALETTE_SEAL[slots[6]]
+    return {
+        "grain":  PALETTE_GRAIN[slots[0]],
+        "strap":  PALETTE_STRAP[slots[1]],
+        "label":  PALETTE_LABEL[slots[2]],
+        "shape":  PALETTE_SHAPE[slots[3]],
+        "orient": PALETTE_ORIENT[slots[4]],
+        "wear":   PALETTE_WEAR[slots[5]],
+        "seal":   seal_value,
+    }
