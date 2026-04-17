@@ -157,13 +157,15 @@ Empty Godot 4.x project, directory tree, and gitignore for engine cache."
 Run:
 ```bash
 cd /home/mwaddip/projects/codepalace/phase1
-curl -L https://github.com/bitwes/Gut/archive/refs/tags/v9.3.1.tar.gz -o /tmp/gut.tar.gz
+curl -L https://github.com/bitwes/Gut/archive/refs/tags/9.3.1.tar.gz -o /tmp/gut.tar.gz
 tar -xzf /tmp/gut.tar.gz -C /tmp
 cp -r /tmp/Gut-9.3.1/addons/gut addons/
 rm -rf /tmp/gut.tar.gz /tmp/Gut-9.3.1
 ls addons/gut/
 ```
 Expected: directory listing including `gut_cmdln.gd`, `plugin.cfg`, and GUT's supporting files.
+
+Note: GUT 9.3.1's git tag is `9.3.1` (no `v` prefix), unlike most other GUT releases.
 
 - [ ] **Step 2: Enable GUT plugin in project.godot**
 
@@ -191,12 +193,18 @@ func test_godot_version_is_4():
 
 - [ ] **Step 4: Run the sentinel test**
 
-Run:
+First, prime Godot's global class cache (required once per fresh checkout — GUT's `class_name` declarations aren't discoverable until the project has been imported):
 ```bash
 cd /home/mwaddip/projects/codepalace/phase1
+godot --headless --import
+```
+Expected: Godot imports resources, exits cleanly. The `.godot/` cache is now populated.
+
+Then run the tests:
+```bash
 godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 ```
-Expected: GUT prints test results, both tests pass, exit code 0.
+Expected: GUT prints test results, both tests pass, exit code 0. Subsequent test runs in this plan can skip the `--import` step — it only needs to run once per fresh checkout.
 
 - [ ] **Step 5: Commit**
 
