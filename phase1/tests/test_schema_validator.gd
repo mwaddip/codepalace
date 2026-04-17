@@ -218,6 +218,26 @@ func test_canonical_scene_is_valid():
     var r = V.validate(parsed)
     assert_true(r.ok, "canonical scene must validate. errors: %s" % str(r.errors))
 
+func test_invalid_scene_fails_with_many_errors():
+    var f = FileAccess.open("res://data/scene.invalid.json", FileAccess.READ)
+    assert_not_null(f)
+    var parsed = JSON.parse_string(f.get_as_text())
+    f.close()
+    var r = V.validate(parsed)
+    assert_false(r.ok)
+    # Expect at least: bytes_per_voxel<1, walking_padding<0, cobol ecosystem,
+    # duplicate room id, duplicate dep id, used>total, code_bytes<sum, dangling door = 8
+    assert_true(r.errors.size() >= 7, "expected >=7 errors, got %d: %s" % [r.errors.size(), str(r.errors)])
+    var joined = str(r.errors)
+    assert_string_contains(joined, "bytes_per_voxel")
+    assert_string_contains(joined, "walking_padding")
+    assert_string_contains(joined, "ecosystem")
+    assert_string_contains(joined, "duplicate room")
+    assert_string_contains(joined, "duplicate dep")
+    assert_string_contains(joined, "used_exports")
+    assert_string_contains(joined, "code_bytes")
+    assert_string_contains(joined, "does not resolve")
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

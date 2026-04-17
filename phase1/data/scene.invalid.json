@@ -1,0 +1,36 @@
+{
+  "version": "0.1",
+  "scale": {
+    "bytes_per_voxel": 0,
+    "min_voxels_per_item": 1,
+    "room_height_voxels": 8,
+    "walking_padding_voxels": -1
+  },
+  "project": {
+    "name": "invalid",
+    "ecosystem": "cobol"
+  },
+  "rooms": [
+    {
+      "id": "dupe",
+      "label": "dupe",
+      "code_bytes": 10,
+      "deps": [
+        {"id": "x", "label": "x", "bytes": 100, "used_exports": 50, "total_exports": 10, "sealed": false},
+        {"id": "x", "label": "x", "bytes": 100, "used_exports": 1,  "total_exports": 10, "sealed": false}
+      ],
+      "functions": [
+        {"id": "f", "bytes": 1000, "called": true}
+      ],
+      "doors": [{"to": "ghost", "label": "dangling"}]
+    },
+    {
+      "id": "dupe",
+      "label": "dupe",
+      "code_bytes": 0,
+      "deps": [],
+      "functions": [],
+      "doors": []
+    }
+  ]
+}
