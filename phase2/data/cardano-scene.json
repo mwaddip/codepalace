@@ -1,0 +1,1564 @@
+{
+  "version": "1.0",
+  "scale": {
+    "bytes_per_voxel": 5000,
+    "min_voxels_per_item": 1,
+    "room_height_voxels": 24,
+    "walking_padding_voxels": 2,
+    "min_room_bytes": 500
+  },
+  "project": {
+    "name": "blockhost-engine-cardano",
+    "ecosystem": "typescript",
+    "kind": "standalone",
+    "view": "source"
+  },
+  "root": {
+    "kind": "hallway",
+    "id": "blockhost-engine-cardano",
+    "label": "blockhost-engine-cardano",
+    "traits_hash_input": "blockhost-engine-cardano",
+    "children": [
+      {
+        "kind": "room",
+        "id": "scripts",
+        "label": "scripts",
+        "traits_hash_input": "scripts",
+        "code_bytes": 127210,
+        "functions": [],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": [
+          {
+            "id": "deploy-contracts",
+            "category": "generic",
+            "bytes": 7597
+          },
+          {
+            "id": "first-boot-hook.sh",
+            "category": "generic",
+            "bytes": 162
+          },
+          {
+            "id": "generate-signup-page",
+            "category": "generic",
+            "bytes": 12043
+          },
+          {
+            "id": "signup-template.html",
+            "category": "poster",
+            "bytes": 18537
+          }
+        ]
+      },
+      {
+        "kind": "room",
+        "id": "src",
+        "label": "src",
+        "traits_hash_input": "src",
+        "code_bytes": 15075,
+        "functions": [
+          {
+            "id": "hexToBytes",
+            "canonical": "src/crypto.ts::hexToBytes",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "eciesDecrypt",
+            "canonical": "src/crypto.ts::eciesDecrypt",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "symmetricEncrypt",
+            "canonical": "src/crypto.ts::symmetricEncrypt",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "symmetricDecrypt",
+            "canonical": "src/crypto.ts::symmetricDecrypt",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "loadServerPrivateKey",
+            "canonical": "src/crypto.ts::loadServerPrivateKey",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "CONFIG_DIR",
+            "canonical": "src/paths.ts::CONFIG_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "STATE_DIR",
+            "canonical": "src/paths.ts::STATE_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "ADDRESSBOOK_PATH",
+            "canonical": "src/paths.ts::ADDRESSBOOK_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "WEB3_DEFAULTS_PATH",
+            "canonical": "src/paths.ts::WEB3_DEFAULTS_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "BLOCKHOST_CONFIG_PATH",
+            "canonical": "src/paths.ts::BLOCKHOST_CONFIG_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "PLUTUS_JSON_PATH",
+            "canonical": "src/paths.ts::PLUTUS_JSON_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "TESTING_MODE_FILE",
+            "canonical": "src/paths.ts::TESTING_MODE_FILE",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "VMS_JSON_PATH",
+            "canonical": "src/paths.ts::VMS_JSON_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "MIN_ADA_FOR_TOKEN_OUTPUT",
+            "canonical": "src/paths.ts::MIN_ADA_FOR_TOKEN_OUTPUT",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "PYTHON_TIMEOUT_MS",
+            "canonical": "src/paths.ts::PYTHON_TIMEOUT_MS",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "getCommand",
+            "canonical": "src/provisioner.ts::getCommand",
+            "bytes": 1935,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "sub-hallway",
+        "id": "src/ab",
+        "label": "ab",
+        "traits_hash_input": "ab",
+        "children": [
+          {
+            "kind": "room",
+            "id": "src/ab/commands/add.ts",
+            "label": "add",
+            "traits_hash_input": "add",
+            "code_bytes": 1393,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/ab/commands/del.ts",
+            "label": "del",
+            "traits_hash_input": "del",
+            "code_bytes": 808,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/ab/commands/init.ts",
+            "label": "init",
+            "traits_hash_input": "init",
+            "code_bytes": 3211,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/ab/commands/list.ts",
+            "label": "list",
+            "traits_hash_input": "list",
+            "code_bytes": 501,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/ab/commands/new.ts",
+            "label": "new",
+            "traits_hash_input": "new",
+            "code_bytes": 1108,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/ab/commands/up.ts",
+            "label": "up",
+            "traits_hash_input": "up",
+            "code_bytes": 1322,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          }
+        ]
+      },
+      {
+        "kind": "room",
+        "id": "src/admin",
+        "label": "admin",
+        "traits_hash_input": "admin",
+        "code_bytes": 19773,
+        "functions": [
+          {
+            "id": "loadAdminConfig",
+            "canonical": "src/admin/config.ts::loadAdminConfig",
+            "bytes": 1343,
+            "called": true
+          },
+          {
+            "id": "loadCommandDatabase",
+            "canonical": "src/admin/config.ts::loadCommandDatabase",
+            "bytes": 1343,
+            "called": true
+          },
+          {
+            "id": "parseMetadataCommand",
+            "canonical": "src/admin/index.ts::parseMetadataCommand",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "validateCommand",
+            "canonical": "src/admin/index.ts::validateCommand",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "dispatchCommand",
+            "canonical": "src/admin/index.ts::dispatchCommand",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "processAdminCommands",
+            "canonical": "src/admin/index.ts::processAdminCommands",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "initAdminCommands",
+            "canonical": "src/admin/index.ts::initAdminCommands",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "shutdownAdminCommands",
+            "canonical": "src/admin/index.ts::shutdownAdminCommands",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "loadAdminConfig",
+            "canonical": "src/admin/index.ts::loadAdminConfig",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "AdminConfig",
+            "canonical": "src/admin/index.ts::AdminConfig",
+            "bytes": 1235,
+            "called": true
+          },
+          {
+            "id": "loadNonces",
+            "canonical": "src/admin/nonces.ts::loadNonces",
+            "bytes": 1143,
+            "called": true
+          },
+          {
+            "id": "isNonceUsed",
+            "canonical": "src/admin/nonces.ts::isNonceUsed",
+            "bytes": 1143,
+            "called": true
+          },
+          {
+            "id": "markNonceUsed",
+            "canonical": "src/admin/nonces.ts::markNonceUsed",
+            "bytes": 1143,
+            "called": true
+          },
+          {
+            "id": "pruneOldNonces",
+            "canonical": "src/admin/nonces.ts::pruneOldNonces",
+            "bytes": 1143,
+            "called": true
+          },
+          {
+            "id": "AdminCommand",
+            "canonical": "src/admin/types.ts::AdminCommand",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "KnockParams",
+            "canonical": "src/admin/types.ts::KnockParams",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "AdminConfig",
+            "canonical": "src/admin/types.ts::AdminConfig",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "CommandDefinition",
+            "canonical": "src/admin/types.ts::CommandDefinition",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "CommandDatabase",
+            "canonical": "src/admin/types.ts::CommandDatabase",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "KnockActionConfig",
+            "canonical": "src/admin/types.ts::KnockActionConfig",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "CommandResult",
+            "canonical": "src/admin/types.ts::CommandResult",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "ActiveKnock",
+            "canonical": "src/admin/types.ts::ActiveKnock",
+            "bytes": 331,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/admin/handlers",
+        "label": "handlers",
+        "traits_hash_input": "handlers",
+        "code_bytes": 12138,
+        "functions": [
+          {
+            "id": "executeKnock",
+            "canonical": "src/admin/handlers/knock.ts::executeKnock",
+            "bytes": 6069,
+            "called": true
+          },
+          {
+            "id": "closeAllKnocks",
+            "canonical": "src/admin/handlers/knock.ts::closeAllKnocks",
+            "bytes": 6069,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "sub-hallway",
+        "id": "src/bw",
+        "label": "bw",
+        "traits_hash_input": "bw",
+        "children": [
+          {
+            "kind": "room",
+            "id": "src/bw/commands/balance.ts",
+            "label": "balance",
+            "traits_hash_input": "balance",
+            "code_bytes": 4483,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/cleanup.ts",
+            "label": "cleanup",
+            "traits_hash_input": "cleanup",
+            "code_bytes": 2983,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/config.ts",
+            "label": "config",
+            "traits_hash_input": "config",
+            "code_bytes": 1879,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/plan.ts",
+            "label": "plan",
+            "traits_hash_input": "plan",
+            "code_bytes": 7138,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/send.ts",
+            "label": "send",
+            "traits_hash_input": "send",
+            "code_bytes": 3233,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/set.ts",
+            "label": "set",
+            "traits_hash_input": "set",
+            "code_bytes": 9435,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/split.ts",
+            "label": "split",
+            "traits_hash_input": "split",
+            "code_bytes": 5171,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/swap.ts",
+            "label": "swap",
+            "traits_hash_input": "swap",
+            "code_bytes": 1510,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/who.ts",
+            "label": "who",
+            "traits_hash_input": "who",
+            "code_bytes": 2794,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          },
+          {
+            "kind": "room",
+            "id": "src/bw/commands/withdraw.ts",
+            "label": "withdraw",
+            "traits_hash_input": "withdraw",
+            "code_bytes": 13497,
+            "functions": [],
+            "deps": [],
+            "paintings": []
+          }
+        ]
+      },
+      {
+        "kind": "room",
+        "id": "src/cardano",
+        "label": "cardano",
+        "traits_hash_input": "cardano",
+        "code_bytes": 2055,
+        "functions": [
+          {
+            "id": "SubscriptionDatum",
+            "canonical": "src/cardano/types.ts::SubscriptionDatum",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "AssetId",
+            "canonical": "src/cardano/types.ts::AssetId",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "NftReferenceDatum",
+            "canonical": "src/cardano/types.ts::NftReferenceDatum",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "CardanoNetwork",
+            "canonical": "src/cardano/types.ts::CardanoNetwork",
+            "bytes": 514,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/fund-manager",
+        "label": "fund-manager",
+        "traits_hash_input": "fund-manager",
+        "code_bytes": 35637,
+        "functions": [
+          {
+            "id": "loadAddressbook",
+            "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+            "bytes": 963,
+            "called": true
+          },
+          {
+            "id": "saveAddressbook",
+            "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
+            "bytes": 963,
+            "called": true
+          },
+          {
+            "id": "resolveRole",
+            "canonical": "src/fund-manager/addressbook.ts::resolveRole",
+            "bytes": 963,
+            "called": true
+          },
+          {
+            "id": "ensureHotWallet",
+            "canonical": "src/fund-manager/addressbook.ts::ensureHotWallet",
+            "bytes": 963,
+            "called": true
+          },
+          {
+            "id": "ensureCollateral",
+            "canonical": "src/fund-manager/collateral.ts::ensureCollateral",
+            "bytes": 2207,
+            "called": true
+          },
+          {
+            "id": "loadFundManagerConfig",
+            "canonical": "src/fund-manager/config.ts::loadFundManagerConfig",
+            "bytes": 2264,
+            "called": true
+          },
+          {
+            "id": "loadRevenueShareConfig",
+            "canonical": "src/fund-manager/config.ts::loadRevenueShareConfig",
+            "bytes": 2264,
+            "called": true
+          },
+          {
+            "id": "topUpHotWalletGas",
+            "canonical": "src/fund-manager/distribution.ts::topUpHotWalletGas",
+            "bytes": 1945,
+            "called": true
+          },
+          {
+            "id": "topUpServerStablecoinBuffer",
+            "canonical": "src/fund-manager/distribution.ts::topUpServerStablecoinBuffer",
+            "bytes": 1945,
+            "called": true
+          },
+          {
+            "id": "distributeRevenueShares",
+            "canonical": "src/fund-manager/distribution.ts::distributeRevenueShares",
+            "bytes": 1945,
+            "called": true
+          },
+          {
+            "id": "sendRemainderToAdmin",
+            "canonical": "src/fund-manager/distribution.ts::sendRemainderToAdmin",
+            "bytes": 1945,
+            "called": true
+          },
+          {
+            "id": "shouldRunFundCycle",
+            "canonical": "src/fund-manager/index.ts::shouldRunFundCycle",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "shouldRunCollateralCheck",
+            "canonical": "src/fund-manager/index.ts::shouldRunCollateralCheck",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "isProvisioningInProgress",
+            "canonical": "src/fund-manager/index.ts::isProvisioningInProgress",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "runCollateralCheck",
+            "canonical": "src/fund-manager/index.ts::runCollateralCheck",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "runFundManager",
+            "canonical": "src/fund-manager/index.ts::runFundManager",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "loadState",
+            "canonical": "src/fund-manager/state.ts::loadState",
+            "bytes": 864,
+            "called": true
+          },
+          {
+            "id": "updateState",
+            "canonical": "src/fund-manager/state.ts::updateState",
+            "bytes": 864,
+            "called": true
+          },
+          {
+            "id": "FundManagerState",
+            "canonical": "src/fund-manager/types.ts::FundManagerState",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "FundManagerConfig",
+            "canonical": "src/fund-manager/types.ts::FundManagerConfig",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "RevenueShareRecipient",
+            "canonical": "src/fund-manager/types.ts::RevenueShareRecipient",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "RevenueShareConfig",
+            "canonical": "src/fund-manager/types.ts::RevenueShareConfig",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "AddressbookEntry",
+            "canonical": "src/fund-manager/types.ts::AddressbookEntry",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "Addressbook",
+            "canonical": "src/fund-manager/types.ts::Addressbook",
+            "bytes": 228,
+            "called": true
+          },
+          {
+            "id": "loadWeb3Config",
+            "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+            "bytes": 931,
+            "called": true
+          },
+          {
+            "id": "loadNetworkConfig",
+            "canonical": "src/fund-manager/web3-config.ts::loadNetworkConfig",
+            "bytes": 931,
+            "called": true
+          },
+          {
+            "id": "Web3Config",
+            "canonical": "src/fund-manager/web3-config.ts::Web3Config",
+            "bytes": 931,
+            "called": true
+          },
+          {
+            "id": "runFundCycle",
+            "canonical": "src/fund-manager/withdrawal.ts::runFundCycle",
+            "bytes": 4753,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/handlers",
+        "label": "handlers",
+        "traits_hash_input": "handlers",
+        "code_bytes": 22473,
+        "functions": [
+          {
+            "id": "handleSubscriptionCreated",
+            "canonical": "src/handlers/index.ts::handleSubscriptionCreated",
+            "bytes": 7491,
+            "called": true
+          },
+          {
+            "id": "handleSubscriptionExtended",
+            "canonical": "src/handlers/index.ts::handleSubscriptionExtended",
+            "bytes": 7491,
+            "called": true
+          },
+          {
+            "id": "handleSubscriptionRemoved",
+            "canonical": "src/handlers/index.ts::handleSubscriptionRemoved",
+            "bytes": 7491,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/is",
+        "label": "is",
+        "traits_hash_input": "is",
+        "code_bytes": 3143,
+        "functions": [],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/monitor",
+        "label": "monitor",
+        "traits_hash_input": "monitor",
+        "code_bytes": 28373,
+        "functions": [
+          {
+            "id": "scanBeacons",
+            "canonical": "src/monitor/scanner.ts::scanBeacons",
+            "bytes": 4768,
+            "called": true
+          },
+          {
+            "id": "getKnownSubscriptions",
+            "canonical": "src/monitor/scanner.ts::getKnownSubscriptions",
+            "bytes": 4768,
+            "called": true
+          },
+          {
+            "id": "TrackedSubscription",
+            "canonical": "src/monitor/scanner.ts::TrackedSubscription",
+            "bytes": 4768,
+            "called": true
+          },
+          {
+            "id": "ScanDiff",
+            "canonical": "src/monitor/scanner.ts::ScanDiff",
+            "bytes": 4768,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/nft",
+        "label": "nft",
+        "traits_hash_input": "nft",
+        "code_bytes": 2042,
+        "functions": [
+          {
+            "id": "userTokenAssetName",
+            "canonical": "src/nft/mint.ts::userTokenAssetName",
+            "bytes": 459,
+            "called": true
+          },
+          {
+            "id": "referenceTokenAssetName",
+            "canonical": "src/nft/mint.ts::referenceTokenAssetName",
+            "bytes": 459,
+            "called": true
+          },
+          {
+            "id": "findNftHolder",
+            "canonical": "src/nft/reference.ts::findNftHolder",
+            "bytes": 1125,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/reconcile",
+        "label": "reconcile",
+        "traits_hash_input": "reconcile",
+        "code_bytes": 8795,
+        "functions": [
+          {
+            "id": "runReconciliation",
+            "canonical": "src/reconcile/index.ts::runReconciliation",
+            "bytes": 8795,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/root-agent",
+        "label": "root-agent",
+        "traits_hash_input": "root-agent",
+        "code_bytes": 3222,
+        "functions": [
+          {
+            "id": "callRootAgent",
+            "canonical": "src/root-agent/client.ts::callRootAgent",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "iptablesOpen",
+            "canonical": "src/root-agent/client.ts::iptablesOpen",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "iptablesClose",
+            "canonical": "src/root-agent/client.ts::iptablesClose",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "generateWallet",
+            "canonical": "src/root-agent/client.ts::generateWallet",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "addressbookSave",
+            "canonical": "src/root-agent/client.ts::addressbookSave",
+            "bytes": 645,
+            "called": true
+          }
+        ],
+        "deps": [
+          {
+            "id": "@noble/curves",
+            "label": "@noble/curves",
+            "bytes": 2059987,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@noble/hashes",
+            "label": "@noble/hashes",
+            "bytes": 1145416,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "@scure/bip39",
+            "label": "@scure/bip39",
+            "bytes": 867951,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "bech32",
+            "label": "bech32",
+            "bytes": 10209,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "cmttk",
+            "label": "cmttk",
+            "bytes": 272966,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "js-yaml",
+            "label": "js-yaml",
+            "bytes": 386271,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          },
+          {
+            "id": "noble-bip32ed25519",
+            "label": "noble-bip32ed25519",
+            "bytes": 26422,
+            "sealed": false,
+            "used_exports": null,
+            "total_exports": null
+          }
+        ],
+        "paintings": []
+      }
+    ]
+  },
+  "doors": []
+}

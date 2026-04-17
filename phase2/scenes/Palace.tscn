@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bq7ph2pfrj2pb"]
+
+[ext_resource type="Script" path="res://scripts/PalaceRenderer.gd" id="1_palace"]
+
+[node name="Palace" type="Node3D"]
+script = ExtResource("1_palace")
