@@ -2,6 +2,8 @@
 # Pure functions; no scene state.
 extends RefCounted
 
+const _BoxTraits = preload("res://scripts/BoxTraits.gd")
+
 # Unit A — Calibration pass.
 # Returns the box_bytes_per_voxel that makes the densest-dep room render
 # at exactly fill_factor of its room volume. Every other room is
@@ -86,3 +88,85 @@ func compute_box_dims(
         d = volume / (w * h)
 
     return Vector3(w, d, h)
+
+# Unit B — Per-room layout pass.
+# Sorts deps bytes-desc, computes per-box dims, packs left-to-right
+# along the back wall, starts new rows in front when wall length is exhausted.
+#
+# Returns Array of {position: Vector3, dims: Vector3, dep: Dictionary}.
+# position is in room-local coordinates rooted at the back-wall "left" corner:
+#   position.z = offset along the back wall (left → right)
+#   position.x = offset perpendicular into the room (back wall → door)
+#   position.y is always 0 (boxes sit on the floor)
+# dims = (width_along_wall, depth_into_room, height) per compute_box_dims.
+#
+# The renderer caller is responsible for mirroring left/right via sign_x.
+func layout_room(
+    room: Dictionary,
+    box_bpv: float,
+    room_h: float,
+    ceiling_clearance: float,
+    wall_padding: float
+) -> Array:
+    var traits = _BoxTraits.new()
+    var deps: Array = room.get("deps", [])
+    if deps.is_empty():
+        return []
+
+    # Sort bytes-desc (stable insertion of ties acceptable).
+    var sorted_deps = deps.duplicate()
+    sorted_deps.sort_custom(func(a, b): return float(a.get("bytes", 0)) > float(b.get("bytes", 0)))
+
+    var z_width: float = float(room.z_width)
+    var x_depth: float = float(room.x_depth)
+    var wall_len: float = z_width
+
+    var layouts: Array = []
+    var row_z_cursor: float = wall_padding   # leftmost free z within the current row
+    var row_back_offset: float = wall_padding  # x distance from back wall to row's near edge
+    var row_max_depth: float = 0.0  # tracks deepest box in current row
+
+    for dep in sorted_deps:
+        var bytes: float = float(dep.get("bytes", 0))
+        if bytes <= 0.0:
+            continue
+
+        # Resolve aspect from this dep's traits.
+        var dep_id: String = String(dep.get("id", ""))
+        var sealed: bool = bool(dep.get("sealed", false))
+        var t: Dictionary = traits.traits_for(dep_id, sealed)
+        var aspect: Vector3 = t.shape.ratio
+
+        var volume: float = bytes / box_bpv
+        var dims: Vector3 = compute_box_dims(
+            volume, aspect, room_h, ceiling_clearance, wall_len, wall_padding
+        )
+
+        # If adding this box would exceed the row's wall length, advance to a new row.
+        var row_remaining: float = wall_len - wall_padding - row_z_cursor
+        if dims.x > row_remaining and row_z_cursor > wall_padding:
+            row_back_offset += row_max_depth + 0.3  # inter_row_gap = 0.3
+            row_z_cursor = wall_padding
+            row_max_depth = 0.0
+            # Recompute dims with the fresh row's full wall length.
+            dims = compute_box_dims(
+                volume, aspect, room_h, ceiling_clearance, wall_len, wall_padding
+            )
+
+        # Defensive: if even a fresh row can't host this box, calibration is broken.
+        var floor_remaining: float = x_depth - wall_padding - row_back_offset
+        if dims.y > floor_remaining:
+            push_error("BoxLayout: box for dep '%s' overflows room (depth %.2f > floor remaining %.2f). Calibration is broken." % [dep_id, dims.y, floor_remaining])
+            continue
+
+        layouts.append({
+            "position": Vector3(row_back_offset, 0.0, row_z_cursor),
+            "dims":     dims,
+            "dep":      dep,
+        })
+
+        row_z_cursor += dims.x
+        if dims.y > row_max_depth:
+            row_max_depth = dims.y
+
+    return layouts
