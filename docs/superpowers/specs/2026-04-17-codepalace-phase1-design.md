@@ -61,7 +61,9 @@ The boundary between halves is the scene JSON. The schema is designed around wha
   "version": "0.1",
   "scale": {
     "bytes_per_voxel": 100,
-    "min_voxels_per_item": 1
+    "min_voxels_per_item": 1,
+    "room_height_voxels": 8,
+    "walking_padding_voxels": 2
   },
   "project": {
     "name": "blockhost-engine-cardano (early, illustrative)",
@@ -108,8 +110,10 @@ The boundary between halves is the scene JSON. The schema is designed around wha
 | Path | Type | Semantics |
 |---|---|---|
 | `version` | string | Schema version literal (`"0.1"` for v0). |
-| `scale.bytes_per_voxel` | int ≥ 1 | Rendering hint: how many bytes each voxel of world geometry represents. |
+| `scale.bytes_per_voxel` | int ≥ 1 | How many bytes each voxel of world geometry represents. |
 | `scale.min_voxels_per_item` | int ≥ 1 | Sub-voxel items are rounded up to this size, so a 50-byte function is never invisible. |
+| `scale.room_height_voxels` | int ≥ 1 | Fixed ceiling height for every room in the scene. Boxes always run floor-to-ceiling. |
+| `scale.walking_padding_voxels` | int ≥ 0 | Margin around items (between items, between items and walls) so rooms have navigation space. |
 | `project.name` | string | Human label. |
 | `project.ecosystem` | string | One of `typescript`, `rust`, `python` (phase 1 uses `typescript`). |
 | `rooms[]` | array | The modules / components. |
@@ -128,13 +132,27 @@ The boundary between halves is the scene JSON. The schema is designed around wha
 
 ### 3.3 Sizing rule (renderer)
 
-The renderer derives room and contents geometry from the schema:
+All rooms share a fixed ceiling height (`scale.room_height_voxels`). Floor area is **derived**, not declared.
 
-- **Room volume** = Σ(`code_bytes` + each `dep.bytes` + each `function.bytes`) / `bytes_per_voxel`, with a floor of `min_voxels_per_item` for any sub-voxel item.
-- **Each box volume** = `dep.bytes` / `bytes_per_voxel`.
-- **Each furniture volume** = `function.bytes` / `bytes_per_voxel`, floored to the minimum.
-- **Boxes and furniture live inside the room.** Walls do not bulge. The room is always big enough to contain its contents, because the room's size *is* its contents.
-- **Dysfunction is conveyed by proportion.** A 1.2KB + 145MB room renders as a warehouse with a single voxel of folding-chair furniture.
+**Per-item footprints (floor area in voxels):**
+
+- **Function footprint** = ceil(`function.bytes / bytes_per_voxel / room_height_voxels`), floored to `min_voxels_per_item × min_voxels_per_item`. Functions are shorter than the ceiling; their height is chosen by the furniture-silhouette system (§4.5).
+- **Box footprint** = ceil(`dep.bytes / bytes_per_voxel / room_height_voxels`). Boxes always run floor-to-ceiling (height = `room_height_voxels`).
+
+**Room floor area:**
+
+- **Required function floor** = Σ(function footprints) + `walking_padding_voxels` around each function and between functions.
+- **Required box floor** = Σ(box footprints) + `walking_padding_voxels` around each box.
+- **Room floor area** = `max(required function floor, required box floor) + walking_padding_voxels` perimeter against the walls.
+
+Whichever of functions or boxes demands more floor, wins. Rooms are never smaller than needed to contain everything with some navigation margin.
+
+**Properties that fall out:**
+
+- **Empty floor is walking space**, not project volume. The room doesn't "represent" its empty area; it exists for navigation.
+- **Boxes drive room size up when they're bigger than the function-driven base.** A 1.2 KB script importing 145 MB of deps produces a room whose floor is almost entirely the box footprint, with a thin walking corridor.
+- **Dysfunction is conveyed by proportion.** When boxes dominate, furniture is squeezed to the edges; doors may have no clear swing arc; you navigate around a warehouse with a single voxel of folding-chair wedged in the corner.
+- **Walls never bulge; boxes never pierce walls.** The room is sized to contain everything, always.
 
 **Unit semantics are intentionally different across fields.** `code_bytes` and `function.bytes` are source bytes (what you wrote). `dep.bytes` is shipped dist bytes (the baggage each dep brings). These answer different questions, so they use different units. Do not try to normalize.
 
@@ -191,20 +209,35 @@ phase1/
 ### 4.4 Layout algorithm (rooms)
 
 For each room:
-1. Instance `Room.tscn` sized per the schema.
-2. Place boxes along the wall opposite the door, stacking from the back. When the back wall is full, spill toward the door.
-3. Place furniture in whatever floor remains.
-4. Each door's swing arc is checked against box footprints. If any box occupies any voxel of the arc, mark the door jammed.
+1. Compute per-item footprints and required room floor area per §3.3.
+2. Instance `Room.tscn` with the derived floor area and the fixed `room_height_voxels` ceiling.
+3. Place boxes along the wall opposite the door, stacking from the back. When the back wall is full, spill toward the door.
+4. Place furniture in the remaining floor, respecting `walking_padding_voxels` between items.
+5. Each door's swing arc is checked against box footprints. If any box occupies any voxel of the arc, mark the door jammed.
 
 Door-jam emerges from geometry; it is not declared in the scene JSON.
 
-### 4.5 Level of detail
+### 4.5 Furniture shapes (voxel silhouettes)
+
+Each function is rendered as a small voxel-built furniture silhouette, sized by byte-budget bucket. Phase 1 ships ~4-5 shapes total, all built from Godot `CSGBox3D` (or prefab scenes) so they stay voxel-native and require no external art.
+
+- **Bucket → shape mapping (illustrative; tunable):**
+  - `< 300 bytes` → stool (1×1 base, short column).
+  - `300 – 1,000 bytes` → chair (1×1 seat + back).
+  - `1,000 – 5,000 bytes` → desk (2×1 surface + legs).
+  - `5,000 – 20,000 bytes` → bookshelf (2×1 base, full-height shelves).
+  - `> 20,000 bytes` → folding-chair (pre-deployment silhouette — compact, with a notional "unfolded" silhouette reserved for a future walkthrough animation).
+- Each function's total *voxel count* is fixed by `function.bytes / bytes_per_voxel` (floored to minimum). The shape determines the silhouette; the voxel budget determines scale — a bigger function in the same bucket is a larger version of the same silhouette.
+- Mapping is **deterministic**: the same `function.bytes` value always maps to the same bucket and shape.
+- No semantic analysis. We don't inspect function names or behavior.
+
+### 4.6 Level of detail
 
 - **Zoomed out:** rooms are solid labeled blocks. No internal detail.
 - **Mid zoom:** box outlines and dep names visible.
 - **Zoomed in:** full detail — `used_exports / total_exports` on hover for regular boxes; sealed crates show their name but no internal stats; individual furniture labeled.
 
-### 4.6 Sealed crate rendering
+### 4.7 Sealed crate rendering
 
 - Opaque dark material (no transparency, no internal geometry).
 - Name label outside the crate.
@@ -233,7 +266,7 @@ Each architectural unit has an explicit contract at its boundary. Per the user's
   5. `sealed: true` ⇒ `total_exports == null` and `used_exports` may be any non-negative integer.
   6. `code_bytes ≥ Σ function.bytes` within each room (named functions are a subset of all source bytes).
   7. Every `door.to` resolves to an existing `room.id` in the same scene.
-  8. `scale.bytes_per_voxel ≥ 1` and `scale.min_voxels_per_item ≥ 1`.
+  8. `scale.bytes_per_voxel ≥ 1`, `scale.min_voxels_per_item ≥ 1`, `scale.room_height_voxels ≥ 1`, `scale.walking_padding_voxels ≥ 0`. All four are required fields; scenes without them are invalid.
 
 ### 5.2 Unit B — Schema Validator
 
@@ -255,7 +288,7 @@ Each architectural unit has an explicit contract at its boundary. Per the user's
 - **Postconditions:**
   - An interactive isometric view is mounted in the Godot viewport.
   - The user can pan (drag), zoom (wheel), and click a room to focus.
-  - Each room's visual volume reflects its sized contents per §3.3.
+  - Each room's visual dimensions reflect its derived floor area and the fixed ceiling height per §3.3.
   - Doors visibly jam when their swing arc intersects a placed box.
 - **Invariants:**
   1. **No box extends beyond its room's walls.** Boxes can fill a room; they cannot pierce it.
@@ -294,7 +327,7 @@ Criterion (6) is evaluated only after (5) is a firm yes. If (5) is yes but (6) i
 
 When (5) is "not yet, but I can see it with changes," iterate on the **render**, not on the metaphor or scope. Legitimate tuning dimensions:
 
-- **Scale:** `bytes_per_voxel`, `min_voxels_per_item`.
+- **Scale:** `bytes_per_voxel`, `min_voxels_per_item`, `room_height_voxels`, `walking_padding_voxels`.
 - **Camera:** elevation, azimuth, zoom ranges, tween speed.
 - **Materials:** room / wall / floor colors, box colors and textures, sealed-crate treatment, lighting.
 - **Layout:** box packing algorithm, furniture placement, door geometry (width, swing).
@@ -348,7 +381,8 @@ When (5) is "not yet, but I can see it with changes," iterate on the **render**,
 
 ## 8. Open items
 
-- **`bytes_per_voxel` value.** Draft pick is 100. User has not explicitly confirmed; this is a rendering-scale choice that can be tuned once the canonical scene is visible.
+- **Scale constant draft values.** `bytes_per_voxel: 100`, `min_voxels_per_item: 1`, `room_height_voxels: 8`, `walking_padding_voxels: 2`. All four are draft picks. They're tunable per §6.4 once the canonical scene is visible; expect to adjust on first render.
 - **Exact dep-set per room.** User has confirmed four heavy deps (`meshjs`, `@emurgo/cardano-serialization-lib`, `@blockfrost/blockfrost-js`, libsodium WASM). Precise which-room-uses-which distribution for the canonical scene is to be finalized during authoring; the shape above is the current plan.
+- **Furniture bucket thresholds.** The `< 300`, `300-1000`, etc. boundaries in §4.5 are illustrative. Actual bucket cutoffs should be tuned against the byte sizes of the canonical scene's functions so each bucket is populated.
 
 These are tuning decisions that do not block phase 1's shape.
