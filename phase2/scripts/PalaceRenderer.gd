@@ -30,9 +30,9 @@ const DOOR_STAGGER: float = 0.25
 #
 # Mutable so the HUD sliders can adjust them live.
 const SIDE_MIN: float    = 4.0
-var LOG_SIDE_K: float    = 0.8
-var LOG_SIDE_P: float    = 2.0
-var _bytes_per_voxel: float = 100.0  # overwritten in _ready from scene.scale
+var LOG_SIDE_K: float    = 1.45
+var LOG_SIDE_P: float    = 1.45
+var _bytes_per_voxel: float = 10.0  # overwritten in _ready from scene.scale
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)

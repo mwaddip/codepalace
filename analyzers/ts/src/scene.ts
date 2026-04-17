@@ -37,7 +37,7 @@ export function buildScene(rootPath: string, view: View, opts: BuildOptions): Sc
   return {
     version: "1.0",
     scale: {
-      bytes_per_voxel: 100,
+      bytes_per_voxel: 10,
       min_voxels_per_item: 1,
       room_height_voxels: 24,
       walking_padding_voxels: 2,
