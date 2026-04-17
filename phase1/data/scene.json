@@ -1,7 +1,7 @@
 {
   "version": "0.1",
   "scale": {
-    "bytes_per_voxel": 100,
+    "bytes_per_voxel": 5000,
     "min_voxels_per_item": 1,
     "room_height_voxels": 8,
     "walking_padding_voxels": 2

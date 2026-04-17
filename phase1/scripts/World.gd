@@ -23,26 +23,39 @@ func _load_and_render() -> void:
     var layout = load("res://scripts/RoomLayout.gd").new()
     var door_jam = load("res://scripts/DoorJam.gd").new()
 
-    # Simple grid layout of rooms on the world plane
-    var cols: int = int(ceil(sqrt(float(scene["rooms"].size()))))
-    var row: int = 0
-    var col: int = 0
+    # Pass 1: compute all room layouts, find max side so the grid is regular.
+    var room_layouts: Array = []
+    var max_side: int = 1
     for room_data in scene["rooms"]:
-        var room_layout = layout.compute_layout(room_data, scale)
-        _instance_room(room_data, room_layout, col, row, scale, door_jam)
-        col += 1
-        if col >= cols:
-            col = 0
-            row += 1
+        var rl = layout.compute_layout(room_data, scale)
+        room_layouts.append(rl)
+        max_side = max(max_side, int(rl["side_length"]))
+
+    # Pass 2: instance rooms on a regular grid using max_side + spacing.
+    var cols: int = int(ceil(sqrt(float(scene["rooms"].size()))))
+    var cell: int = max_side + grid_spacing
+    for i in scene["rooms"].size():
+        var row_i: int = i / cols
+        var col_i: int = i % cols
+        _instance_room(scene["rooms"][i], room_layouts[i], col_i, row_i, cell, scale, door_jam)
 
     # Add a simple light
     var light = DirectionalLight3D.new()
     light.rotation_degrees = Vector3(-45, 45, 0)
     add_child(light)
 
-    # Frame the camera on the whole world (approximate)
-    _camera.global_position = Vector3(50, 50, 50)
-    _camera.look_at(Vector3(25, 0, 25), Vector3.UP)
+    # Frame the camera on the whole world — look at the grid centre from an
+    # isometric offset, with orthographic size covering the full grid.
+    var rows: int = int(ceil(float(scene["rooms"].size()) / cols))
+    var world_width: float = float(cols * cell)
+    var world_depth: float = float(rows * cell)
+    var centre = Vector3(world_width * 0.5, 0, world_depth * 0.5)
+    var extent: float = max(world_width, world_depth)
+    var cam_dist: float = extent * 1.5
+    _camera.global_position = centre + Vector3(cam_dist, cam_dist, cam_dist)
+    _camera.look_at(centre, Vector3.UP)
+    if _camera.has_method("set"):
+        _camera.size = extent * 1.3
 
     # LOD: register all labels so they can be shown/hidden by zoom level
     var lod = load("res://scripts/LODController.gd").new()
@@ -64,7 +77,7 @@ func _load_and_render() -> void:
                 else:
                     lod.register_furniture_label(cl)
 
-func _instance_room(room_data: Dictionary, layout: Dictionary, col: int, row: int, scale: Dictionary, door_jam) -> void:
+func _instance_room(room_data: Dictionary, layout: Dictionary, col: int, row: int, cell: int, scale: Dictionary, door_jam) -> void:
     var room_scene = preload("res://scenes/Room.tscn")
     var box_scene = preload("res://scenes/Box.tscn")
     var furniture_scene = preload("res://scenes/Furniture.tscn")
@@ -74,8 +87,8 @@ func _instance_room(room_data: Dictionary, layout: Dictionary, col: int, row: in
     room.label_text = room_data["label"]
     room.side_voxels = side
     room.height_voxels = layout["height_voxels"]
-    # World position: offset by grid
-    room.position = Vector3(col * (side + grid_spacing), 0, row * (side + grid_spacing))
+    # World position: regular grid with consistent cell = max_side + spacing
+    room.position = Vector3(col * cell, 0, row * cell)
     add_child(room)
     _rooms_by_id[room_data["id"]] = room
 
