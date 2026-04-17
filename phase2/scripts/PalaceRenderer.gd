@@ -113,22 +113,21 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 func _side_for_bytes(bytes: float) -> float:
 	return max(SIDE_MIN, ceil(sqrt(bytes / _bytes_per_voxel)))
 
-# ---------- side assignment: greedy-least-sum, biggest first ----------
-# Naive alternating (i%2) ignores size and produces visibly unbalanced
-# corridors when rooms vary a lot (one side runs out while the other
-# keeps going). Sort rooms by z_width descending, then drop each onto
-# whichever side currently has the shorter total length. The biggest-
-# first sort matters: a single large room placed mid-sequence can create
-# an imbalance that later small rooms can't correct.
+# ---------- side assignment: greedy-least-sum in walk order ----------
+# Naive alternating (i%2) ignores size — one side runs out while the
+# other keeps going. Biggest-first greedy (LPT) balances perfectly but
+# turns the corridor into a size-descending pyramid and destroys
+# variety. Middle way: iterate rooms in tree-walk order (varied sizes
+# appear as they occur in the source tree) and drop each onto whichever
+# side is currently shorter. Variety is preserved; residual imbalance
+# is bounded by ~the largest single room's size.
 
 func _assign_sides() -> void:
 	_east.clear()
 	_west.clear()
-	var sorted := _rooms.duplicate()
-	sorted.sort_custom(func(a, b): return float(a.z_width) > float(b.z_width))
 	var east_sum := 0.0
 	var west_sum := 0.0
-	for r in sorted:
+	for r in _rooms:
 		if east_sum <= west_sum:
 			_east.append(r)
 			east_sum += float(r.z_width)
