@@ -1,83 +1,96 @@
-# Visual template #2: several copies of the hallway, each showing a different
-# ordering of the same set of rooms. Room z-width is always HALL_PART_LEN
-# (uniform — inherited from the hallPart grid); x-depth varies wildly
-# (inherited from "data"). Doors land off-centre within each room's z-span
-# via DOOR_STAGGER.
+# Visual template #2: several copies of the hallway, each with the same set
+# of rooms ordered differently. Each room owns a z-width (along the hallway)
+# and an x-depth (away from it), both varying with "data".
 #
-# No sample contents. No data. Just architecture, so the ordering's effect
-# on the overall shape is readable at a glance.
+# Doors:
+# - N and S short-sides: entry/exit (always present).
+# - Each room on E/W sides: one door, placed at room_z_start + stagger *
+#   room_z_width. East rooms get stagger = DOOR_STAGGER (near the room's
+#   north edge); west rooms get stagger = 1.0 - DOOR_STAGGER (near south).
+#   This keeps the "doors don't face each other" look without requiring a
+#   uniform hallPart grid.
+#
+# Hallway length for each cell is max(sum of east z-widths, sum of west
+# z-widths). Whichever side is shorter, its last room is simply followed
+# by solid wall.
+#
+# Partition walls (perpendicular to hallway, between rooms on the same
+# side): each sized to the deeper of its two neighbors, so the corner of
+# the deeper room is always covered.
 extends Node3D
 
-# --- A fixed bench of four rooms, varying only in x-depth ---
+# --- Bench of rooms, varying in both z_width and x_depth ---
+# z_width is the extent along the hallway; x_depth is perpendicular.
+# Larger rooms get more of both.
 const ROOMS = [
-    {"id": "A", "x_depth": 6.0,  "label": "A (6)"},
-    {"id": "B", "x_depth": 12.0, "label": "B (12)"},
-    {"id": "C", "x_depth": 20.0, "label": "C (20)"},
-    {"id": "D", "x_depth": 4.0,  "label": "D (4)"},
+    {"id": "A", "z_width": 10.0, "x_depth": 6.0,  "label": "A 6x10"},
+    {"id": "B", "z_width": 14.0, "x_depth": 12.0, "label": "B 12x14"},
+    {"id": "C", "z_width": 20.0, "x_depth": 20.0, "label": "C 20x20"},
+    {"id": "D", "z_width": 7.0,  "x_depth": 4.0,  "label": "D 4x7"},
 ]
 
-# --- Ordering patterns to compare ---
-# Each pattern lists room ids in z-order per side (north → south).
+# --- Ordering patterns: room ids in z-order on each side (north → south) ---
 const PATTERNS = [
-    {"name": "alternating (A east, B west, C east, D west)", "east": ["A", "C"], "west": ["B", "D"]},
-    {"name": "split (A,B east; C,D west)",                   "east": ["A", "B"], "west": ["C", "D"]},
-    {"name": "sorted by size ascending, alternated",          "east": ["D", "B"], "west": ["A", "C"]},
+    {"name": "alternating (A,B,C,D → E,W,E,W)", "east": ["A", "C"], "west": ["B", "D"]},
+    {"name": "split (A,B east; C,D west)",      "east": ["A", "B"], "west": ["C", "D"]},
+    {"name": "sorted asc, alternated (D,A,B,C)", "east": ["D", "B"], "west": ["A", "C"]},
 ]
 
-# --- Hallway cross-section + grid ---
+# --- Hallway cross-section ---
 const ROOM_W: float  = 8.0
 const ROOM_H: float  = 8.0
 const WALL_T: float  = 0.4
 const FLOOR_T: float = 0.1
 
-const HALL_PART_LEN: float = 15.0
-const DOOR_W: float        = 1.8
-const DOOR_H: float        = 3.0
-const DOOR_STAGGER: float  = 0.25
+# --- Door sizing + placement rule ---
+const DOOR_W: float = 1.8
+const DOOR_H: float = 3.0
+# Fraction from a room's north edge where the east-side door sits. West-side
+# doors mirror to 1.0 - DOOR_STAGGER (near the room's south edge).
+const DOOR_STAGGER: float = 0.25
 
-const CELL_SPACING: float = 10.0  # empty world-units between adjacent cells
+# --- Grid ---
+const CELL_SPACING: float = 10.0
 
 # --- Colours ---
-const C_FLOOR_HALL = Color(0.48, 0.37, 0.25)   # warm wood (hallway)
-const C_FLOOR_ROOM = Color(0.55, 0.42, 0.28)   # slightly warmer (rooms)
+const C_FLOOR_HALL = Color(0.48, 0.37, 0.25)
+const C_FLOOR_ROOM = Color(0.55, 0.42, 0.28)
 const C_WALL       = Color(0.86, 0.80, 0.72)
 
 # --- Derived at runtime ---
-var _room_d: float     # hallway length (same across all cells)
-var _num_hall_parts: int
 var _max_depth: float
 var _cell_width: float
+var _max_hall_d: float
 
 func _ready() -> void:
-    _num_hall_parts = int(ceil(float(max(_east_len_max(), _west_len_max())) / 1.0))
-    # Simpler: use max of east/west list length across all patterns
-    _num_hall_parts = _max_side_count()
-    _room_d = float(_num_hall_parts) * HALL_PART_LEN
     _max_depth = _compute_max_depth()
     _cell_width = ROOM_W + 2.0 * (_max_depth + WALL_T) + CELL_SPACING
+    _max_hall_d = _compute_max_hall_d()
 
     _setup_world_env()
     _setup_light()
     _build_all_patterns()
     _setup_camera()
 
-func _east_len_max() -> int:
-    var m := 0
-    for p in PATTERNS: m = max(m, p.east.size())
-    return m
-
-func _west_len_max() -> int:
-    var m := 0
-    for p in PATTERNS: m = max(m, p.west.size())
-    return m
-
-func _max_side_count() -> int:
-    return max(_east_len_max(), _west_len_max())
-
 func _compute_max_depth() -> float:
     var m := 0.0
     for r in ROOMS: m = max(m, float(r.x_depth))
     return m
+
+# The longest hallway among all patterns — used for camera framing.
+func _compute_max_hall_d() -> float:
+    var m := 0.0
+    for p in PATTERNS:
+        var east_total = _sum_z_widths(p.east)
+        var west_total = _sum_z_widths(p.west)
+        m = max(m, max(east_total, west_total))
+    return m
+
+func _sum_z_widths(ids: Array) -> float:
+    var total := 0.0
+    for id in ids:
+        total += float(_room_by_id(id).z_width)
+    return total
 
 func _room_by_id(id: String) -> Dictionary:
     for r in ROOMS:
@@ -108,68 +121,66 @@ func _setup_camera() -> void:
     var cam = load("res://scripts/CameraController.gd").new()
     add_child(cam)
     var total_w = _cell_width * PATTERNS.size()
-    var centre = Vector3(total_w / 2.0, ROOM_H / 2.0, _room_d / 2.0)
-    var extent = max(total_w, _room_d)
+    var centre = Vector3(total_w / 2.0, ROOM_H / 2.0, _max_hall_d / 2.0)
+    var extent = max(total_w, _max_hall_d)
     cam.set_orbit(centre, extent * 1.3, extent * 1.0)
 
 # ---------- top-level build ----------
 
 func _build_all_patterns() -> void:
     for i in PATTERNS.size():
-        # Each cell's hallway west wall sits at x = cell_origin + _max_depth + WALL_T
         var cell_origin_x = float(i) * _cell_width
         var hallway_x0 = cell_origin_x + _max_depth + WALL_T
         _build_one_cell(hallway_x0, PATTERNS[i])
 
-# Build one pattern cell: a hallway anchored at world x = hallway_x0 (its
-# interior's west edge), plus rooms on both sides per the pattern.
 func _build_one_cell(hallway_x0: float, pattern: Dictionary) -> void:
-    # Hallway floor
-    _build_hallway_floor(hallway_x0)
-    # Long-side doors for this pattern: one per room on its side
-    var east_doors: Array = []
-    var west_doors: Array = []
-    var max_side = max(pattern.east.size(), pattern.west.size())
-    for i in max_side:
-        var centre_z = (float(i) + 0.5) * HALL_PART_LEN
-        var east_z = centre_z - DOOR_STAGGER * HALL_PART_LEN
-        var west_z = centre_z + DOOR_STAGGER * HALL_PART_LEN
-        if i < pattern.east.size(): east_doors.append(east_z)
-        if i < pattern.west.size(): west_doors.append(west_z)
-    # Hallway walls
-    _build_short_wall_with_door(hallway_x0, -WALL_T / 2.0)             # north entry
-    _build_short_wall_with_door(hallway_x0, _room_d + WALL_T / 2.0)    # south entry
-    _build_long_wall_with_doors(hallway_x0 + ROOM_W + WALL_T / 2.0, east_doors)
-    _build_long_wall_with_doors(hallway_x0 - WALL_T / 2.0, west_doors)
+    var east_total = _sum_z_widths(pattern.east)
+    var west_total = _sum_z_widths(pattern.west)
+    var hall_d = max(east_total, west_total)
 
-    # Rooms on each side
-    for i in pattern.east.size():
-        var room_data = _room_by_id(pattern.east[i])
-        var z_start = float(i) * HALL_PART_LEN
-        _build_east_room(hallway_x0, z_start, room_data)
-    for i in pattern.west.size():
-        var room_data = _room_by_id(pattern.west[i])
-        var z_start = float(i) * HALL_PART_LEN
-        _build_west_room(hallway_x0, z_start, room_data)
+    # Door z-positions per side (derived from each room's own span)
+    var east_doors: Array = _compute_door_positions(pattern.east, DOOR_STAGGER)
+    var west_doors: Array = _compute_door_positions(pattern.west, 1.0 - DOOR_STAGGER)
 
-    # Label above the hallway
+    # Hallway
+    _build_hallway_floor(hallway_x0, hall_d)
+    _build_short_wall_with_door(hallway_x0, -WALL_T / 2.0)           # N entry
+    _build_short_wall_with_door(hallway_x0, hall_d + WALL_T / 2.0)   # S entry
+    _build_long_wall_with_doors(hallway_x0 + ROOM_W + WALL_T / 2.0, east_doors, hall_d)  # east wall
+    _build_long_wall_with_doors(hallway_x0 - WALL_T / 2.0,            west_doors, hall_d)  # west wall
+
+    # Rooms
+    _build_east_side(hallway_x0, pattern.east)
+    _build_west_side(hallway_x0, pattern.west)
+
+    # Pattern label above the cell
     _place_label(
         Vector3(hallway_x0 + ROOM_W / 2.0, ROOM_H + 2.0, -WALL_T - 3.5),
-        pattern.name
+        pattern.name, 0.09
     )
 
-# ---------- hallway floor + walls ----------
+func _compute_door_positions(room_ids: Array, stagger: float) -> Array:
+    var doors: Array = []
+    var z_cursor := 0.0
+    for id in room_ids:
+        var r = _room_by_id(id)
+        doors.append(z_cursor + stagger * float(r.z_width))
+        z_cursor += float(r.z_width)
+    return doors
 
-func _build_hallway_floor(hall_x0: float) -> void:
+# ---------- hallway floor ----------
+
+func _build_hallway_floor(hall_x0: float, hall_d: float) -> void:
     var f = MeshInstance3D.new()
     var bm = BoxMesh.new()
-    bm.size = Vector3(ROOM_W, FLOOR_T, _room_d)
+    bm.size = Vector3(ROOM_W, FLOOR_T, hall_d)
     f.mesh = bm
-    f.position = Vector3(hall_x0 + ROOM_W / 2.0, -FLOOR_T / 2.0, _room_d / 2.0)
+    f.position = Vector3(hall_x0 + ROOM_W / 2.0, -FLOOR_T / 2.0, hall_d / 2.0)
     f.material_override = _mat(C_FLOOR_HALL)
     add_child(f)
 
-# Short-side wall with centred entry door (N or S wall of the hallway).
+# ---------- hallway walls ----------
+
 func _build_short_wall_with_door(hall_x0: float, z_centre: float) -> void:
     var door_x = hall_x0 + ROOM_W / 2.0
     var gap_start = door_x - DOOR_W / 2.0
@@ -196,7 +207,7 @@ func _build_short_wall_with_door(hall_x0: float, z_centre: float) -> void:
             Vector3(DOOR_W, lintel_h, WALL_T)
         )
 
-func _build_long_wall_with_doors(x_centre: float, door_z_list: Array) -> void:
+func _build_long_wall_with_doors(x_centre: float, door_z_list: Array, hall_d: float) -> void:
     var cursor_z := 0.0
     for door_z in door_z_list:
         var gap_start = door_z - DOOR_W / 2.0
@@ -214,83 +225,108 @@ func _build_long_wall_with_doors(x_centre: float, door_z_list: Array) -> void:
                 Vector3(WALL_T, lintel_h, DOOR_W)
             )
         cursor_z = gap_end
-    if cursor_z < _room_d:
-        var seg_len = _room_d - cursor_z
+    if cursor_z < hall_d:
+        var seg_len = hall_d - cursor_z
         _place_wall(
             Vector3(x_centre, ROOM_H / 2.0, cursor_z + seg_len / 2.0),
             Vector3(WALL_T, ROOM_H, seg_len)
         )
 
-# ---------- rooms attached to hallway ----------
-# An east-side room attaches to the hallway's east wall, occupies z in
-# [z_start, z_start + HALL_PART_LEN], and extends x_depth units east.
-# We draw its 3 non-hallway walls (N, S, E) plus its own floor. The west
-# wall is the hallway's (already drawn, with door gap).
+# ---------- east-side rooms ----------
+# Each east room tiles along z from cumulative start to cumulative end.
+# Draws: floor, east wall, label. Partition (N/S) walls are drawn between
+# rooms and at the outer ends, sized to cover the deeper of each pair.
 
-func _build_east_room(hall_x0: float, z_start: float, room_data: Dictionary) -> void:
-    var x_depth: float = float(room_data.x_depth)
-    var x_interior_start = hall_x0 + ROOM_W + WALL_T
-    var x_east_edge = x_interior_start + x_depth
-    var z_end = z_start + HALL_PART_LEN
+func _build_east_side(hall_x0: float, room_ids: Array) -> void:
+    if room_ids.is_empty(): return
+    var hall_east_outer = hall_x0 + ROOM_W + WALL_T
+    var z_cursor := 0.0
+    for i in room_ids.size():
+        var room = _room_by_id(room_ids[i])
+        _draw_side_room(
+            hall_east_outer, +1, z_cursor, float(room.z_width), float(room.x_depth), room.label
+        )
+        z_cursor += float(room.z_width)
+    # Partition walls: n+1 walls total (N-end, between each pair, S-end)
+    _draw_side_partitions(hall_east_outer, +1, room_ids)
+
+func _build_west_side(hall_x0: float, room_ids: Array) -> void:
+    if room_ids.is_empty(): return
+    var hall_west_outer = hall_x0 - WALL_T
+    var z_cursor := 0.0
+    for i in room_ids.size():
+        var room = _room_by_id(room_ids[i])
+        _draw_side_room(
+            hall_west_outer, -1, z_cursor, float(room.z_width), float(room.x_depth), room.label
+        )
+        z_cursor += float(room.z_width)
+    _draw_side_partitions(hall_west_outer, -1, room_ids)
+
+# Shared helpers — `sign_x` is +1 for east (extends x positive), -1 for west.
+
+func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: float, x_depth: float, label: String) -> void:
     # Floor
+    var floor_x_center = hall_edge_x + sign_x * x_depth / 2.0
     _place_floor(
-        Vector3(x_interior_start + x_depth / 2.0, -FLOOR_T / 2.0, z_start + HALL_PART_LEN / 2.0),
-        Vector3(x_depth, FLOOR_T, HALL_PART_LEN),
+        Vector3(floor_x_center, -FLOOR_T / 2.0, z_start + z_width / 2.0),
+        Vector3(x_depth, FLOOR_T, z_width),
         C_FLOOR_ROOM
     )
-    # East wall
+    # Outer wall (east for east-rooms, west for west-rooms)
+    var outer_wall_x = hall_edge_x + sign_x * (x_depth + WALL_T / 2.0)
     _place_wall(
-        Vector3(x_east_edge + WALL_T / 2.0, ROOM_H / 2.0, z_start + HALL_PART_LEN / 2.0),
-        Vector3(WALL_T, ROOM_H, HALL_PART_LEN)
+        Vector3(outer_wall_x, ROOM_H / 2.0, z_start + z_width / 2.0),
+        Vector3(WALL_T, ROOM_H, z_width)
     )
-    # North wall (covers the NE corner; extends from hallway east wall outer face to room E wall outer face)
-    _place_wall(
-        Vector3(x_interior_start + x_depth / 2.0, ROOM_H / 2.0, z_start - WALL_T / 2.0),
-        Vector3(x_depth + WALL_T, ROOM_H, WALL_T)
-    )
-    # South wall
-    _place_wall(
-        Vector3(x_interior_start + x_depth / 2.0, ROOM_H / 2.0, z_end + WALL_T / 2.0),
-        Vector3(x_depth + WALL_T, ROOM_H, WALL_T)
-    )
-    # Label at the outer east corner
+    # Room label (hovers just outside the outer wall, near the floor)
+    var label_x = hall_edge_x + sign_x * (x_depth + 0.5)
     _place_label(
-        Vector3(x_east_edge + 0.5, 0.5, z_start + HALL_PART_LEN / 2.0),
-        room_data.label, 0.05
+        Vector3(label_x, 0.5, z_start + z_width / 2.0),
+        label, 0.05
     )
 
-func _build_west_room(hall_x0: float, z_start: float, room_data: Dictionary) -> void:
-    var x_depth: float = float(room_data.x_depth)
-    var x_interior_end = hall_x0 - WALL_T
-    var x_interior_start = x_interior_end - x_depth
-    var x_west_edge = x_interior_start
-    var z_end = z_start + HALL_PART_LEN
-    # Floor
-    _place_floor(
-        Vector3(x_interior_start + x_depth / 2.0, -FLOOR_T / 2.0, z_start + HALL_PART_LEN / 2.0),
-        Vector3(x_depth, FLOOR_T, HALL_PART_LEN),
-        C_FLOOR_ROOM
-    )
-    # West wall
-    _place_wall(
-        Vector3(x_west_edge - WALL_T / 2.0, ROOM_H / 2.0, z_start + HALL_PART_LEN / 2.0),
-        Vector3(WALL_T, ROOM_H, HALL_PART_LEN)
-    )
-    # North wall
-    _place_wall(
-        Vector3(x_interior_start + x_depth / 2.0 - WALL_T / 2.0, ROOM_H / 2.0, z_start - WALL_T / 2.0),
-        Vector3(x_depth + WALL_T, ROOM_H, WALL_T)
-    )
-    # South wall
-    _place_wall(
-        Vector3(x_interior_start + x_depth / 2.0 - WALL_T / 2.0, ROOM_H / 2.0, z_end + WALL_T / 2.0),
-        Vector3(x_depth + WALL_T, ROOM_H, WALL_T)
-    )
-    # Label at the outer west corner
-    _place_label(
-        Vector3(x_west_edge - 0.5, 0.5, z_start + HALL_PART_LEN / 2.0),
-        room_data.label, 0.05
-    )
+func _draw_side_partitions(hall_edge_x: float, sign_x: int, room_ids: Array) -> void:
+    var n = room_ids.size()
+    # Cumulative z positions: z_0 = 0, z_1 = w_0, z_2 = w_0 + w_1, ..., z_n = sum
+    var boundaries: Array = [0.0]
+    var acc := 0.0
+    for id in room_ids:
+        acc += float(_room_by_id(id).z_width)
+        boundaries.append(acc)
+    # For each boundary, determine the partition wall's x-extent:
+    # - boundary 0: only first room → depth = rooms[0].x_depth
+    # - boundary n: only last room → depth = rooms[n-1].x_depth
+    # - boundary i (1..n-1): max(rooms[i-1].x_depth, rooms[i].x_depth)
+    for i in boundaries.size():
+        var depth: float
+        if i == 0:
+            depth = float(_room_by_id(room_ids[0]).x_depth)
+        elif i == n:
+            depth = float(_room_by_id(room_ids[n - 1]).x_depth)
+        else:
+            var left = float(_room_by_id(room_ids[i - 1]).x_depth)
+            var right = float(_room_by_id(room_ids[i]).x_depth)
+            depth = max(left, right)
+        # z_centre: end-partitions sit outside the tiled range; middle partitions
+        # sit on the boundary centred, producing a double-thickness wall between
+        # neighbours (same convention as the hallway's own walls against its
+        # outer corners).
+        var z_centre: float
+        if i == 0:
+            z_centre = boundaries[i] - WALL_T / 2.0
+        elif i == n:
+            z_centre = boundaries[i] + WALL_T / 2.0
+        else:
+            z_centre = boundaries[i]  # centred on boundary
+        # x extent: from hall_edge_x outward by (depth + WALL_T) in the sign direction
+        var x_start = hall_edge_x
+        var x_end = hall_edge_x + sign_x * (depth + WALL_T)
+        var x_centre = (x_start + x_end) / 2.0
+        var x_size = abs(x_end - x_start)
+        _place_wall(
+            Vector3(x_centre, ROOM_H / 2.0, z_centre),
+            Vector3(x_size, ROOM_H, WALL_T)
+        )
 
 # ---------- primitives ----------
 
