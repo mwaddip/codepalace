@@ -114,6 +114,32 @@ func test_accepts_unique_dep_ids_across_rooms():
     var r = V.validate(scene)
     assert_true(r.ok, "dep ids only need to be unique within a room, not across. errors: %s" % str(r.errors))
 
+func test_rejects_used_exceeds_total():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["deps"] = [{"id": "d", "label": "d", "bytes": 1, "used_exports": 5, "total_exports": 2, "sealed": false}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_false(res.ok)
+    assert_string_contains(str(res.errors), "used_exports")
+
+func test_rejects_sealed_with_non_null_total():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["deps"] = [{"id": "d", "label": "d", "bytes": 1, "used_exports": 1, "total_exports": 10, "sealed": true}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_false(res.ok)
+    assert_string_contains(str(res.errors), "sealed")
+
+func test_accepts_sealed_with_null_total():
+    var scene = _minimal_valid_scene()
+    var r = _minimal_room("r1")
+    r["deps"] = [{"id": "d", "label": "d", "bytes": 1, "used_exports": 2, "total_exports": null, "sealed": true}]
+    scene["rooms"] = [r]
+    var res = V.validate(scene)
+    assert_true(res.ok, "sealed with null total should be valid. errors: %s" % str(res.errors))
+
 func _minimal_room(id: String) -> Dictionary:
     return {
         "id": id,

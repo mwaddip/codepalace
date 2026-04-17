@@ -99,6 +99,33 @@ func _validate_deps(deps, rid: String, errors: Array) -> void:
             errors.append("duplicate dep id: '%s' within room '%s'" % [did, rid])
         seen_dep_ids[did] = true
         _require_non_negative_int(dep, "bytes", "rooms[%s].deps[%s].bytes" % [rid, did], errors)
+        _validate_dep_exports(dep, rid, did, errors)
+
+func _validate_dep_exports(dep: Dictionary, rid: String, did: String, errors: Array) -> void:
+    var sealed = dep.get("sealed", false)
+    var used = dep.get("used_exports", null)
+    var total = dep.get("total_exports", null)
+
+    # used_exports is always required, non-negative int
+    if used == null or (typeof(used) != TYPE_INT and typeof(used) != TYPE_FLOAT):
+        errors.append("rooms[%s].deps[%s].used_exports is required (integer)" % [rid, did])
+    elif int(used) < 0:
+        errors.append("rooms[%s].deps[%s].used_exports must be >= 0" % [rid, did])
+
+    # total_exports: null only when sealed
+    if sealed:
+        if total != null:
+            errors.append("rooms[%s].deps[%s]: sealed=true requires total_exports=null" % [rid, did])
+    else:
+        if total == null:
+            errors.append("rooms[%s].deps[%s].total_exports is required when not sealed" % [rid, did])
+        elif typeof(total) != TYPE_INT and typeof(total) != TYPE_FLOAT:
+            errors.append("rooms[%s].deps[%s].total_exports must be an integer" % [rid, did])
+        elif int(total) < 0:
+            errors.append("rooms[%s].deps[%s].total_exports must be >= 0" % [rid, did])
+        elif typeof(used) == TYPE_INT or typeof(used) == TYPE_FLOAT:
+            if int(used) > int(total):
+                errors.append("rooms[%s].deps[%s]: used_exports (%d) > total_exports (%d)" % [rid, did, int(used), int(total)])
 
 func _require_non_negative_int(d: Dictionary, field: String, label: String, errors: Array) -> void:
     if not d.has(field):
