@@ -56,18 +56,13 @@ func _load_and_render() -> void:
     light.shadow_enabled = true
     add_child(light)
 
-    # Frame the camera on the whole world — look at the grid centre from an
-    # isometric offset, with orthographic size covering the full grid.
+    # Frame the camera on the whole world via the orbital controller.
     var rows: int = int(ceil(float(scene["rooms"].size()) / cols))
     var world_width: float = float(cols * cell)
     var world_depth: float = float(rows * cell)
     var centre = Vector3(world_width * 0.5, 0, world_depth * 0.5)
     var extent: float = max(world_width, world_depth)
-    var cam_dist: float = extent * 1.5
-    _camera.global_position = centre + Vector3(cam_dist, cam_dist, cam_dist)
-    _camera.look_at(centre, Vector3.UP)
-    if _camera.has_method("set"):
-        _camera.size = extent * 1.3
+    _camera.set_orbit(centre, extent * 1.5, extent * 1.3)
 
     # LOD: register all labels so they can be shown/hidden by zoom level
     var lod = load("res://scripts/LODController.gd").new()

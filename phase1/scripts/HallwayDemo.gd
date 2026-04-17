@@ -54,14 +54,11 @@ func _setup_light() -> void:
     add_child(light)
 
 func _setup_camera() -> void:
-    var cam = Camera3D.new()
-    cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-    var centre = Vector3(ROOM_W / 2.0, 0, ROOM_D / 2.0)
-    var dist = max(ROOM_W, ROOM_D) * 1.2
-    cam.position = centre + Vector3(dist, dist, dist)
-    cam.size = max(ROOM_W, ROOM_D) * 1.3
-    add_child(cam)  # must be in tree before look_at uses global_position
-    cam.look_at(centre, Vector3.UP)
+    var cam = load("res://scripts/CameraController.gd").new()
+    add_child(cam)  # must be in tree before orbit math runs
+    var centre = Vector3(ROOM_W / 2.0, ROOM_H / 2.0, ROOM_D / 2.0)
+    var extent = max(ROOM_W, ROOM_D)
+    cam.set_orbit(centre, extent * 1.5, extent * 1.3)
 
 # ---------- floor ----------
 
