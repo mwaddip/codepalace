@@ -37,7 +37,7 @@ export function buildScene(rootPath: string, view: View, opts: BuildOptions): Sc
   return {
     version: "1.0",
     scale: {
-      bytes_per_voxel: 10,
+      bytes_per_voxel: 100,
       min_voxels_per_item: 1,
       room_height_voxels: 24,
       walking_padding_voxels: 2,
@@ -162,8 +162,14 @@ function buildRoom(
     }
   }
   const functions: FunctionEntry[] = [];
+  const usedDepNames = new Set<string>();
   const parsed = parseImports(codeFiles.map((f) => f.path));
   for (const p of parsed) {
+    for (const imp of p.imports) {
+      if (imp.kind !== "external") continue;
+      const pkg = externalSpecifierToPackageName(imp.specifier);
+      if (pkg) usedDepNames.add(pkg);
+    }
     for (const name of p.exports) {
       functions.push({
         id: name,
@@ -176,6 +182,7 @@ function buildRoom(
       });
     }
   }
+  const roomDeps = sharedDeps.filter((d) => usedDepNames.has(d.id));
   return {
     kind: "room",
     id: relativeId(rootPath, dir.path),
@@ -183,9 +190,25 @@ function buildRoom(
     traits_hash_input: dir.name,
     code_bytes: codeFiles.reduce((s, f) => s + f.bytes, 0),
     functions,
-    deps: sharedDeps.slice(),
+    deps: roomDeps,
     paintings,
   };
+}
+
+/**
+ * Map an external import specifier to the package name used as key in
+ * package.json. Scoped packages keep `@scope/name`; unscoped keep the
+ * first path segment. `node:*` and local paths return null.
+ */
+function externalSpecifierToPackageName(specifier: string): string | null {
+  if (specifier.startsWith("node:")) return null;
+  if (specifier.startsWith(".") || specifier.startsWith("/")) return null;
+  if (specifier.startsWith("@")) {
+    const parts = specifier.split("/");
+    if (parts.length < 2) return null;
+    return `${parts[0]}/${parts[1]}`;
+  }
+  return specifier.split("/")[0] ?? specifier;
 }
 
 function collectCodeFiles(dir: DirNode): FileNode[] {

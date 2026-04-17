@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "scale": {
-    "bytes_per_voxel": 10,
+    "bytes_per_voxel": 100,
     "min_voxels_per_item": 1,
     "room_height_voxels": 24,
     "walking_padding_voxels": 2,
@@ -24,17 +24,9 @@
         "id": "scripts",
         "label": "scripts",
         "traits_hash_input": "scripts",
-        "code_bytes": 127210,
+        "code_bytes": 33519,
         "functions": [],
         "deps": [
-          {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
           {
             "id": "@noble/hashes",
             "label": "@noble/hashes",
@@ -52,17 +44,9 @@
             "total_exports": null
           },
           {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -112,7 +96,7 @@
         "id": "src",
         "label": "src",
         "traits_hash_input": "src",
-        "code_bytes": 15075,
+        "code_bytes": 15084,
         "functions": [
           {
             "id": "hexToBytes",
@@ -237,33 +221,9 @@
             "total_exports": null
           },
           {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -282,7 +242,7 @@
             "id": "src/ab/commands/add.ts",
             "label": "add",
             "traits_hash_input": "add",
-            "code_bytes": 1393,
+            "code_bytes": 1402,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -302,7 +262,7 @@
             "id": "src/ab/commands/init.ts",
             "label": "init",
             "traits_hash_input": "init",
-            "code_bytes": 3211,
+            "code_bytes": 3220,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -332,7 +292,7 @@
             "id": "src/ab/commands/up.ts",
             "label": "up",
             "traits_hash_input": "up",
-            "code_bytes": 1322,
+            "code_bytes": 1331,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -344,66 +304,66 @@
         "id": "src/admin",
         "label": "admin",
         "traits_hash_input": "admin",
-        "code_bytes": 19773,
+        "code_bytes": 19791,
         "functions": [
           {
             "id": "loadAdminConfig",
             "canonical": "src/admin/config.ts::loadAdminConfig",
-            "bytes": 1343,
+            "bytes": 1348,
             "called": true
           },
           {
             "id": "loadCommandDatabase",
             "canonical": "src/admin/config.ts::loadCommandDatabase",
-            "bytes": 1343,
+            "bytes": 1348,
             "called": true
           },
           {
             "id": "parseMetadataCommand",
             "canonical": "src/admin/index.ts::parseMetadataCommand",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "validateCommand",
             "canonical": "src/admin/index.ts::validateCommand",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "dispatchCommand",
             "canonical": "src/admin/index.ts::dispatchCommand",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "processAdminCommands",
             "canonical": "src/admin/index.ts::processAdminCommands",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "initAdminCommands",
             "canonical": "src/admin/index.ts::initAdminCommands",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "shutdownAdminCommands",
             "canonical": "src/admin/index.ts::shutdownAdminCommands",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "loadAdminConfig",
             "canonical": "src/admin/index.ts::loadAdminConfig",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
             "id": "AdminConfig",
             "canonical": "src/admin/index.ts::AdminConfig",
-            "bytes": 1235,
+            "bytes": 1236,
             "called": true
           },
           {
@@ -481,14 +441,6 @@
         ],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
             "id": "@noble/hashes",
             "label": "@noble/hashes",
             "bytes": 1145416,
@@ -497,25 +449,9 @@
             "total_exports": null
           },
           {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -524,14 +460,6 @@
             "id": "js-yaml",
             "label": "js-yaml",
             "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -559,64 +487,7 @@
             "called": true
           }
         ],
-        "deps": [
-          {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          }
-        ],
+        "deps": [],
         "paintings": []
       },
       {
@@ -630,7 +501,7 @@
             "id": "src/bw/commands/balance.ts",
             "label": "balance",
             "traits_hash_input": "balance",
-            "code_bytes": 4483,
+            "code_bytes": 4501,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -640,7 +511,7 @@
             "id": "src/bw/commands/cleanup.ts",
             "label": "cleanup",
             "traits_hash_input": "cleanup",
-            "code_bytes": 2983,
+            "code_bytes": 3019,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -660,7 +531,7 @@
             "id": "src/bw/commands/plan.ts",
             "label": "plan",
             "traits_hash_input": "plan",
-            "code_bytes": 7138,
+            "code_bytes": 7174,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -670,7 +541,7 @@
             "id": "src/bw/commands/send.ts",
             "label": "send",
             "traits_hash_input": "send",
-            "code_bytes": 3233,
+            "code_bytes": 3269,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -680,7 +551,7 @@
             "id": "src/bw/commands/set.ts",
             "label": "set",
             "traits_hash_input": "set",
-            "code_bytes": 9435,
+            "code_bytes": 9498,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -720,7 +591,7 @@
             "id": "src/bw/commands/withdraw.ts",
             "label": "withdraw",
             "traits_hash_input": "withdraw",
-            "code_bytes": 13497,
+            "code_bytes": 13551,
             "functions": [],
             "deps": [],
             "paintings": []
@@ -759,64 +630,7 @@
             "called": true
           }
         ],
-        "deps": [
-          {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          }
-        ],
+        "deps": [],
         "paintings": []
       },
       {
@@ -824,36 +638,36 @@
         "id": "src/fund-manager",
         "label": "fund-manager",
         "traits_hash_input": "fund-manager",
-        "code_bytes": 35637,
+        "code_bytes": 35673,
         "functions": [
           {
             "id": "loadAddressbook",
             "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
-            "bytes": 963,
+            "bytes": 965,
             "called": true
           },
           {
             "id": "saveAddressbook",
             "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
-            "bytes": 963,
+            "bytes": 965,
             "called": true
           },
           {
             "id": "resolveRole",
             "canonical": "src/fund-manager/addressbook.ts::resolveRole",
-            "bytes": 963,
+            "bytes": 965,
             "called": true
           },
           {
             "id": "ensureHotWallet",
             "canonical": "src/fund-manager/addressbook.ts::ensureHotWallet",
-            "bytes": 963,
+            "bytes": 965,
             "called": true
           },
           {
             "id": "ensureCollateral",
             "canonical": "src/fund-manager/collateral.ts::ensureCollateral",
-            "bytes": 2207,
+            "bytes": 2216,
             "called": true
           },
           {
@@ -991,47 +805,15 @@
           {
             "id": "runFundCycle",
             "canonical": "src/fund-manager/withdrawal.ts::runFundCycle",
-            "bytes": 4753,
+            "bytes": 4771,
             "called": true
           }
         ],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1040,14 +822,6 @@
             "id": "js-yaml",
             "label": "js-yaml",
             "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1081,64 +855,7 @@
             "called": true
           }
         ],
-        "deps": [
-          {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          }
-        ],
+        "deps": [],
         "paintings": []
       },
       {
@@ -1146,61 +863,13 @@
         "id": "src/is",
         "label": "is",
         "traits_hash_input": "is",
-        "code_bytes": 3143,
+        "code_bytes": 3152,
         "functions": [],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1213,86 +882,38 @@
         "id": "src/monitor",
         "label": "monitor",
         "traits_hash_input": "monitor",
-        "code_bytes": 28373,
+        "code_bytes": 28400,
         "functions": [
           {
             "id": "scanBeacons",
             "canonical": "src/monitor/scanner.ts::scanBeacons",
-            "bytes": 4768,
+            "bytes": 4771,
             "called": true
           },
           {
             "id": "getKnownSubscriptions",
             "canonical": "src/monitor/scanner.ts::getKnownSubscriptions",
-            "bytes": 4768,
+            "bytes": 4771,
             "called": true
           },
           {
             "id": "TrackedSubscription",
             "canonical": "src/monitor/scanner.ts::TrackedSubscription",
-            "bytes": 4768,
+            "bytes": 4771,
             "called": true
           },
           {
             "id": "ScanDiff",
             "canonical": "src/monitor/scanner.ts::ScanDiff",
-            "bytes": 4768,
+            "bytes": 4771,
             "called": true
           }
         ],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1305,7 +926,7 @@
         "id": "src/nft",
         "label": "nft",
         "traits_hash_input": "nft",
-        "code_bytes": 2042,
+        "code_bytes": 2051,
         "functions": [
           {
             "id": "userTokenAssetName",
@@ -1322,63 +943,15 @@
           {
             "id": "findNftHolder",
             "canonical": "src/nft/reference.ts::findNftHolder",
-            "bytes": 1125,
+            "bytes": 1134,
             "called": true
           }
         ],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1391,68 +964,20 @@
         "id": "src/reconcile",
         "label": "reconcile",
         "traits_hash_input": "reconcile",
-        "code_bytes": 8795,
+        "code_bytes": 8804,
         "functions": [
           {
             "id": "runReconciliation",
             "canonical": "src/reconcile/index.ts::runReconciliation",
-            "bytes": 8795,
+            "bytes": 8804,
             "called": true
           }
         ],
         "deps": [
           {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "bech32",
-            "label": "bech32",
-            "bytes": 10209,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1498,31 +1023,72 @@
             "called": true
           }
         ],
+        "deps": [],
+        "paintings": []
+      },
+      {
+        "kind": "room",
+        "id": "src/signup",
+        "label": "signup",
+        "traits_hash_input": "signup",
+        "code_bytes": 59830,
+        "functions": [
+          {
+            "id": "cborBytesChunked",
+            "canonical": "src/signup/encoder.ts::cborBytesChunked",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "cborNint",
+            "canonical": "src/signup/encoder.ts::cborNint",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "cborInt",
+            "canonical": "src/signup/encoder.ts::cborInt",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "cborArrayIndef",
+            "canonical": "src/signup/encoder.ts::cborArrayIndef",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "plutusConstr",
+            "canonical": "src/signup/encoder.ts::plutusConstr",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "encodePlutusSubscriptionDatum",
+            "canonical": "src/signup/encoder.ts::encodePlutusSubscriptionDatum",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "SubscriptionDatumFields",
+            "canonical": "src/signup/encoder.ts::SubscriptionDatumFields",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "hexToBytes",
+            "canonical": "src/signup/encoder.ts::hexToBytes",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "bytesToHex",
+            "canonical": "src/signup/encoder.ts::bytesToHex",
+            "bytes": 429,
+            "called": true
+          }
+        ],
         "deps": [
-          {
-            "id": "@noble/curves",
-            "label": "@noble/curves",
-            "bytes": 2059987,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@noble/hashes",
-            "label": "@noble/hashes",
-            "bytes": 1145416,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "@scure/bip39",
-            "label": "@scure/bip39",
-            "bytes": 867951,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
           {
             "id": "bech32",
             "label": "bech32",
@@ -1532,25 +1098,9 @@
             "total_exports": null
           },
           {
-            "id": "cmttk",
-            "label": "cmttk",
-            "bytes": 272966,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "js-yaml",
-            "label": "js-yaml",
-            "bytes": 386271,
-            "sealed": false,
-            "used_exports": null,
-            "total_exports": null
-          },
-          {
-            "id": "noble-bip32ed25519",
-            "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "id": "@mwaddip/cmttk",
+            "label": "@mwaddip/cmttk",
+            "bytes": 0,
             "sealed": false,
             "used_exports": null,
             "total_exports": null

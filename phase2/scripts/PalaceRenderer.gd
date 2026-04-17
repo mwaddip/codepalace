@@ -95,14 +95,25 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 		return
 	var kind = node.get("kind", "")
 	if kind == "room":
-		var bytes := float(node.get("code_bytes", 0))
-		var side = _side_for_bytes(bytes)
+		var code_bytes := float(node.get("code_bytes", 0))
+		# Dep boxes take floor space too — the "room you're actually
+		# renting" mode. Linear sum, no log scaling, so a room that
+		# imports 2 MB of deps is visibly a warehouse.
+		var dep_bytes := 0.0
+		var deps = node.get("deps", [])
+		if deps is Array:
+			for d in deps:
+				if d is Dictionary:
+					dep_bytes += float(d.get("bytes", 0))
+		var total_bytes = code_bytes + dep_bytes
+		var side = _side_for_bytes(total_bytes)
 		out.append({
-			"id":       node.get("id", "?"),
-			"label":    node.get("label", "?"),
-			"z_width":  side,
-			"x_depth":  side,
-			"code_bytes": bytes,
+			"id":         node.get("id", "?"),
+			"label":      node.get("label", "?"),
+			"z_width":    side,
+			"x_depth":    side,
+			"code_bytes": code_bytes,
+			"dep_bytes":  dep_bytes,
 		})
 		return
 	var children = node.get("children", null)
