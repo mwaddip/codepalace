@@ -175,16 +175,7 @@ function buildSubHallway(
     for (const f of subdir.children) {
       if (f.kind !== "file") continue;
       if (classify(f.name).kind !== "code") continue;
-      rooms.push({
-        kind: "room",
-        id: relativeId(rootPath, f.path),
-        label: f.name.replace(/\.(ts|tsx|js|mjs|cjs)$/, ""),
-        traits_hash_input: f.name.replace(/\.(ts|tsx|js|mjs|cjs)$/, ""),
-        code_bytes: f.bytes,
-        functions: [],
-        deps: [],
-        paintings: [],
-      });
+      rooms.push(buildSingleFileRoom(f, rootPath, sharedDeps, symIndex));
     }
   }
   return {
@@ -193,6 +184,86 @@ function buildSubHallway(
     label: dir.name,
     traits_hash_input: dir.name,
     children: rooms,
+  };
+}
+
+// Like buildRoom but for dispatcher subrooms: one file = one room. Shares
+// the same symbol-index plumbing so per-command rooms get their exports,
+// shared utilities, and dep entries populated — not the empty placeholders
+// the previous version emitted.
+function buildSingleFileRoom(
+  file: FileNode,
+  rootPath: string,
+  sharedDeps: ReturnType<typeof inspectDeps>,
+  symIndex: SymbolIndex
+): RoomNode {
+  const roomId = relativeId(rootPath, file.path);
+  const parsed = parseImports([file.path]);
+  const p = parsed[0];
+
+  const functions: FunctionEntry[] = [];
+  const seenCanonicals = new Set<string>();
+  const usedDepNames = new Set<string>();
+
+  for (const imp of p.imports) {
+    if (imp.kind === "external") {
+      const pkg = externalSpecifierToPackageName(imp.specifier);
+      if (pkg) usedDepNames.add(pkg);
+    }
+  }
+
+  for (const name of p.exports) {
+    const c = `${relativeId(rootPath, p.file)}::${name}`;
+    if (seenCanonicals.has(c)) continue;
+    seenCanonicals.add(c);
+    const consumers = symIndex.canonicalToConsumers.get(c);
+    const called =
+      (consumers !== undefined && consumers.size > 0) ||
+      symIndex.entryPoints.has(c);
+    functions.push({
+      id: name,
+      canonical: c,
+      bytes: symIndex.canonicalToBytes.get(c) ?? 0,
+      called,
+    });
+  }
+
+  for (const imp of p.imports) {
+    if (imp.kind !== "local") continue;
+    for (const name of imp.names) {
+      if (name === "*" || name === "default") continue;
+      for (const [c, consumers] of symIndex.canonicalToConsumers) {
+        if (!c.endsWith(`::${name}`)) continue;
+        if (!consumers.has(roomId)) continue;
+        if (seenCanonicals.has(c)) continue;
+        seenCanonicals.add(c);
+        functions.push({
+          id: name,
+          canonical: c,
+          bytes: symIndex.canonicalToBytes.get(c) ?? 0,
+          called: true,
+        });
+      }
+    }
+  }
+
+  const roomDeps = sharedDeps
+    .filter((d) => usedDepNames.has(d.id))
+    .map((d) => ({
+      ...d,
+      used_exports: symIndex.packageUsedSymbols.get(roomId)?.get(d.id)?.size ?? null,
+    }));
+
+  const label = file.name.replace(/\.(ts|tsx|js|mjs|cjs)$/, "");
+  return {
+    kind: "room",
+    id: roomId,
+    label,
+    traits_hash_input: label,
+    code_bytes: file.bytes,
+    functions,
+    deps: roomDeps,
+    paintings: [],
   };
 }
 

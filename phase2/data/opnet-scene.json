@@ -2255,7 +2255,38 @@
             "label": "add",
             "traits_hash_input": "add",
             "code_bytes": 1585,
-            "functions": [],
+            "functions": [
+              {
+                "id": "addCommand",
+                "canonical": "src/ab/commands/add.ts::addCommand",
+                "bytes": 1585,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "saveAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "normalizeAddress",
+                "canonical": "src/fund-manager/addressbook.ts::normalizeAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "IMMUTABLE_ROLES",
+                "canonical": "src/ab/index.ts::IMMUTABLE_ROLES",
+                "bytes": 2768,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -2265,7 +2296,32 @@
             "label": "del",
             "traits_hash_input": "del",
             "code_bytes": 958,
-            "functions": [],
+            "functions": [
+              {
+                "id": "delCommand",
+                "canonical": "src/ab/commands/del.ts::delCommand",
+                "bytes": 958,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "saveAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "IMMUTABLE_ROLES",
+                "canonical": "src/ab/index.ts::IMMUTABLE_ROLES",
+                "bytes": 2768,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -2275,7 +2331,38 @@
             "label": "init",
             "traits_hash_input": "init",
             "code_bytes": 3413,
-            "functions": [],
+            "functions": [
+              {
+                "id": "initCommand",
+                "canonical": "src/ab/commands/init.ts::initCommand",
+                "bytes": 3413,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "saveAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "normalizeAddress",
+                "canonical": "src/fund-manager/addressbook.ts::normalizeAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -2285,7 +2372,20 @@
             "label": "list",
             "traits_hash_input": "list",
             "code_bytes": 541,
-            "functions": [],
+            "functions": [
+              {
+                "id": "listCommand",
+                "canonical": "src/ab/commands/list.ts::listCommand",
+                "bytes": 541,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -2295,7 +2395,32 @@
             "label": "new",
             "traits_hash_input": "new",
             "code_bytes": 1353,
-            "functions": [],
+            "functions": [
+              {
+                "id": "newCommand",
+                "canonical": "src/ab/commands/new.ts::newCommand",
+                "bytes": 1353,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "generateWallet",
+                "canonical": "src/root-agent/client.ts::generateWallet",
+                "bytes": 538,
+                "called": true
+              },
+              {
+                "id": "IMMUTABLE_ROLES",
+                "canonical": "src/ab/index.ts::IMMUTABLE_ROLES",
+                "bytes": 2768,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -2305,7 +2430,38 @@
             "label": "up",
             "traits_hash_input": "up",
             "code_bytes": 1467,
-            "functions": [],
+            "functions": [
+              {
+                "id": "upCommand",
+                "canonical": "src/ab/commands/up.ts::upCommand",
+                "bytes": 1467,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::loadAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "saveAddressbook",
+                "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "normalizeAddress",
+                "canonical": "src/fund-manager/addressbook.ts::normalizeAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "IMMUTABLE_ROLES",
+                "canonical": "src/ab/index.ts::IMMUTABLE_ROLES",
+                "bytes": 2768,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           }
@@ -2560,8 +2716,92 @@
             "label": "balance",
             "traits_hash_input": "balance",
             "code_bytes": 4356,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeBalance",
+                "canonical": "src/bw/commands/balance.ts::executeBalance",
+                "bytes": 1452,
+                "called": true
+              },
+              {
+                "id": "balanceCommand",
+                "canonical": "src/bw/commands/balance.ts::balanceCommand",
+                "bytes": 1452,
+                "called": false
+              },
+              {
+                "id": "BalanceResult",
+                "canonical": "src/bw/commands/balance.ts::BalanceResult",
+                "bytes": 1452,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/fund-manager/addressbook.ts::resolveAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "getTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::getTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "formatTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::formatTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "ZERO_ADDRESS",
+                "canonical": "src/fund-manager/token-utils.ts::ZERO_ADDRESS",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "formatBtc",
+                "canonical": "src/bw/cli-utils.ts::formatBtc",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2570,8 +2810,56 @@
             "label": "cleanup",
             "traits_hash_input": "cleanup",
             "code_bytes": 3206,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "cleanupCommand",
+                "canonical": "src/bw/commands/cleanup.ts::cleanupCommand",
+                "bytes": 3206,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "isValidInternalAddress",
+                "canonical": "src/fund-manager/addressbook.ts::isValidInternalAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "formatBtc",
+                "canonical": "src/bw/cli-utils.ts::formatBtc",
+                "bytes": 963,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2580,8 +2868,94 @@
             "label": "config",
             "traits_hash_input": "config",
             "code_bytes": 3374,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "configCommand",
+                "canonical": "src/bw/commands/config.ts::configCommand",
+                "bytes": 3374,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "isValidInternalAddress",
+                "canonical": "src/fund-manager/addressbook.ts::isValidInternalAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "canonical": "src/fund-manager/contract-abis.ts::BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 1095,
+                "called": true
+              },
+              {
+                "id": "ZERO_ADDRESS",
+                "canonical": "src/fund-manager/token-utils.ts::ZERO_ADDRESS",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "sendSigned",
+                "canonical": "src/fund-manager/token-utils.ts::sendSigned",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "waitForConfirmation",
+                "canonical": "src/fund-manager/token-utils.ts::waitForConfirmation",
+                "bytes": 757,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "@btc-vision/transaction",
+                "label": "@btc-vision/transaction",
+                "bytes": 5306308,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 267
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2590,8 +2964,68 @@
             "label": "plan",
             "traits_hash_input": "plan",
             "code_bytes": 3622,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "planCommand",
+                "canonical": "src/bw/commands/plan.ts::planCommand",
+                "bytes": 3622,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "canonical": "src/fund-manager/contract-abis.ts::BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "sendSigned",
+                "canonical": "src/fund-manager/token-utils.ts::sendSigned",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "waitForConfirmation",
+                "canonical": "src/fund-manager/token-utils.ts::waitForConfirmation",
+                "bytes": 757,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2600,8 +3034,86 @@
             "label": "send",
             "traits_hash_input": "send",
             "code_bytes": 4148,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeSend",
+                "canonical": "src/bw/commands/send.ts::executeSend",
+                "bytes": 2074,
+                "called": true
+              },
+              {
+                "id": "sendCommand",
+                "canonical": "src/bw/commands/send.ts::sendCommand",
+                "bytes": 2074,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/fund-manager/addressbook.ts::resolveAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "transferToken",
+                "canonical": "src/fund-manager/token-utils.ts::transferToken",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "getTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::getTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "parseUnits",
+                "canonical": "src/fund-manager/token-utils.ts::parseUnits",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2610,8 +3122,68 @@
             "label": "set",
             "traits_hash_input": "set",
             "code_bytes": 2946,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "setCommand",
+                "canonical": "src/bw/commands/set.ts::setCommand",
+                "bytes": 2946,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "ACCESS_CREDENTIAL_NFT_ABI",
+                "canonical": "src/fund-manager/contract-abis.ts::ACCESS_CREDENTIAL_NFT_ABI",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "IAccessCredentialNFT",
+                "canonical": "src/fund-manager/contract-abis.ts::IAccessCredentialNFT",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 1095,
+                "called": true
+              },
+              {
+                "id": "sendSigned",
+                "canonical": "src/fund-manager/token-utils.ts::sendSigned",
+                "bytes": 757,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2620,8 +3192,92 @@
             "label": "split",
             "traits_hash_input": "split",
             "code_bytes": 5462,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "splitCommand",
+                "canonical": "src/bw/commands/split.ts::splitCommand",
+                "bytes": 5462,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/fund-manager/addressbook.ts::resolveAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "transferToken",
+                "canonical": "src/fund-manager/token-utils.ts::transferToken",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "getTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::getTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "formatTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::formatTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "parseUnits",
+                "canonical": "src/fund-manager/token-utils.ts::parseUnits",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "formatBtc",
+                "canonical": "src/bw/cli-utils.ts::formatBtc",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2630,8 +3286,106 @@
             "label": "swap",
             "traits_hash_input": "swap",
             "code_bytes": 17577,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeSwap",
+                "canonical": "src/bw/commands/swap.ts::executeSwap",
+                "bytes": 8789,
+                "called": true
+              },
+              {
+                "id": "swapCommand",
+                "canonical": "src/bw/commands/swap.ts::swapCommand",
+                "bytes": 8789,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 963,
+                "called": true
+              },
+              {
+                "id": "getTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::getTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "formatTokenBalance",
+                "canonical": "src/fund-manager/token-utils.ts::formatTokenBalance",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "sendSigned",
+                "canonical": "src/fund-manager/token-utils.ts::sendSigned",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "MAX_SAT_TO_SPEND",
+                "canonical": "src/fund-manager/token-utils.ts::MAX_SAT_TO_SPEND",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "parseUnits",
+                "canonical": "src/fund-manager/token-utils.ts::parseUnits",
+                "bytes": 757,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 1095,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 139
+              },
+              {
+                "id": "@btc-vision/transaction",
+                "label": "@btc-vision/transaction",
+                "bytes": 5306308,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 267
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 8,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2640,8 +3394,50 @@
             "label": "who",
             "traits_hash_input": "who",
             "code_bytes": 3279,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "whoCommand",
+                "canonical": "src/bw/commands/who.ts::whoCommand",
+                "bytes": 3279,
+                "called": false
+              },
+              {
+                "id": "ACCESS_CREDENTIAL_NFT_ABI",
+                "canonical": "src/fund-manager/contract-abis.ts::ACCESS_CREDENTIAL_NFT_ABI",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "IAccessCredentialNFT",
+                "canonical": "src/fund-manager/contract-abis.ts::IAccessCredentialNFT",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 1095,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "js-yaml",
+                "label": "js-yaml",
+                "bytes": 386271,
+                "sealed": false,
+                "used_exports": 0,
+                "total_exports": 15
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           },
           {
@@ -2650,8 +3446,88 @@
             "label": "withdraw",
             "traits_hash_input": "withdraw",
             "code_bytes": 2861,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeWithdraw",
+                "canonical": "src/bw/commands/withdraw.ts::executeWithdraw",
+                "bytes": 1431,
+                "called": true
+              },
+              {
+                "id": "withdrawCommand",
+                "canonical": "src/bw/commands/withdraw.ts::withdrawCommand",
+                "bytes": 1431,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 217,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/fund-manager/addressbook.ts::resolveAddress",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "resolveWallet",
+                "canonical": "src/fund-manager/addressbook.ts::resolveWallet",
+                "bytes": 1078,
+                "called": true
+              },
+              {
+                "id": "BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "canonical": "src/fund-manager/contract-abis.ts::BLOCKHOST_SUBSCRIPTIONS_ABI",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "IBlockhostSubscriptions",
+                "canonical": "src/fund-manager/contract-abis.ts::IBlockhostSubscriptions",
+                "bytes": 3718,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 1095,
+                "called": true
+              },
+              {
+                "id": "sendSigned",
+                "canonical": "src/fund-manager/token-utils.ts::sendSigned",
+                "bytes": 757,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@btc-vision/bitcoin",
+                "label": "@btc-vision/bitcoin",
+                "bytes": 4719795,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 139
+              },
+              {
+                "id": "@btc-vision/transaction",
+                "label": "@btc-vision/transaction",
+                "bytes": 5306308,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 267
+              },
+              {
+                "id": "opnet",
+                "label": "opnet",
+                "bytes": 4553969,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 502
+              }
+            ],
             "paintings": []
           }
         ]

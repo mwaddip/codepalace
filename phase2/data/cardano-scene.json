@@ -310,8 +310,42 @@
             "label": "add",
             "traits_hash_input": "add",
             "code_bytes": 1402,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "addCommand",
+                "canonical": "src/ab/commands/add.ts::addCommand",
+                "bytes": 1402,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "addressbookSave",
+                "canonical": "src/root-agent/client.ts::addressbookSave",
+                "bytes": 645,
+                "called": true
+              },
+              {
+                "id": "assertMutableRole",
+                "canonical": "src/ab/index.ts::assertMutableRole",
+                "bytes": 1357,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -320,7 +354,32 @@
             "label": "del",
             "traits_hash_input": "del",
             "code_bytes": 808,
-            "functions": [],
+            "functions": [
+              {
+                "id": "delCommand",
+                "canonical": "src/ab/commands/del.ts::delCommand",
+                "bytes": 808,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "addressbookSave",
+                "canonical": "src/root-agent/client.ts::addressbookSave",
+                "bytes": 645,
+                "called": true
+              },
+              {
+                "id": "assertMutableRole",
+                "canonical": "src/ab/index.ts::assertMutableRole",
+                "bytes": 1357,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -330,8 +389,42 @@
             "label": "init",
             "traits_hash_input": "init",
             "code_bytes": 3220,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "initCommand",
+                "canonical": "src/ab/commands/init.ts::initCommand",
+                "bytes": 3220,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "addressbookSave",
+                "canonical": "src/root-agent/client.ts::addressbookSave",
+                "bytes": 645,
+                "called": true
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -340,7 +433,20 @@
             "label": "list",
             "traits_hash_input": "list",
             "code_bytes": 501,
-            "functions": [],
+            "functions": [
+              {
+                "id": "listCommand",
+                "canonical": "src/ab/commands/list.ts::listCommand",
+                "bytes": 501,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -350,7 +456,32 @@
             "label": "new",
             "traits_hash_input": "new",
             "code_bytes": 1108,
-            "functions": [],
+            "functions": [
+              {
+                "id": "newCommand",
+                "canonical": "src/ab/commands/new.ts::newCommand",
+                "bytes": 1108,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "generateWallet",
+                "canonical": "src/root-agent/client.ts::generateWallet",
+                "bytes": 645,
+                "called": true
+              },
+              {
+                "id": "assertMutableRole",
+                "canonical": "src/ab/index.ts::assertMutableRole",
+                "bytes": 1357,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -360,8 +491,42 @@
             "label": "up",
             "traits_hash_input": "up",
             "code_bytes": 1331,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "upCommand",
+                "canonical": "src/ab/commands/up.ts::upCommand",
+                "bytes": 1331,
+                "called": false
+              },
+              {
+                "id": "loadAddressbook",
+                "canonical": "src/bw/cli-utils.ts::loadAddressbook",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "addressbookSave",
+                "canonical": "src/root-agent/client.ts::addressbookSave",
+                "bytes": 645,
+                "called": true
+              },
+              {
+                "id": "assertMutableRole",
+                "canonical": "src/ab/index.ts::assertMutableRole",
+                "bytes": 1357,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 1,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           }
         ]
@@ -635,8 +800,78 @@
             "label": "balance",
             "traits_hash_input": "balance",
             "code_bytes": 4501,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeBalance",
+                "canonical": "src/bw/commands/balance.ts::executeBalance",
+                "bytes": 1501,
+                "called": true
+              },
+              {
+                "id": "balanceCommand",
+                "canonical": "src/bw/commands/balance.ts::balanceCommand",
+                "bytes": 1501,
+                "called": false
+              },
+              {
+                "id": "BalanceResult",
+                "canonical": "src/bw/commands/balance.ts::BalanceResult",
+                "bytes": 1501,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "AssetId",
+                "canonical": "src/cardano/types.ts::AssetId",
+                "bytes": 514,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/bw/cli-utils.ts::resolveAddress",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "formatAda",
+                "canonical": "src/bw/cli-utils.ts::formatAda",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "formatToken",
+                "canonical": "src/bw/cli-utils.ts::formatToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "loadNetworkConfig",
+                "canonical": "src/fund-manager/web3-config.ts::loadNetworkConfig",
+                "bytes": 931,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 2,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -645,8 +880,36 @@
             "label": "cleanup",
             "traits_hash_input": "cleanup",
             "code_bytes": 3019,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "cleanupCommand",
+                "canonical": "src/bw/commands/cleanup.ts::cleanupCommand",
+                "bytes": 3019,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "loadNetworkConfig",
+                "canonical": "src/fund-manager/web3-config.ts::loadNetworkConfig",
+                "bytes": 931,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 5,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -655,8 +918,36 @@
             "label": "config",
             "traits_hash_input": "config",
             "code_bytes": 1879,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "configCommand",
+                "canonical": "src/bw/commands/config.ts::configCommand",
+                "bytes": 1879,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "WEB3_DEFAULTS_PATH",
+                "canonical": "src/paths.ts::WEB3_DEFAULTS_PATH",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "js-yaml",
+                "label": "js-yaml",
+                "bytes": 386271,
+                "sealed": false,
+                "used_exports": 0,
+                "total_exports": 15
+              }
+            ],
             "paintings": []
           },
           {
@@ -665,8 +956,68 @@
             "label": "plan",
             "traits_hash_input": "plan",
             "code_bytes": 7174,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "planCommand",
+                "canonical": "src/bw/commands/plan.ts::planCommand",
+                "bytes": 7174,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 931,
+                "called": true
+              },
+              {
+                "id": "CONFIG_DIR",
+                "canonical": "src/paths.ts::CONFIG_DIR",
+                "bytes": 120,
+                "called": true
+              },
+              {
+                "id": "STATE_DIR",
+                "canonical": "src/paths.ts::STATE_DIR",
+                "bytes": 120,
+                "called": true
+              },
+              {
+                "id": "MIN_ADA_FOR_TOKEN_OUTPUT",
+                "canonical": "src/paths.ts::MIN_ADA_FOR_TOKEN_OUTPUT",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 6,
+                "total_exports": 36
+              },
+              {
+                "id": "js-yaml",
+                "label": "js-yaml",
+                "bytes": 386271,
+                "sealed": false,
+                "used_exports": 0,
+                "total_exports": 15
+              }
+            ],
             "paintings": []
           },
           {
@@ -675,8 +1026,60 @@
             "label": "send",
             "traits_hash_input": "send",
             "code_bytes": 3269,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeSend",
+                "canonical": "src/bw/commands/send.ts::executeSend",
+                "bytes": 1635,
+                "called": true
+              },
+              {
+                "id": "sendCommand",
+                "canonical": "src/bw/commands/send.ts::sendCommand",
+                "bytes": 1635,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/bw/cli-utils.ts::resolveAddress",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "loadNetworkConfig",
+                "canonical": "src/fund-manager/web3-config.ts::loadNetworkConfig",
+                "bytes": 931,
+                "called": true
+              },
+              {
+                "id": "MIN_ADA_FOR_TOKEN_OUTPUT",
+                "canonical": "src/paths.ts::MIN_ADA_FOR_TOKEN_OUTPUT",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 4,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -685,8 +1088,54 @@
             "label": "set",
             "traits_hash_input": "set",
             "code_bytes": 9498,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "setCommand",
+                "canonical": "src/bw/commands/set.ts::setCommand",
+                "bytes": 9498,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 931,
+                "called": true
+              },
+              {
+                "id": "referenceTokenAssetName",
+                "canonical": "src/nft/mint.ts::referenceTokenAssetName",
+                "bytes": 459,
+                "called": true
+              },
+              {
+                "id": "CONFIG_DIR",
+                "canonical": "src/paths.ts::CONFIG_DIR",
+                "bytes": 120,
+                "called": true
+              },
+              {
+                "id": "MIN_ADA_FOR_TOKEN_OUTPUT",
+                "canonical": "src/paths.ts::MIN_ADA_FOR_TOKEN_OUTPUT",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 14,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           },
           {
@@ -695,7 +1144,50 @@
             "label": "split",
             "traits_hash_input": "split",
             "code_bytes": 5171,
-            "functions": [],
+            "functions": [
+              {
+                "id": "splitCommand",
+                "canonical": "src/bw/commands/split.ts::splitCommand",
+                "bytes": 5171,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/bw/cli-utils.ts::resolveAddress",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "formatAda",
+                "canonical": "src/bw/cli-utils.ts::formatAda",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "formatToken",
+                "canonical": "src/bw/cli-utils.ts::formatToken",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "executeSend",
+                "canonical": "src/bw/commands/send.ts::executeSend",
+                "bytes": 1635,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -705,7 +1197,26 @@
             "label": "swap",
             "traits_hash_input": "swap",
             "code_bytes": 1510,
-            "functions": [],
+            "functions": [
+              {
+                "id": "swapCommand",
+                "canonical": "src/bw/commands/swap.ts::swapCommand",
+                "bytes": 1510,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "resolveToken",
+                "canonical": "src/bw/cli-utils.ts::resolveToken",
+                "bytes": 1050,
+                "called": true
+              }
+            ],
             "deps": [],
             "paintings": []
           },
@@ -715,8 +1226,48 @@
             "label": "who",
             "traits_hash_input": "who",
             "code_bytes": 2794,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "whoCommand",
+                "canonical": "src/bw/commands/who.ts::whoCommand",
+                "bytes": 2794,
+                "called": false
+              },
+              {
+                "id": "findNftHolder",
+                "canonical": "src/nft/reference.ts::findNftHolder",
+                "bytes": 1134,
+                "called": true
+              },
+              {
+                "id": "getProviderClient",
+                "canonical": "src/bw/cli-utils.ts::getProviderClient",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 931,
+                "called": true
+              },
+              {
+                "id": "BLOCKHOST_CONFIG_PATH",
+                "canonical": "src/paths.ts::BLOCKHOST_CONFIG_PATH",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "js-yaml",
+                "label": "js-yaml",
+                "bytes": 386271,
+                "sealed": false,
+                "used_exports": 0,
+                "total_exports": 15
+              }
+            ],
             "paintings": []
           },
           {
@@ -725,8 +1276,60 @@
             "label": "withdraw",
             "traits_hash_input": "withdraw",
             "code_bytes": 13551,
-            "functions": [],
-            "deps": [],
+            "functions": [
+              {
+                "id": "executeWithdraw",
+                "canonical": "src/bw/commands/withdraw.ts::executeWithdraw",
+                "bytes": 6776,
+                "called": false
+              },
+              {
+                "id": "withdrawCommand",
+                "canonical": "src/bw/commands/withdraw.ts::withdrawCommand",
+                "bytes": 6776,
+                "called": false
+              },
+              {
+                "id": "Addressbook",
+                "canonical": "src/fund-manager/types.ts::Addressbook",
+                "bytes": 228,
+                "called": true
+              },
+              {
+                "id": "SubscriptionDatum",
+                "canonical": "src/cardano/types.ts::SubscriptionDatum",
+                "bytes": 514,
+                "called": true
+              },
+              {
+                "id": "resolveAddress",
+                "canonical": "src/bw/cli-utils.ts::resolveAddress",
+                "bytes": 1050,
+                "called": true
+              },
+              {
+                "id": "loadWeb3Config",
+                "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+                "bytes": 931,
+                "called": true
+              },
+              {
+                "id": "PLUTUS_JSON_PATH",
+                "canonical": "src/paths.ts::PLUTUS_JSON_PATH",
+                "bytes": 120,
+                "called": true
+              }
+            ],
+            "deps": [
+              {
+                "id": "@mwaddip/cmttk",
+                "label": "@mwaddip/cmttk",
+                "bytes": 316941,
+                "sealed": false,
+                "used_exports": 12,
+                "total_exports": 36
+              }
+            ],
             "paintings": []
           }
         ]
