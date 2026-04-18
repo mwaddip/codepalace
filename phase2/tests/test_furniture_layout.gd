@@ -98,3 +98,62 @@ func test_calibration_guarantees_no_overflow():
             total += f["bytes"] / bpv
         assert_true(total <= fill * vol + 0.001,
             "room total_vol %f > fill x room_vol %f" % [total, fill * vol])
+
+func test_layout_empty_room():
+    var room = {"functions": [], "z_width": 10.0, "x_depth": 10.0}
+    var entries = FurnitureLayout.layout_room(room, 10.0, {}, Rect2(0, 0, 0, 0), 8.0)
+    assert_eq(entries.size(), 0)
+
+func test_layout_single_function_in_bounds():
+    var room = {
+        "functions": [{"canonical": "foo::a", "bytes": 100, "called": true}],
+        "z_width": 10.0, "x_depth": 10.0,
+    }
+    var bin_map = {"foo::a": 2}
+    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, Rect2(0, 0, 0, 2.0), 8.0)
+    assert_eq(entries.size(), 1)
+    var e = entries[0]
+    assert_true(e.has("position"))
+    assert_true(e.has("yaw"))
+    assert_true(e.has("dims"))
+    assert_true(e.has("canonical"))
+    assert_true(e.has("called"))
+
+func test_layout_no_overlap():
+    var funcs = []
+    for i in range(5):
+        funcs.append({"canonical": "f%d" % i, "bytes": 80, "called": true})
+    var room = {"functions": funcs, "z_width": 20.0, "x_depth": 20.0}
+    var bin_map = {}
+    for f in funcs:
+        bin_map[f["canonical"]] = 1
+    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, Rect2(0, 0, 0, 2.0), 8.0)
+    assert_eq(entries.size(), 5)
+    for i in range(entries.size()):
+        for j in range(i + 1, entries.size()):
+            var a = entries[i]; var b = entries[j]
+            var ax = a.position.x; var az = a.position.z
+            var bx = b.position.x; var bz = b.position.z
+            var aw = a.dims.x; var ad = a.dims.z
+            var bw = b.dims.x; var bd = b.dims.z
+            var overlap_x = (ax < bx + bw) and (bx < ax + aw)
+            var overlap_z = (az < bz + bd) and (bz < az + ad)
+            assert_false(overlap_x and overlap_z,
+                "entries %d and %d overlap" % [i, j])
+
+func test_layout_deterministic():
+    var room = {
+        "functions": [
+            {"canonical": "foo::a", "bytes": 100, "called": true},
+            {"canonical": "bar::b", "bytes": 200, "called": true},
+        ],
+        "z_width": 10.0, "x_depth": 10.0,
+    }
+    var bin_map = {"foo::a": 1, "bar::b": 3}
+    var box_footprint = Rect2(0, 0, 0, 2.0)
+    var a = FurnitureLayout.layout_room(room, 10.0, bin_map, box_footprint, 8.0)
+    var b = FurnitureLayout.layout_room(room, 10.0, bin_map, box_footprint, 8.0)
+    assert_eq(a.size(), b.size())
+    for i in range(a.size()):
+        assert_eq(a[i]["position"], b[i]["position"])
+        assert_eq(a[i]["yaw"], b[i]["yaw"])

@@ -66,3 +66,155 @@ static func compute_calibration(rooms: Array, fill_factor: float, room_h: float)
     if max_density <= 0.0:
         return 1.0
     return max_density / fill_factor
+
+# -----------------------------------------------------------------------------
+# Unit C — Scattered placement (spec §8.2)
+# -----------------------------------------------------------------------------
+
+const WALL_PADDING: float = 0.2
+const ITEM_GAP: float = 0.3
+const MAX_RETRIES: int = 32
+
+# Item aspect ratios (w, d, h). Product normalised at build time so actual
+# volume tracks `bytes / bpv` regardless of how elongated the silhouette is.
+const ASPECTS := {
+    "folding-chair":      Vector3(0.6, 0.6, 2.8),
+    "dining-chair":       Vector3(0.7, 0.7, 2.0),
+    "armchair":           Vector3(1.2, 1.1, 1.3),
+    "couch":              Vector3(2.5, 1.0, 0.8),
+    "single-bed":         Vector3(1.0, 2.1, 0.5),
+    "twin-bed":           Vector3(1.4, 2.1, 0.5),
+    "small-round-table":  Vector3(1.0, 1.0, 1.0),
+    "side-table":         Vector3(0.8, 0.8, 1.6),
+    "regular-table":      Vector3(1.6, 1.1, 0.6),
+    "desk":               Vector3(1.8, 1.0, 0.6),
+    "dinner-table":       Vector3(2.5, 1.1, 0.4),
+    "palace-long-table":  Vector3(4.0, 1.0, 0.3),
+    "magazine-rack":      Vector3(0.7, 0.7, 2.0),
+    "nightstand":         Vector3(0.7, 0.8, 1.8),
+    "chest-of-drawers":   Vector3(1.2, 0.8, 1.1),
+    "dresser":            Vector3(1.6, 0.9, 0.8),
+    "armoire":            Vector3(1.3, 0.8, 1.2),
+    "wardrobe":           Vector3(1.4, 0.8, 1.0),
+    "plant-pot":          Vector3(0.8, 0.8, 1.6),
+    "potted-plant":       Vector3(1.0, 1.0, 1.0),
+    "floor-plant":        Vector3(1.0, 1.0, 1.0),
+    "mannequin":          Vector3(0.5, 0.5, 4.0),
+    "suit-of-armor":      Vector3(0.7, 0.7, 2.9),
+    "sculpture":          Vector3(1.2, 1.2, 1.2),
+}
+
+const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
+const _BoxTraits = preload("res://scripts/BoxTraits.gd")
+
+# Deterministic [0,1) seeds for position/yaw derived from canonical via SHA-256.
+# Uses a "#pos"-suffixed hash so the seed is independent of the trait slots.
+static func _seeds_from_canonical(canonical: String) -> Array:
+    var bt := _BoxTraits.new()
+    var slots: Array = bt.traits_slots(canonical + "#pos")
+    var x_seed = float(slots[0]) / 16.0
+    var z_seed = float(slots[1]) / 16.0
+    var yaw_seed = float(slots[2]) / 16.0
+    return [x_seed, z_seed, yaw_seed]
+
+static func _compute_dims(bytes: float, item_name: String, bpv: float, size_modulation: float) -> Vector3:
+    var vol = (bytes / bpv) * size_modulation
+    var aspect: Vector3 = ASPECTS.get(item_name, Vector3(1, 1, 1))
+    # Normalise aspect to unit product so actual volume matches `vol` exactly.
+    var prod: float = aspect.x * aspect.y * aspect.z
+    if prod <= 0.0:
+        aspect = Vector3(1, 1, 1)
+        prod = 1.0
+    var norm: float = pow(prod, 1.0 / 3.0)
+    var a := Vector3(aspect.x / norm, aspect.y / norm, aspect.z / norm)
+    var s: float = pow(max(vol, 0.001), 1.0 / 3.0)
+    return Vector3(s * a.x, s * a.y, s * a.z)
+
+static func _retry_seeds(x_seed: float, z_seed: float, retry_i: int) -> Array:
+    var new_x = fposmod(x_seed + 0.37 * (retry_i + 1), 1.0)
+    var new_z = fposmod(z_seed + 0.53 * (retry_i + 1), 1.0)
+    return [new_x, new_z]
+
+# Given a room and its box-reserved Rect2 (position.x, position.y, size.x=depth,
+# size.y=along-wall-extent in room-local coords where x is depth-into-room),
+# lay out furniture on the available floor. Returns an Array of
+# {position: Vector3, yaw: float, dims: Vector3, canonical: String,
+#  traits_input: String, called: bool}. Items that can't be placed within
+# MAX_RETRIES are dropped with a warning.
+static func layout_room(
+    room: Dictionary,
+    bpv: float,
+    bin_map: Dictionary,
+    box_footprint: Rect2,
+    room_h: float
+) -> Array:
+    var entries: Array = []
+    var funcs = room.get("functions", [])
+    if funcs.is_empty():
+        return entries
+
+    var z_width = float(room["z_width"])
+    var x_depth = float(room["x_depth"])
+
+    # Available region = floor minus back-wall box strip minus wall padding.
+    var box_end_x = box_footprint.position.x + box_footprint.size.x
+    var avail_x_min = max(WALL_PADDING, box_end_x + WALL_PADDING)
+    var avail_x_max = x_depth - WALL_PADDING
+    var avail_z_min = WALL_PADDING
+    var avail_z_max = z_width - WALL_PADDING
+
+    var sorted_funcs = funcs.duplicate()
+    sorted_funcs.sort_custom(func(a, b): return a["bytes"] > b["bytes"])
+
+    for f in sorted_funcs:
+        var canonical = f["canonical"]
+        var bin = bin_map.get(canonical, 0)
+        var traits = _FurnitureTraits.traits_for(canonical, bin, f["called"])
+        var dims = _compute_dims(float(f["bytes"]), traits.item_name, bpv, traits.size_modulation)
+        # Clamp height to fit under the ceiling; redistribute volume to width/depth.
+        if dims.y > room_h - 0.4:
+            var new_h = room_h - 0.4
+            var ratio = new_h / dims.y
+            dims.y = new_h
+            var factor = 1.0 / sqrt(max(ratio, 0.001))
+            dims.x *= factor
+            dims.z *= factor
+
+        var seeds = _seeds_from_canonical(canonical)
+        var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
+
+        var placed = false
+        for retry in range(MAX_RETRIES):
+            var avail_x_range = max(0.0, avail_x_max - avail_x_min - dims.x)
+            var avail_z_range = max(0.0, avail_z_max - avail_z_min - dims.z)
+            if avail_x_range <= 0.0 or avail_z_range <= 0.0:
+                break
+            var px = avail_x_min + x_seed * avail_x_range
+            var pz = avail_z_min + z_seed * avail_z_range
+            var collides = false
+            for e in entries:
+                var ex = e.position.x; var ez = e.position.z
+                var ew = e.dims.x + ITEM_GAP; var ed = e.dims.z + ITEM_GAP
+                var overlap_x = (px < ex + ew) and (ex < px + dims.x + ITEM_GAP)
+                var overlap_z = (pz < ez + ed) and (ez < pz + dims.z + ITEM_GAP)
+                if overlap_x and overlap_z:
+                    collides = true
+                    break
+            if not collides:
+                var yaw = floor(yaw_seed * 4.0) * 90.0
+                entries.append({
+                    "position": Vector3(px, 0.0, pz),
+                    "yaw": yaw,
+                    "dims": dims,
+                    "canonical": canonical,
+                    "traits_input": canonical,
+                    "called": f["called"],
+                })
+                placed = true
+                break
+            var r = _retry_seeds(x_seed, z_seed, retry)
+            x_seed = r[0]; z_seed = r[1]
+        if not placed:
+            push_warning("FurnitureLayout: dropped %s after %d retries" % [canonical, MAX_RETRIES])
+
+    return entries
