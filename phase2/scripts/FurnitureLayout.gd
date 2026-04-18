@@ -137,16 +137,21 @@ static func _retry_seeds(x_seed: float, z_seed: float, retry_i: int) -> Array:
     var new_z = fposmod(z_seed + 0.53 * (retry_i + 1), 1.0)
     return [new_x, new_z]
 
-# Given a room, its box-reserved Rect2, room_h, and a list of doorway Rect2s
-# (room-local, same x=depth, z=along-wall convention), lay out furniture on
-# the available floor. Returns an Array of {position: Vector3, yaw: float,
-# dims: Vector3, canonical: String, traits_input: String, called: bool}.
-# Items that can't be placed within MAX_RETRIES are dropped with a warning.
+# Given a room, per-box obstacle rects, room_h, and optional doorway rects
+# (all in room-local coords where x = depth-from-back and z = along-wall),
+# lay out furniture on the free floor. Returns an Array of {position: Vector3,
+# yaw: float, dims: Vector3, canonical: String, traits_input: String,
+# called: bool}. Items that can't be placed within MAX_RETRIES are dropped
+# with a warning.
+#
+# box_obstacles and doorways both behave as rejection rects — any candidate
+# footprint overlapping one is retried. Splitting them into two params keeps
+# the call-site intent readable; internally they're concatenated.
 static func layout_room(
     room: Dictionary,
     bpv: float,
     bin_map: Dictionary,
-    box_footprint: Rect2,
+    box_obstacles: Array,
     room_h: float,
     doorways: Array = []
 ) -> Array:
@@ -158,12 +163,17 @@ static func layout_room(
     var z_width = float(room["z_width"])
     var x_depth = float(room["x_depth"])
 
-    # Available region = floor minus back-wall box strip minus wall padding.
-    var box_end_x = box_footprint.position.x + box_footprint.size.x
-    var avail_x_min = max(WALL_PADDING, box_end_x + WALL_PADDING)
+    # Available region = floor minus wall padding. Box strips are treated as
+    # per-rect rejection zones, not a flat back-wall reservation — corners
+    # behind shallow boxes (next to a single deep box) stay usable.
+    var avail_x_min = WALL_PADDING
     var avail_x_max = x_depth - WALL_PADDING
     var avail_z_min = WALL_PADDING
     var avail_z_max = z_width - WALL_PADDING
+
+    var forbidden: Array = []
+    forbidden.append_array(box_obstacles)
+    forbidden.append_array(doorways)
 
     var sorted_funcs = funcs.duplicate()
     sorted_funcs.sort_custom(func(a, b): return a["bytes"] > b["bytes"])
@@ -202,14 +212,14 @@ static func layout_room(
                 if overlap_x and overlap_z:
                     collides = true
                     break
-            # Doorway clearance — no furniture on the walkable threshold.
+            # Box + doorway obstacles — no furniture overlapping any.
             if not collides:
-                for door_rect in doorways:
-                    var dx1 = door_rect.position.x; var dz1 = door_rect.position.y
-                    var dx2 = dx1 + door_rect.size.x; var dz2 = dz1 + door_rect.size.y
-                    var overlap_dx = (px < dx2) and (dx1 < px + dims.x)
-                    var overlap_dz = (pz < dz2) and (dz1 < pz + dims.z)
-                    if overlap_dx and overlap_dz:
+                for rect in forbidden:
+                    var rx1 = rect.position.x; var rz1 = rect.position.y
+                    var rx2 = rx1 + rect.size.x; var rz2 = rz1 + rect.size.y
+                    var overlap_rx = (px < rx2) and (rx1 < px + dims.x)
+                    var overlap_rz = (pz < rz2) and (rz1 < pz + dims.z)
+                    if overlap_rx and overlap_rz:
                         collides = true
                         break
             if not collides:

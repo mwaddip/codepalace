@@ -524,8 +524,8 @@ func _build_side(hall_x0: float, rooms: Array, sign_x: int) -> void:
 		_draw_side_room(
 			hall_edge_x, sign_x, z_cursor, float(r.z_width), float(r.x_depth), r.label, i
 		)
-		var box_footprint: Rect2 = _populate_room_boxes(r, hall_edge_x, sign_x, z_cursor)
-		_populate_room_furniture(r, hall_edge_x, sign_x, z_cursor, box_footprint)
+		var box_obstacles: Array = _populate_room_boxes(r, hall_edge_x, sign_x, z_cursor)
+		_populate_room_furniture(r, hall_edge_x, sign_x, z_cursor, box_obstacles)
 		z_cursor += float(r.z_width)
 	_draw_side_partitions(hall_edge_x, sign_x, rooms)
 
@@ -656,9 +656,10 @@ func _mat(color: Color) -> StandardMaterial3D:
 
 # ---------- box population ----------
 
-func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_start: float) -> Rect2:
+func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_start: float) -> Array:
+	var obstacles: Array = []
 	if room.get("deps", []).is_empty():
-		return Rect2(0, 0, 0, 0)
+		return obstacles
 	var box_layout := _BoxLayout.new()
 	var traits := _BoxTraits.new()
 	var box_mesh := _BoxMesh.new()
@@ -668,7 +669,6 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 	var layouts: Array = box_layout.layout_room(
 		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, wall_pad, _inter_box_gap
 	)
-	var max_box_depth: float = 0.0
 	# Lifted-item placement constants must match BoxMesh._attach_lifted_items.
 	const LIFTED_ITEM_SIZE: float = 0.4
 	const LIFTED_ITEM_GAP:  float = 0.15
@@ -719,20 +719,19 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		pivot.add_child(inner)
 		_palace_root.add_child(pivot)
 
-		# Track deepest-into-room extent for furniture's box_footprint.
-		# Include lifted items in the reservation so furniture never overlaps them.
-		var box_end: float = l.position.x + l.dims.y
+		# Per-box obstacle rect in room-local (x=depth-from-back, z=along-wall)
+		# — includes any lifted items' extent so furniture skirts those too.
+		var box_depth: float = l.dims.y
 		if max_lifted > 0:
 			var used = l.dep.get("used_exports")
 			var total = l.dep.get("total_exports")
 			if not bool(l.dep.get("sealed", false)) and used != null and total != null and int(used) < int(total):
 				var placed_lifted: int = clampi(int(total) - int(used), 0, max_lifted)
 				if placed_lifted > 0:
-					box_end = l.position.x + l.dims.y + LIFTED_START_GAP + float(placed_lifted) * LIFTED_ITEM_PITCH
-		if box_end > max_box_depth:
-			max_box_depth = box_end
+					box_depth = l.dims.y + LIFTED_START_GAP + float(placed_lifted) * LIFTED_ITEM_PITCH
+		obstacles.append(Rect2(l.position.x, l.position.z, box_depth, l.dims.x))
 
-	return Rect2(0, 0, max_box_depth, float(room.z_width))
+	return obstacles
 
 # Populates the non-box floor with furniture (functions[]) per room.
 func _populate_room_furniture(
@@ -740,7 +739,7 @@ func _populate_room_furniture(
 	hall_edge_x: float,
 	sign_x: int,
 	z_start: float,
-	box_footprint: Rect2
+	box_obstacles: Array
 ) -> void:
 	if room.get("functions", []).is_empty():
 		return
