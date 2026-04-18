@@ -31,17 +31,27 @@ const TAPE_COLOR := Color(0.80, 0.74, 0.55)  # generic tape; refined by strap pa
 # Builds one box. Returns a Node3D rooted at the box's near-left-bottom corner
 # (so the caller can `node.position = layout.position` directly).
 #
+# dep   : scene.json DepEntry; used for label + partial-unpacked visual
 # dims  : Vector3(width_along_wall, depth_into_room, height)
 # traits: from BoxTraits.traits_for
-# label : the dep id / label string (may be empty)
-func build(dims: Vector3, traits: Dictionary, label: String) -> Node3D:
+func build(dep: Dictionary, dims: Vector3, traits: Dictionary) -> Node3D:
     var root := Node3D.new()
+    var label: String = String(dep.get("label", dep.get("id", "")))
 
     # Sealed crates use a different builder (Task 9).
     if traits.seal == "sealed-WASM":
         return _build_sealed(root, dims, traits, label)
 
-    return _build_open(root, dims, traits, label)
+    _build_open(root, dims, traits, label)
+
+    # Partial-unpacked (Marie Kondo) — only for open boxes with known usage.
+    var used = dep.get("used_exports")
+    var total = dep.get("total_exports")
+    if not bool(dep.get("sealed", false)) and used != null and total != null and int(used) < int(total):
+        var items_count: int = clampi(int(total) - int(used), 0, 6)
+        _attach_lifted_items(root, dims, items_count, traits)
+
+    return root
 
 func _build_open(root: Node3D, dims: Vector3, traits: Dictionary, label: String) -> Node3D:
     # Convention:
@@ -170,6 +180,33 @@ func _add_mesh(parent: Node3D, size: Vector3, position: Vector3, mat: StandardMa
     node.position = position
     node.material_override = mat
     parent.add_child(node)
+
+# Scatter a handful of small cubes on the floor door-side of the carton,
+# representing "the exports you actually unpacked" next to a mostly-closed box.
+func _attach_lifted_items(root: Node3D, dims: Vector3, count: int, traits: Dictionary) -> void:
+    if count <= 0:
+        return
+    var item_size: float = 0.4
+    var item_gap: float = 0.15
+    var color: Color = GRAIN_COLORS.get(traits.get("grain", ""), Color(0.78, 0.62, 0.40))
+    # Shift slightly so lifted items read as "unpacked" vs the carton.
+    color = color.lightened(0.05)
+    var mat := _mat(color, 0.8)
+    for i in count:
+        var item := MeshInstance3D.new()
+        item.name = "LiftedItem_%d" % i
+        var bm := BoxMesh.new()
+        bm.size = Vector3(item_size, item_size, item_size)
+        item.mesh = bm
+        # Godot coords: X = depth-into-room, Y = height, Z = along-wall.
+        # Door-side of the carton = +X past dims.y. Centered on wall: Z = dims.x/2.
+        item.position = Vector3(
+            dims.y + 0.2 + float(i) * (item_size + item_gap),
+            item_size / 2.0,
+            dims.x / 2.0,
+        )
+        item.material_override = mat
+        root.add_child(item)
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()

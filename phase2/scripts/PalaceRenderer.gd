@@ -629,7 +629,7 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 	for l in layouts:
 		var dep_id: String = String(l.dep.get("id", ""))
 		var t: Dictionary = traits.traits_for(dep_id, bool(l.dep.get("sealed", false)))
-		var inner: Node3D = box_mesh.build(l.dims, t, String(l.dep.get("label", dep_id)))
+		var inner: Node3D = box_mesh.build(l.dep, l.dims, t)
 
 		# Local layout coords: position.x = back-wall offset (back→front),
 		#                     position.z = wall-axis offset (left→right as you walk in).
