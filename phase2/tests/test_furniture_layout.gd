@@ -116,6 +116,7 @@ func test_layout_single_function_in_bounds():
     assert_true(e.has("position"))
     assert_true(e.has("yaw"))
     assert_true(e.has("dims"))
+    assert_true(e.has("footprint"))
     assert_true(e.has("canonical"))
     assert_true(e.has("called"))
 
@@ -134,8 +135,8 @@ func test_layout_no_overlap():
             var a = entries[i]; var b = entries[j]
             var ax = a.position.x; var az = a.position.z
             var bx = b.position.x; var bz = b.position.z
-            var aw = a.dims.x; var ad = a.dims.z
-            var bw = b.dims.x; var bd = b.dims.z
+            var aw = a.footprint.x; var ad = a.footprint.y
+            var bw = b.footprint.x; var bd = b.footprint.y
             var overlap_x = (ax < bx + bw) and (bx < ax + aw)
             var overlap_z = (az < bz + bd) and (bz < az + ad)
             assert_false(overlap_x and overlap_z,
@@ -177,8 +178,8 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
     var saw_in_corner := false
     for e in entries:
         # Position in the "shallow-box corridor" (x in (2, 8), z in (4, 16)).
-        if e.position.x > 2.0 and e.position.x + e.dims.x < 8.0 \
-                and e.position.z > 4.0 and e.position.z + e.dims.z < 16.0:
+        if e.position.x > 2.0 and e.position.x + e.footprint.x < 8.0 \
+                and e.position.z > 4.0 and e.position.z + e.footprint.y < 16.0:
             saw_in_corner = true
             break
     assert_true(saw_in_corner,
@@ -197,7 +198,7 @@ func test_layout_respects_doorway_clearance():
     var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [], 8.0, [door])
     for e in entries:
         var ex = e.position.x; var ez = e.position.z
-        var overlap_x = (ex < 12.0) and (10.0 < ex + e.dims.x)
-        var overlap_z = (ez < 8.0) and (4.0 < ez + e.dims.z)
+        var overlap_x = (ex < 12.0) and (10.0 < ex + e.footprint.x)
+        var overlap_z = (ez < 8.0) and (4.0 < ez + e.footprint.y)
         assert_false(overlap_x and overlap_z,
-            "entry at (%f, %f) dims (%f, %f) overlaps doorway" % [ex, ez, e.dims.x, e.dims.z])
+            "entry at (%f, %f) fp (%f, %f) overlaps doorway" % [ex, ez, e.footprint.x, e.footprint.y])

@@ -195,10 +195,17 @@ static func layout_room(
         var seeds = _seeds_from_canonical(canonical)
         var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
 
+        # Yaw + rotated footprint. Collision & bounds must use the world-axis
+        # AABB after Y rotation, not the unrotated dims.
+        var yaw_idx: int = int(floor(yaw_seed * 4.0))
+        var yaw: float = float(yaw_idx) * 90.0
+        var fp_x: float = dims.x if yaw_idx % 2 == 0 else dims.z
+        var fp_z: float = dims.z if yaw_idx % 2 == 0 else dims.x
+
         var placed = false
         for retry in range(MAX_RETRIES):
-            var avail_x_range = max(0.0, avail_x_max - avail_x_min - dims.x)
-            var avail_z_range = max(0.0, avail_z_max - avail_z_min - dims.z)
+            var avail_x_range = max(0.0, avail_x_max - avail_x_min - fp_x)
+            var avail_z_range = max(0.0, avail_z_max - avail_z_min - fp_z)
             if avail_x_range <= 0.0 or avail_z_range <= 0.0:
                 break
             var px = avail_x_min + x_seed * avail_x_range
@@ -206,9 +213,9 @@ static func layout_room(
             var collides = false
             for e in entries:
                 var ex = e.position.x; var ez = e.position.z
-                var ew = e.dims.x + ITEM_GAP; var ed = e.dims.z + ITEM_GAP
-                var overlap_x = (px < ex + ew) and (ex < px + dims.x + ITEM_GAP)
-                var overlap_z = (pz < ez + ed) and (ez < pz + dims.z + ITEM_GAP)
+                var ew = e.footprint.x + ITEM_GAP; var ed = e.footprint.y + ITEM_GAP
+                var overlap_x = (px < ex + ew) and (ex < px + fp_x + ITEM_GAP)
+                var overlap_z = (pz < ez + ed) and (ez < pz + fp_z + ITEM_GAP)
                 if overlap_x and overlap_z:
                     collides = true
                     break
@@ -217,17 +224,17 @@ static func layout_room(
                 for rect in forbidden:
                     var rx1 = rect.position.x; var rz1 = rect.position.y
                     var rx2 = rx1 + rect.size.x; var rz2 = rz1 + rect.size.y
-                    var overlap_rx = (px < rx2) and (rx1 < px + dims.x)
-                    var overlap_rz = (pz < rz2) and (rz1 < pz + dims.z)
+                    var overlap_rx = (px < rx2) and (rx1 < px + fp_x)
+                    var overlap_rz = (pz < rz2) and (rz1 < pz + fp_z)
                     if overlap_rx and overlap_rz:
                         collides = true
                         break
             if not collides:
-                var yaw = floor(yaw_seed * 4.0) * 90.0
                 entries.append({
                     "position": Vector3(px, 0.0, pz),
                     "yaw": yaw,
                     "dims": dims,
+                    "footprint": Vector2(fp_x, fp_z),
                     "canonical": canonical,
                     "traits_input": canonical,
                     "called": f["called"],

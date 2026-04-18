@@ -772,26 +772,35 @@ func _populate_room_furniture(
 		var mesh_node: Node3D = _FurnitureMesh.build(
 			traits.item_name, e["dims"], traits, _furniture_label_scale)
 
-		# Convert room-local (position.x = depth-from-back, position.z = along-wall)
-		# to world, mirroring sides so the same local "left" maps visually.
+		# Rotated footprint (e.footprint.x = world-X extent after yaw,
+		# e.footprint.y = world-Z extent). The layout places items by their
+		# rotated AABB, so world transforms must use footprint — not dims —
+		# for the side flip and the pivot centre, or 90°/270° items land
+		# offset by (dims.x - dims.z) / 2 and appear to clip neighbors.
+		var fp_x: float = float(e["footprint"].x)
+		var fp_z: float = float(e["footprint"].y)
+
 		var world_x: float
 		var world_z: float
 		if sign_x > 0:
-			world_x = hall_edge_x + x_depth - e["position"].x - e["dims"].x
+			world_x = hall_edge_x + x_depth - e["position"].x - fp_x
 			world_z = z_start + e["position"].z
 		else:
 			world_x = hall_edge_x - x_depth + e["position"].x
-			world_z = z_start + z_width - e["position"].z - e["dims"].z
+			world_z = z_start + z_width - e["position"].z - fp_z
 
-		# Pivot at footprint center so yaw rotates cleanly.
+		# Pivot at the rotated footprint's centre so yaw rotates cleanly.
 		var pivot := Node3D.new()
 		pivot.name = "FurniturePivot"
 		pivot.position = Vector3(
-			world_x + e["dims"].x / 2.0,
+			world_x + fp_x / 2.0,
 			0.005,
-			world_z + e["dims"].z / 2.0,
+			world_z + fp_z / 2.0,
 		)
 		pivot.rotation_degrees = Vector3(0, float(e["yaw"]), 0)
+		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
+		# rotates, the mesh's unrotated AABB centres on the pivot; the AABB
+		# in world matches fp_x × fp_z.
 		mesh_node.position = Vector3(-e["dims"].x / 2.0, 0.0, -e["dims"].z / 2.0)
 		pivot.add_child(mesh_node)
 		_palace_root.add_child(pivot)
