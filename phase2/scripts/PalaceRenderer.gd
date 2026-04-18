@@ -52,7 +52,7 @@ const _BoxMesh   = preload("res://scripts/BoxMesh.gd")
 const BOX_CEILING_CLEARANCE: float = 0.4
 const BOX_WALL_PADDING:      float = 0.2
 
-var _fill_factor:    float = 0.45
+var _fill_factor:    float = 0.35
 var _box_bpv:        float = 1.0
 var _inter_box_gap:  float = 2.0
 
@@ -61,7 +61,7 @@ const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 const _FurnitureMesh   = preload("res://scripts/FurnitureMesh.gd")
 
-const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.05
+const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.11
 const SIZE_ALPHA_DEFAULT: float = 1.0
 
 var _furniture_fill_factor: float = FURNITURE_FILL_FACTOR_DEFAULT
