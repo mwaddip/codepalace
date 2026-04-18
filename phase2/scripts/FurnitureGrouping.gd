@@ -130,17 +130,81 @@ static func _scatter_group(m: Dictionary) -> Dictionary:
         "satellites": [],
     }
 
-# Stub for Task 8 — emits cluster always. Task 9 adds composite logic.
+# Spec §5.3 — greedy best-anchor composite eligibility.
+# For each potential anchor in the kin-group, count how many compatible
+# satellite members exist. Pick the (anchor, satellites) combination that
+# maximises consumed satellite count; tiebreak by anchor priority (bigger
+# preferred). If no composite is possible, fall back to cluster.
 static func _groups_from_partition(partition: Array, kinship: String) -> Array:
     var part = partition.duplicate()
     part.sort_custom(func(a, b): return a.bytes > b.bytes)
-    var top = part[0]
-    var sats: Array = []
-    for i in range(1, part.size()):
-        sats.append(part[i])
-    return [{
-        "tier": "cluster",
-        "kinship": kinship,
-        "anchor": top,
-        "satellites": sats,
-    }]
+
+    # Find every potential anchor in the kin-group + the satellites it could host.
+    # An anchor is any member whose item_name appears as a key in CAPACITY.
+    # A satellite is compatible if (a) HOST_WHITELIST[satellite.item].has(anchor.item)
+    # AND (b) CAPACITY[anchor.item][satellite.item] >= 1.
+    var best_anchor: Dictionary
+    var best_satellites: Array = []
+    var best_score: int = 0
+    var best_priority: int = -1
+
+    for candidate_anchor in part:
+        if not CAPACITY.has(candidate_anchor.item_name):
+            continue
+        var caps: Dictionary = CAPACITY[candidate_anchor.item_name]
+        var per_type_count: Dictionary = {}  # satellite item_name → count
+        var collected: Array = []
+        for m in part:
+            if m == candidate_anchor:
+                continue
+            if not HOST_WHITELIST.has(m.item_name):
+                continue
+            if not HOST_WHITELIST[m.item_name].has(candidate_anchor.item_name):
+                continue
+            if not caps.has(m.item_name):
+                continue
+            var taken: int = per_type_count.get(m.item_name, 0)
+            if taken >= int(caps[m.item_name]):
+                continue
+            collected.append(m)
+            per_type_count[m.item_name] = taken + 1
+        if collected.is_empty():
+            continue
+        var score: int = collected.size()
+        var priority: int = int(ANCHOR_PRIORITY.get(candidate_anchor.item_name, 0))
+        if score > best_score or (score == best_score and priority > best_priority):
+            best_anchor = candidate_anchor
+            best_satellites = collected
+            best_score = score
+            best_priority = priority
+
+    var out: Array = []
+    if best_score > 0:
+        out.append({
+            "tier": "composite",
+            "kinship": kinship,
+            "anchor": best_anchor,
+            "satellites": best_satellites,
+        })
+        # Anything not in the composite scatters as singletons.
+        for m in part:
+            if m == best_anchor:
+                continue
+            if best_satellites.has(m):
+                continue
+            out.append(_scatter_group(m))
+    else:
+        # No composite: cluster as before. Anchor = byte-largest.
+        var top: Dictionary = part[0]
+        var sats: Array = []
+        for m in part:
+            if m == top:
+                continue
+            sats.append(m)
+        out.append({
+            "tier": "cluster",
+            "kinship": kinship,
+            "anchor": top,
+            "satellites": sats,
+        })
+    return out
