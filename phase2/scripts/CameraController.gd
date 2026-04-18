@@ -22,6 +22,14 @@ var _dragging: bool = false
 var _drag_last: Vector2 = Vector2.ZERO
 var _active_tween: Tween = null
 
+# Perspective mode. When _use_perspective is true, projection switches to
+# PROJECTION_PERSPECTIVE with _fov_deg, and the orbit distance is derived
+# from `size` so the zoom-wheel and WASD pan feel the same as orthographic.
+var _use_perspective: bool = false
+var _fov_deg: float = 30.0
+
+const _MIN_PERSP_DIST: float = 10.0
+
 func _ready() -> void:
 	projection = PROJECTION_ORTHOGONAL
 	_apply_orbit()
@@ -30,6 +38,20 @@ func set_orbit(target: Vector3, distance: float, orthographic_size: float) -> vo
 	_target = target
 	_distance = distance
 	size = orthographic_size
+	_apply_orbit()
+
+# fov_deg <= 0 → orthographic (the default). Otherwise switch to perspective
+# at that FOV. `size` is still used as the zoom dial; the camera's physical
+# distance is recomputed so the scene fills the viewport equivalently.
+func set_perspective_fov(fov_deg: float) -> void:
+	if fov_deg <= 0.0:
+		_use_perspective = false
+		projection = PROJECTION_ORTHOGONAL
+	else:
+		_use_perspective = true
+		projection = PROJECTION_PERSPECTIVE
+		_fov_deg = fov_deg
+		fov = fov_deg
 	_apply_orbit()
 
 func _process(delta: float) -> void:
@@ -99,6 +121,15 @@ func focus_on(target_position: Vector3, target_size: float) -> void:
 func _apply_orbit() -> void:
 	var cp = cos(_pitch)
 	var sp = sin(_pitch)
-	var offset = _distance * Vector3(cp * sin(_yaw), sp, cp * cos(_yaw))
+	var eff_dist: float = _distance
+	if _use_perspective:
+		# In perspective, the camera's distance determines both position
+		# and apparent zoom (combined with FOV). Derive it from `size`
+		# so the wheel/drag/WASD behave the same as orthographic mode.
+		var half_height_world = size / 2.0
+		var tan_half_fov = tan(deg_to_rad(_fov_deg / 2.0))
+		if tan_half_fov > 0.0:
+			eff_dist = max(_MIN_PERSP_DIST, half_height_world / tan_half_fov)
+	var offset = eff_dist * Vector3(cp * sin(_yaw), sp, cp * cos(_yaw))
 	global_position = _target + offset
 	look_at(_target, Vector3.UP)

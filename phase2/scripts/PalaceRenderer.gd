@@ -77,6 +77,11 @@ var _furniture_label_scale: float = 1.0
 # --- Doorway clearance depth (voxels kept clear in front of each door) ---
 var _door_clear_depth: float = DOOR_CLEAR_DEPTH
 
+# --- Perspective FOV (0 = orthographic). Pushing above 0 switches the
+#     camera into perspective projection at that FOV — walls reveal their
+#     inside faces as you pan. ---
+var _perspective_fov: float = 0.0
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -113,6 +118,7 @@ var _room_lbl_value_label: Label
 var _box_lbl_value_label: Label
 var _furn_lbl_value_label: Label
 var _door_clear_value_label: Label
+var _perspective_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -307,6 +313,7 @@ func _build_ui() -> void:
 	_box_lbl_value_label = _add_knob_row(vbox, "box label", _box_label_scale, 0.0, 3.0, 0.05, _on_box_lbl_changed)
 	_furn_lbl_value_label = _add_knob_row(vbox, "furn label", _furniture_label_scale, 0.0, 3.0, 0.05, _on_furn_lbl_changed)
 	_door_clear_value_label = _add_knob_row(vbox, "door clear", _door_clear_depth, 0.0, 6.0, 0.1, _on_door_clear_changed)
+	_perspective_value_label = _add_knob_row(vbox, "perspective", _perspective_fov, 0.0, 60.0, 1.0, _on_perspective_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -384,6 +391,12 @@ func _on_door_clear_changed(v: float) -> void:
 	_door_clear_depth = v
 	_door_clear_value_label.text = "%.2f" % v
 	_rebuild_palace()
+
+func _on_perspective_changed(v: float) -> void:
+	_perspective_fov = v
+	_perspective_value_label.text = "%.0f" % v
+	if _cam != null and _cam.has_method("set_perspective_fov"):
+		_cam.set_perspective_fov(v)
 
 # ---------- top-level build ----------
 
