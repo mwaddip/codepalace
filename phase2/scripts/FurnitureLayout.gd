@@ -1,42 +1,5 @@
-# Phase 2.5 furniture layout logic. Pure functions; no Godot nodes touched.
+# Phase 2.6 furniture layout logic. Pure functions; no Godot nodes touched.
 extends RefCounted
-
-# Bin count (spec §6: 6 size bins — Tiny/Small/Smallish/Medium/Large/Grand).
-const NUM_BINS: int = 6
-
-# -----------------------------------------------------------------------------
-# Unit A — Size-bin calibration (spec §6.2)
-# -----------------------------------------------------------------------------
-
-# Given a list of unique functions (each {canonical, bytes}) and alpha in (0, 10],
-# return a dictionary canonical -> bin in [0, 5].
-static func compute_bin_map(unique_functions: Array, alpha: float) -> Dictionary:
-    var result: Dictionary = {}
-    if unique_functions.is_empty():
-        return result
-    var sorted_funcs = unique_functions.duplicate()
-    sorted_funcs.sort_custom(func(a, b): return a["bytes"] < b["bytes"])
-    var n = sorted_funcs.size()
-    # Rank ties: share the first occurrence's percentile so identical-bytes
-    # funcs land in the same bin.
-    var first_index_of: Dictionary = {}
-    for i in range(n):
-        var b = sorted_funcs[i]["bytes"]
-        if not first_index_of.has(b):
-            first_index_of[b] = i
-    for i in range(n):
-        var f = sorted_funcs[i]
-        var rank = first_index_of[f["bytes"]]
-        var percentile: float
-        if n > 1:
-            percentile = float(rank) / float(n)
-        else:
-            percentile = 0.0
-        var scaled: float = pow(percentile, alpha)
-        var bin_idx: int = int(floor(scaled * NUM_BINS))
-        bin_idx = clamp(bin_idx, 0, NUM_BINS - 1)
-        result[f["canonical"]] = bin_idx
-    return result
 
 # -----------------------------------------------------------------------------
 # Unit B — Furniture calibration (spec §7.1)
@@ -189,16 +152,25 @@ const ASPECTS := {
     "mannequin":          Vector3(0.5, 4.0, 0.5),
     "suit-of-armor":      Vector3(0.7, 2.9, 0.7),
     "sculpture":          Vector3(1.2, 1.2, 1.2),
+    # New items for phase 2.6 redesign:
+    "vase":               Vector3(0.4, 0.8, 0.4),
+    "lamp":               Vector3(0.4, 1.6, 0.4),
+    "magazine-stack":     Vector3(0.6, 0.4, 0.4),
+    "book-stack":         Vector3(0.5, 0.6, 0.4),
+    "picture-frame":      Vector3(0.6, 0.8, 0.1),
+    "coffee-table":       Vector3(1.4, 0.5, 0.9),
+    "bookshelf":          Vector3(1.0, 2.5, 0.4),
 }
 
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 const _BoxTraits = preload("res://scripts/BoxTraits.gd")
 
-# Items that should attract toward tabletops rather than scatter on the floor.
-const PLANT_ITEMS := ["plant-pot", "potted-plant", "floor-plant"]
+# Items that attract to tabletops via the post-pass instead of scattering.
+# floor-plant is standalone (always scatters); potted-plant gone in 2.6.
+const TABLETOP_ITEMS := ["plant-pot", "vase"]
 
-static func _is_plant_item(item_name: String) -> bool:
-    return PLANT_ITEMS.has(item_name)
+static func _is_tabletop_item(item_name: String) -> bool:
+    return TABLETOP_ITEMS.has(item_name)
 
 # Deterministic [0,1) seeds for position/yaw derived from canonical via SHA-256.
 # Uses a "#pos"-suffixed hash so the seed is independent of the trait slots.
@@ -274,11 +246,11 @@ static func layout_room(
                 # Plants collected globally; non-plants go through cluster dispatch.
                 var non_plant_sats: Array = []
                 for s in g.satellites:
-                    if _is_plant_item(s.item_name):
+                    if _is_tabletop_item(s.item_name):
                         plant_members.append(s)
                     else:
                         non_plant_sats.append(s)
-                if _is_plant_item(g.anchor.item_name):
+                if _is_tabletop_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
                     for s in non_plant_sats:
                         _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
@@ -291,7 +263,7 @@ static func layout_room(
                     }
                     _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
             _:  # scatter
-                if _is_plant_item(g.anchor.item_name):
+                if _is_tabletop_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
                 else:
                     _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)

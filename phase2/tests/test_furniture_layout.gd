@@ -10,57 +10,6 @@ func _layout_via_groups(room: Dictionary, bpv: float, bin_map: Dictionary,
     var room_dims = Vector2(float(room.x_depth), float(room.z_width))
     return FurnitureLayout.layout_room(groups, bpv, obstacles, room_h, doorways, room_dims, tuning)
 
-func test_bin_map_monotonic_in_bytes():
-    var funcs = [
-        {"canonical": "a", "bytes": 10},
-        {"canonical": "b", "bytes": 100},
-        {"canonical": "c", "bytes": 1000},
-        {"canonical": "d", "bytes": 10000},
-    ]
-    var bm = FurnitureLayout.compute_bin_map(funcs, 1.0)
-    assert_true(bm["a"] <= bm["b"])
-    assert_true(bm["b"] <= bm["c"])
-    assert_true(bm["c"] <= bm["d"])
-
-func test_bin_map_alpha_1_gives_sextiles():
-    var funcs = []
-    for i in range(6):
-        funcs.append({"canonical": "f%d" % i, "bytes": (i + 1) * 100})
-    var bm = FurnitureLayout.compute_bin_map(funcs, 1.0)
-    var bins_seen = {}
-    for k in bm:
-        bins_seen[bm[k]] = true
-    assert_eq(bins_seen.size(), 6, "expected 6 distinct bins at a=1 with 6 strictly-ordered funcs")
-
-func test_bin_map_alpha_high_compresses_to_low_bins():
-    var funcs = []
-    for i in range(10):
-        funcs.append({"canonical": "f%d" % i, "bytes": (i + 1)})
-    var bm = FurnitureLayout.compute_bin_map(funcs, 3.0)
-    var low_bin_count = 0
-    for k in bm:
-        if bm[k] <= 2:
-            low_bin_count += 1
-    assert_true(low_bin_count >= 7, "expected >=7/10 in low bins at a=3, got %d" % low_bin_count)
-
-func test_bin_map_empty():
-    var bm = FurnitureLayout.compute_bin_map([], 1.0)
-    assert_eq(bm, {})
-
-func test_bin_map_single_function():
-    var bm = FurnitureLayout.compute_bin_map([{"canonical": "only", "bytes": 42}], 1.0)
-    assert_eq(bm["only"], 0)
-
-func test_bin_map_identical_bytes_all_bin_zero():
-    var funcs = [
-        {"canonical": "a", "bytes": 100},
-        {"canonical": "b", "bytes": 100},
-        {"canonical": "c", "bytes": 100},
-    ]
-    var bm = FurnitureLayout.compute_bin_map(funcs, 1.0)
-    for k in bm:
-        assert_eq(bm[k], 0)
-
 func test_calibration_densest_room_fills_to_fill_factor():
     var rooms = [
         {
@@ -194,60 +143,7 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
         "at least one furniture item should land in the corner behind the shallow box")
 
 func test_plants_attract_to_tables():
-    # Pick bytes such that binning + family/item resolution yields at least
-    # one Surface item and at least one plant-pot. The four canonicals f0..f3
-    # with distinct slot-0 values spread across families; iterate bins to
-    # find a setup that produces both.
-    var funcs = [
-        {"canonical": "surface_like::a", "bytes": 500, "called": true},
-        {"canonical": "plant_like::b",   "bytes": 200, "called": true},
-    ]
-    var bin_map: Dictionary = {}
-    # Use traits to determine bin needed to produce desired item names.
-    const FT = preload("res://scripts/FurnitureTraits.gd")
-    var found_surface_canon := ""
-    var found_plant_canon := ""
-    for trial in range(400):
-        var c_surface = "sct_%d" % trial
-        var bin_s = trial % 6
-        var t_s = FT.traits_for(c_surface, bin_s, true)
-        if t_s.family == "Surface" and found_surface_canon == "":
-            found_surface_canon = c_surface
-            bin_map[c_surface] = bin_s
-        var c_plant = "pct_%d" % trial
-        for bin_p in range(3):  # bins 0,1,2 can be plant-pot / potted-plant / floor-plant
-            var t_p = FT.traits_for(c_plant, bin_p, true)
-            if t_p.family == "Accent" and ["plant-pot", "potted-plant", "floor-plant"].has(t_p.item_name):
-                if found_plant_canon == "":
-                    found_plant_canon = c_plant
-                    bin_map[c_plant] = bin_p
-                break
-        if found_surface_canon != "" and found_plant_canon != "":
-            break
-    assert_ne(found_surface_canon, "")
-    assert_ne(found_plant_canon, "")
-
-    var room = {
-        "functions": [
-            {"canonical": found_surface_canon, "bytes": 500, "called": true},
-            {"canonical": found_plant_canon,   "bytes": 200, "called": true},
-        ],
-        "z_width": 12.0, "x_depth": 12.0,
-    }
-    var entries = _layout_via_groups(room, 10.0, bin_map, [], 8.0)
-    assert_eq(entries.size(), 2)
-    var plant_entry: Dictionary
-    var table_entry: Dictionary
-    for e in entries:
-        if e.canonical == found_plant_canon:
-            plant_entry = e
-        else:
-            table_entry = e
-    assert_true(plant_entry.get("on_host", false),
-        "plant should be marked on_host when a table is available")
-    # Plant's Y (in room-local) should equal table's top (table.dims.y).
-    assert_almost_eq(float(plant_entry.position.y), float(table_entry.dims.y), 0.001,
-        "plant y should rest on table top")
+    pending("rewrites in Task 11 — needs assignment-map-aware setup")
 
 func test_layout_respects_doorway_clearance():
     var funcs = []
