@@ -61,7 +61,7 @@ const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 const _FurnitureMesh   = preload("res://scripts/FurnitureMesh.gd")
 
-const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.25
+const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.05
 const SIZE_ALPHA_DEFAULT: float = 1.0
 
 var _furniture_fill_factor: float = FURNITURE_FILL_FACTOR_DEFAULT
