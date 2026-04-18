@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-18
 **Status:** Draft, pending user review
-**Scope:** The renderer's first treatment of `room.functions[]` from scene.json v1, plus the analyzer pass that finally populates per-symbol import information. Adds 24 procedurally-built furniture meshes per the §4.3 trait slots, scattered-placement layout with derived `furniture_bytes_per_voxel` calibration, and a called/uncalled visual split (dusty + cobwebs for dead code). Extends the TS analyzer to compute a project-wide symbol-consumer index in one pass, which unlocks shared-utility duplication (spec §3.4/§5.6), correct `called` flags, and `used_exports`/`total_exports` per dep. Includes the retroactive upgrade of boxes to the **partially-unpacked** visual when `used_exports < total_exports`. Source view only.
+**Scope:** The renderer's first treatment of `room.functions[]` from scene.json v1, plus the analyzer pass that finally populates per-symbol import information. Ships the full furniture *pipeline* — scattered placement with derived `furniture_bytes_per_voxel` calibration, α-curve size bins, trait derivation, wear-for-dead-code — using **placeholder meshes** (family-colored prisms with item labels) for v1. Silhouette design for the 24 items is a separate downstream session. Extends the TS analyzer to compute a project-wide symbol-consumer index in one pass, which unlocks shared-utility duplication (spec §3.4/§5.6), correct `called` flags, and `used_exports`/`total_exports` per dep. Includes the retroactive upgrade of boxes to the **partially-unpacked** visual when `used_exports < total_exports`. Source view only.
 
 This spec follows the palace-model spec (`2026-04-17-codepalace-palace-model-design.md`) §4.3 for furniture trait slots, and closely parallels the boxes spec (`2026-04-18-codepalace-boxes-design.md`) for architectural structure (Traits / Layout / Mesh triplet, derived-bpv calibration, DbC-at-boundaries).
 
@@ -48,7 +48,7 @@ The palace model spec §3.4 and §5.6 further require that **a function imported
   - `used_exports` / `total_exports` per dep entry.
 - **Partially-unpacked box upgrade** — `BoxMesh.gd` renders the Marie Kondo visual (items lifted out of the carton onto adjacent floor) when `used_exports < total_exports`. Activates slot 7's reserved `partially-open` value.
 - **HUD additions**: `furniture_fill_factor` and `size_alpha` sliders.
-- **24 primitive-composition mesh builders** in `FurnitureMesh.gd`, one per palette item.
+- **Placeholder mesh builder** in `FurnitureMesh.gd` (§4.6) — family-colored labeled prism, wear overlay active. Interface designed so the downstream silhouette session replaces the body without touching callers. The 24 per-item silhouette builders themselves are out of scope for this phase.
 
 ### 3.2 Out of scope (deferred)
 
@@ -61,6 +61,7 @@ The palace model spec §3.4 and §5.6 further require that **a function imported
 - **Intra-room call graph.** Which function calls which, inside a room. v1 still tracks file-level imports only.
 - **Types / interfaces / enums as furniture.** Compile-time constructs. Excluded from the function list.
 - **Transitive re-export resolution.** If `foo.ts` re-exports from `bar.ts` which re-exports from `baz.ts`, the analyzer resolves the first hop only. Good enough for the shared-utility visual; deeper chasing is deferred.
+- **24 recognizable silhouette mesh builders.** v1 ships **placeholder meshes** — prisms sized by each item's aspect ratio, colored per family, with item-name Label3D and the wear overlay applied. The 24 proper silhouette builders (what primitives compose a folding-chair vs a dining-chair vs a dresser, etc.) is a separate downstream session. The `FurnitureMesh.gd` interface is designed so the placeholder can be swapped for real builders without touching other units.
 - **Shipped view.** Source view only.
 
 ---
@@ -113,6 +114,19 @@ Fully-used deps (`used_exports == total_exports`) render as the regular open car
 ### 4.5 Empty room (no functions)
 
 The floor stays bare except for any boxes at the back wall. A room with exported types/interfaces only (now excluded from the function list) genuinely has no first-party runtime code and should look empty. This is correct.
+
+### 4.6 Placeholder meshes (v1 rendering)
+
+Each of the 24 items renders as a **rectangular prism** sized by the item's aspect-ratio triplet (§5.2), with:
+
+- **Family color** — each family has a base color (Seating: warm tan; Surface: cool wood brown; Storage: dark oak; Accent: olive/sage green). Slot 2 primary-color and slot 4 accent still vary within the family tone so individual pieces are distinguishable.
+- **Material appearance** — slot 3 still modulates surface finish (matte/satin/lacquer) via StandardMaterial3D parameters, no texture swapping required.
+- **Item-name Label3D** — floats above the prism at eye level, billboarded, carries the palette-item name (e.g. `"armchair"`, `"palace-long-table"`). Label face-up, same style as room-label convention.
+- **Wear overlay** — fully active in v1. Dust + cobwebs apply to dead-code prisms exactly as specified in §4.3.
+
+The placeholder is enough to validate every piece of this phase's machinery — families are distinguishable, sizes are correct, wear reads, shared-utility chairs look identical across rooms. Only the *silhouette recognizability* (chair vs table vs shelf) is deferred to the silhouette-design session.
+
+`FurnitureMesh.build(item_name, dims, traits)` dispatches internally: in v1 it calls a single `build_placeholder(item_name, dims, traits)` function regardless of `item_name`. The downstream silhouette session replaces the dispatcher's body with per-item builders while preserving the same interface.
 
 ---
 
@@ -365,7 +379,7 @@ If `foo.ts` does `export { eciesDecrypt } from './crypto'` (pure re-export), the
 2. **NEW: Size-bin calibration.** Gather all unique function canonicals across all rooms. Sort bytes. Compute α-curve bin for each. Store in `_function_bin_map: Dictionary`. O(unique functions).
 3. **NEW: Furniture calibration.** For each room, compute `funcs_density`. Find max. Compute `furniture_bytes_per_voxel`. O(rooms × functions).
 4. **NEW: Per-room furniture layout.** Sort room functions bytes-desc. Scatter-place each using §8 algorithm. Emit `(position, yaw, dims, traits, canonical, called)` tuples per room. O(functions × retries).
-5. **NEW: Per-furniture mesh build.** For each placed item, derive traits (§9), call the appropriate `build_<item>(dims, traits, wear)` from `FurnitureMesh.gd`, parent under `_palace_root`. O(functions).
+5. **NEW: Per-furniture mesh build.** For each placed item, derive traits (§9), call `FurnitureMesh.build(item_name, dims, traits)`, parent under `_palace_root`. O(functions). In v1, `build` dispatches to a single `build_placeholder` that emits a family-colored labeled prism (§4.6); the silhouette-design session replaces the dispatcher with 24 per-item builders.
 6. **NEW: Box partial-unpacked upgrade.** In the existing box-mesh step, for each dep with `used_exports < total_exports`, render lifted-out items alongside the carton. No new pass; inline extension to the existing pass.
 
 All new geometry parents under `_palace_root` so HUD slider changes rebuild cleanly.
@@ -375,7 +389,7 @@ All new geometry parents under `_palace_root` so HUD slider changes rebuild clea
 **New:**
 - `phase2/scripts/FurnitureTraits.gd` — hash → 8 slots, palette tables, item resolver `(family, bin) → item_name`, trait derivation.
 - `phase2/scripts/FurnitureLayout.gd` — `compute_bin_map`, `compute_calibration`, `layout_room`.
-- `phase2/scripts/FurnitureMesh.gd` — 24 builder functions + wear overlay application.
+- `phase2/scripts/FurnitureMesh.gd` — `build(item_name, dims, traits)` dispatcher + `build_placeholder(...)` v1 implementation (family-colored prism + Label3D + wear overlay). 24 proper silhouette builders are a downstream session.
 
 **Modified:**
 - `phase2/scripts/PalaceRenderer.gd` — add `_populate_room_furniture(room_node, room_dict, layout)` called from `_build_side` per room. Add `furniture_fill_factor`, `size_alpha` HUD sliders.
@@ -465,7 +479,7 @@ Following the user's DbC practice (architecture-level, boundary-focused; not fun
 - Identical `(canonical, bin, called)` → identical traits across runs, machines, scenes.
 - Derivation independent of renderer state — no globals, no time, no random.
 
-### 12.5 Unit E — Furniture Mesh
+### 12.5 Unit E — Furniture Mesh (v1: placeholder; silhouette-session will replace)
 
 **Boundary:** `FurnitureMesh.build(item_name: String, dims: Vector3, traits: Dictionary) → Node3D`.
 
@@ -474,13 +488,17 @@ Following the user's DbC practice (architecture-level, boundary-focused; not fun
 - All three `dims` components positive.
 - `traits` is a fully-resolved dictionary from Unit D.
 
-**Postconditions:**
-- Returns a Node3D whose bounding box matches `dims` (within silhouette tolerance).
+**Postconditions (v1):**
+- Returns a Node3D whose bounding box matches `dims`.
+- Mesh is a prism colored by `traits.family` base color, modulated by slot 2 primary, slot 4 accent, slot 3 material finish.
+- Item-name `Label3D` attached, billboarded.
 - Wear layer (dust + cobwebs) applied iff `traits.wear == abandoned`.
-- Silhouette is unambiguously the named item from any reasonable camera angle.
+
+**Postconditions (silhouette-session, downstream):** same as above, plus: silhouette is unambiguously the named item from any reasonable camera angle. This postcondition is **intentionally deferred** in v1 — the placeholder does not need to look like a chair.
 
 **Invariants:**
 - Local origin at the footprint corner closest to `+z` and `-x` (convention matching boxes).
+- Interface (`build` signature + return contract) is stable across v1 and silhouette-session — consumers of `FurnitureMesh.build` don't change when placeholders are replaced.
 - Mesh resources are shareable across identical-traits instances if later optimization requires.
 
 ### 12.6 Unit F — Analyzer Symbol-Consumer Index
@@ -535,12 +553,15 @@ Following the user's DbC practice (architecture-level, boundary-focused; not fun
 
 ### 13.3 Visual verification (Godot live-reload)
 
-Per the hot-reload memory, the user runs Godot in `-r` mode. Furniture visibility is verified by editing GDScript, switching to the open Godot window, and reloading.
+Per the hot-reload memory, the user runs Godot in `-r` mode. Placeholder-mesh visibility is verified by editing GDScript, switching to the open Godot window, and reloading.
 
-Calibration targets:
+v1 visual checks (verifiable with placeholder meshes, no silhouette design required):
 
-- **Cardano scene.** `src/` (heaviest room) shows a spread of furniture alongside its @noble/curves box. Shared utilities from `src/crypto.ts` appear as identical chairs in every consumer room. Dead code — pick a known-uncalled export and verify dust + cobwebs.
-- **OPNet scene.** Similar check. Some rooms have many duplicated @btc-vision imports now newly visible as partial-unpacked boxes (if any btc-vision symbols are imported but the dep has larger total_exports).
+- **Cardano scene.** `src/` (heaviest room) shows a spread of family-colored prisms alongside its @noble/curves box. Prism sizes scale with function bytes. Shared utilities from `src/crypto.ts` appear as identical (same family colour + same label) prisms in every consumer room. Dead code — pick a known-uncalled export and verify dust + cobwebs render on its prism.
+- **OPNet scene.** Similar check. Some rooms should have partial-unpacked boxes (items lifted out alongside carton) if any @btc-vision or `opnet` symbols are imported with `used_exports < total_exports`.
+- **HUD sliders.** `furniture_fill_factor` changes prism crowding uniformly; `size_alpha` shifts the bin distribution visibly.
+
+Silhouette-recognizability checks ("this looks like a chair vs a desk") are deferred to the silhouette-design session; v1's placeholder only validates the pipeline.
 
 ### 13.4 Headless smoke test
 
@@ -556,7 +577,7 @@ Calibration targets:
 | Default `size_alpha` | First live-iteration session | 1.0; tune against observed function-byte distributions |
 | Palette curation for slots 2–4 | Implementation | Start with 16-entry tables reusing box-palette design patterns; iterate when in-room |
 | Cobweb density (one per piece vs a few per piece) | Implementation | One to two per piece; "sparse, not Halloween" |
-| Item builder mesh fidelity | Implementation | Primitive composition recognizably evocative; not pixel-accurate furniture |
+| Item builder mesh fidelity | **Silhouette-design session (downstream)** | Placeholder prisms in v1; per-item silhouette design happens in a separate session once the pipeline is live and calibrated |
 | Entry-point detection robustness | Analyzer implementation | Start with package.json `bin`/`main`/`exports`; extend if false-negatives appear |
 | `total_exports` fallback when entry file can't be parsed | Analyzer implementation | Return null; renderer treats null as "unknown, render as fully-opened carton" |
 | Re-export chain collapse | Future phase | First-hop only in v1; full chasing deferred |
@@ -575,23 +596,30 @@ Calibration targets:
 - A dep with `used_exports < total_exports` renders as a carton with items lifted out onto the floor.
 - All 50+ existing GUT tests pass; new tests for Units A–D/F pass; TS analyzer tests pass including new ones for the symbol index.
 
-### 15.2 Experiential (the real point)
+### 15.2 Experiential — achievable with v1 placeholders
 
-- Walking into `src/` of cardano reveals first-party code as visible furniture alongside the @noble/curves box. The room now reads as *"a workshop with a lot of imported material,"* not *"a closet with one huge box."*
-- A shared utility imported into 4 rooms is immediately recognizable as the same chair — *"oh, there it is again."*
-- A dusty-cobwebbed chair in a corner of a room is unmistakable. The reader's gut response is *"this is dead code."*
+- Walking into `src/` of cardano reveals first-party code as visible furniture alongside the @noble/curves box. The room no longer reads as *"a closet with one huge box."*
+- A shared utility imported into 4 rooms is immediately recognizable as the same prism in each (same family colour, same item-label) — *"oh, there it is again."*
+- A dusty-cobwebbed prism in a corner is unmistakable. The reader's gut response is *"this is dead code."*
 - Marie Kondo boxes read at a glance: carton + a small cluster of items beside it = *"only a couple of things from this dep actually made it to the shelves."*
 - HUD sliders feel intuitive — `size_alpha` fans the distribution across bins, `furniture_fill_factor` tunes crowding without surprise rebalance.
+
+### 15.3 Experiential — deferred to the silhouette-design session
+
+- *"A couch feels different from a dining-chair."* Not true with placeholders; both are rectangular prisms sized differently.
+- *"This room has 3 desks and a couch"* as an at-a-glance read of code shape. Requires recognizable silhouettes.
+- The *"walking through a lived-in workshop / abandoned library / organized study"* emotional register — the atmosphere the vision doc calls for. Placeholders get the structure right; they don't get the *feel* right. That's the silhouette session's job.
 
 ---
 
 ## 16. Phase plan (downstream from this spec)
 
 1. **This spec** — approved and committed.
-2. **Implementation plan** (writing-plans skill) — translates §11 file changes into ordered tasks with TDD where applicable. Analyzer work first (feeds the renderer), renderer triplet second, HUD + live-iteration last.
-3. **Implement and live-iterate** — build Units A–G, calibrate against cardano + opnet, tune `furniture_fill_factor` and `size_alpha`, lock palettes.
+2. **Implementation plan** (writing-plans skill) — translates §11 file changes into ordered tasks with TDD where applicable. Analyzer work first (feeds the renderer), renderer triplet second, HUD + live-iteration last. `FurnitureMesh.gd` ships only the placeholder builder.
+3. **Implement and live-iterate (phase 2.5)** — build Units A–D + F + G, placeholder Unit E, calibrate against cardano + opnet, tune `furniture_fill_factor` and `size_alpha`, lock palettes for slots 2–4/7.
 4. **Memory updates** — record chosen defaults, palette decisions, and any placement tweaks as project memories alongside the existing sizing/box memories.
-5. **Paintings phase** (next) — the reserved display/showcase vocabulary (posters, frames, trinket-shelves, bookshelves, vitrines, gallery-cabinets) ships as paintings for non-code assets.
+5. **Silhouette-design session (phase 2.5.1 — separate session)** — design the 24 per-item primitive compositions: what boxes/cylinders/cones make a folding-chair vs a palace-long-table vs a sculpture. Iterate each against the live scene using hot-reload. `FurnitureMesh.build`'s interface is unchanged; only the dispatcher body expands. The pipeline is already validated by that point, so the session is pure mesh craft.
+6. **Paintings phase** — the reserved display/showcase vocabulary (posters, frames, trinket-shelves, bookshelves, vitrines, gallery-cabinets) ships as paintings for non-code assets.
 
 ---
 
