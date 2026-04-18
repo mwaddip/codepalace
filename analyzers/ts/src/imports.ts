@@ -2,8 +2,8 @@
 import { Project } from "ts-morph";
 
 export type ImportSpec =
-  | { kind: "local"; specifier: string }
-  | { kind: "external"; specifier: string };
+  | { kind: "local"; specifier: string; names: string[] }
+  | { kind: "external"; specifier: string; names: string[] };
 
 export interface FileImports {
   file: string;
@@ -27,7 +27,19 @@ export function parseImports(files: string[]): FileImports[] {
     for (const imp of sf.getImportDeclarations()) {
       const spec = imp.getModuleSpecifierValue();
       const isLocal = spec.startsWith(".") || spec.startsWith("/");
-      imports.push({ kind: isLocal ? "local" : "external", specifier: spec });
+      const names: string[] = [];
+      const defaultImport = imp.getDefaultImport();
+      if (defaultImport) names.push("default");
+      const namespaceImport = imp.getNamespaceImport();
+      if (namespaceImport) names.push("*");
+      for (const named of imp.getNamedImports()) {
+        names.push(named.getName());
+      }
+      imports.push({
+        kind: isLocal ? "local" : "external",
+        specifier: spec,
+        names,
+      });
     }
     const exports = Array.from(sf.getExportedDeclarations().keys());
     results.push({ file: f, imports, exports });
