@@ -242,137 +242,328 @@ static func layout_room(
     assert(room_dims.x > 0.0 and room_dims.y > 0.0,
         "room_dims must be positive; pass Vector2(x_depth, z_width)")
 
-    var x_depth: float = room_dims.x
-    var z_width: float = room_dims.y
-
     var entries: Array = []
-    var avail_x_min = WALL_PADDING
-    var avail_x_max = x_depth - WALL_PADDING
-    var avail_z_min = WALL_PADDING
-    var avail_z_max = z_width - WALL_PADDING
+    var unclaimed_tables: Array = []
 
     var forbidden: Array = []
     forbidden.append_array(box_obstacles)
     forbidden.append_array(doorways)
 
-    # Flatten groups into a per-member processing list, bytes-desc.
-    # Members are already enriched with family/bin/item_name/size_modulation.
-    var flat: Array = []
-    for g in groups:
-        flat.append(g.anchor)
-        for s in g.satellites:
-            flat.append(s)
-    flat.sort_custom(func(a, b): return a.bytes > b.bytes)
+    # Sort groups by total bytes desc (anchor + satellites).
+    var sorted_groups = groups.duplicate()
+    sorted_groups.sort_custom(func(a, b):
+        var ta: int = int(a.anchor.bytes)
+        for s in a.satellites: ta += int(s.bytes)
+        var tb: int = int(b.anchor.bytes)
+        for s in b.satellites: tb += int(s.bytes)
+        return ta > tb
+    )
 
-    var plants: Array = []
-    var non_plants: Array = []
-    for m in flat:
-        if _is_plant_item(m.item_name):
-            plants.append(m)
-        else:
-            non_plants.append(m)
-    var processing: Array = []
-    processing.append_array(non_plants)
-    processing.append_array(plants)
+    # Plants post-process after all tables exist — regardless of group tier.
+    var plant_members: Array = []
 
-    var unclaimed_tables: Array = []
+    for g in sorted_groups:
+        match g.tier:
+            "composite":
+                # Composites never contain plant items (chair-shaped satellites only).
+                _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+            "cluster":
+                # Task 8 replaces with biased-seed cluster logic; for now scatter each member.
+                if _is_plant_item(g.anchor.item_name):
+                    plant_members.append(g.anchor)
+                else:
+                    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                for s in g.satellites:
+                    if _is_plant_item(s.item_name):
+                        plant_members.append(s)
+                    else:
+                        _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+            _:  # scatter
+                if _is_plant_item(g.anchor.item_name):
+                    plant_members.append(g.anchor)
+                else:
+                    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
 
-    for m in processing:
-        var canonical: String = m.canonical
-        var family: String = m.family
-        var item_name: String = m.item_name
-
-        if _is_plant_item(item_name) and not unclaimed_tables.is_empty():
-            var table_idx: int = unclaimed_tables.pop_front()
-            var table: Dictionary = entries[table_idx]
-            var raw_dims: Vector3 = _compute_dims(float(m.bytes), item_name, bpv, float(m.size_modulation))
-            var max_w: float = table.footprint.x * 0.45
-            var max_d: float = table.footprint.y * 0.45
-            var max_h: float = clamp(min(table.footprint.x, table.footprint.y) * 0.8, 0.3, 1.2)
-            var sx: float = min(1.0, max_w / max(raw_dims.x, 0.001))
-            var sy: float = min(1.0, max_h / max(raw_dims.y, 0.001))
-            var sz: float = min(1.0, max_d / max(raw_dims.z, 0.001))
-            var s: float = min(sx, min(sy, sz))
-            var plant_dims: Vector3 = raw_dims * s
-            var table_cx: float = table.position.x + table.footprint.x / 2.0
-            var table_cz: float = table.position.z + table.footprint.y / 2.0
-            entries.append({
-                "position": Vector3(
-                    table_cx - plant_dims.x / 2.0,
-                    table.dims.y,
-                    table_cz - plant_dims.z / 2.0,
-                ),
-                "yaw": 0.0,
-                "dims": plant_dims,
-                "footprint": Vector2(plant_dims.x, plant_dims.z),
-                "canonical": canonical,
-                "traits_input": canonical,
-                "called": m.called,
-                "on_host": true,
-            })
-            continue
-
-        var dims = _compute_dims(float(m.bytes), item_name, bpv, float(m.size_modulation))
-        if dims.y > room_h - 0.4:
-            var new_h = room_h - 0.4
-            var ratio = new_h / dims.y
-            dims.y = new_h
-            var factor = 1.0 / sqrt(max(ratio, 0.001))
-            dims.x *= factor
-            dims.z *= factor
-
-        var seeds = _seeds_from_canonical(canonical)
-        var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
-
-        var yaw_idx: int = int(floor(yaw_seed * 4.0))
-        var yaw: float = float(yaw_idx) * 90.0
-        var fp_x: float = dims.x if yaw_idx % 2 == 0 else dims.z
-        var fp_z: float = dims.z if yaw_idx % 2 == 0 else dims.x
-
-        var placed = false
-        for retry in range(MAX_RETRIES):
-            var avail_x_range = max(0.0, avail_x_max - avail_x_min - fp_x)
-            var avail_z_range = max(0.0, avail_z_max - avail_z_min - fp_z)
-            if avail_x_range <= 0.0 or avail_z_range <= 0.0:
-                break
-            var px = avail_x_min + x_seed * avail_x_range
-            var pz = avail_z_min + z_seed * avail_z_range
-            var collides = false
-            for e in entries:
-                var ex = e.position.x; var ez = e.position.z
-                var ew = e.footprint.x + ITEM_GAP; var ed = e.footprint.y + ITEM_GAP
-                var overlap_x = (px < ex + ew) and (ex < px + fp_x + ITEM_GAP)
-                var overlap_z = (pz < ez + ed) and (ez < pz + fp_z + ITEM_GAP)
-                if overlap_x and overlap_z:
-                    collides = true
-                    break
-            if not collides:
-                for rect in forbidden:
-                    var rx1 = rect.position.x; var rz1 = rect.position.y
-                    var rx2 = rx1 + rect.size.x; var rz2 = rz1 + rect.size.y
-                    var overlap_rx = (px < rx2) and (rx1 < px + fp_x)
-                    var overlap_rz = (pz < rz2) and (rz1 < pz + fp_z)
-                    if overlap_rx and overlap_rz:
-                        collides = true
-                        break
-            if not collides:
-                entries.append({
-                    "position": Vector3(px, 0.0, pz),
-                    "yaw": yaw,
-                    "dims": dims,
-                    "footprint": Vector2(fp_x, fp_z),
-                    "canonical": canonical,
-                    "traits_input": canonical,
-                    "called": m.called,
-                    "on_host": false,
-                })
-                if family == "Surface":
-                    unclaimed_tables.append(entries.size() - 1)
-                placed = true
-                break
-            var r = _retry_seeds(x_seed, z_seed, retry)
-            x_seed = r[0]; z_seed = r[1]
-        if not placed:
-            push_warning("FurnitureLayout: dropped %s after %d retries" % [canonical, MAX_RETRIES])
+    for m in plant_members:
+        _place_plant(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
 
     return entries
+
+# -----------------------------------------------------------------------------
+# Placement helpers (Task 6)
+# -----------------------------------------------------------------------------
+
+static func _place_scatter(
+    m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
+    forbidden: Array, room_h: float, room_dims: Vector2
+) -> void:
+    var canonical: String = m.canonical
+    var dims = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    if dims.y > room_h - 0.4:
+        var new_h = room_h - 0.4
+        var ratio = new_h / dims.y
+        dims.y = new_h
+        var factor = 1.0 / sqrt(max(ratio, 0.001))
+        dims.x *= factor
+        dims.z *= factor
+
+    var seeds = _seeds_from_canonical(canonical)
+    var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
+
+    var yaw_idx: int = int(floor(yaw_seed * 4.0))
+    var yaw: float = float(yaw_idx) * 90.0
+    var fp_x: float = dims.x if yaw_idx % 2 == 0 else dims.z
+    var fp_z: float = dims.z if yaw_idx % 2 == 0 else dims.x
+
+    var avail_x_min = WALL_PADDING
+    var avail_x_max = room_dims.x - WALL_PADDING
+    var avail_z_min = WALL_PADDING
+    var avail_z_max = room_dims.y - WALL_PADDING
+
+    for retry in range(MAX_RETRIES):
+        var avail_x_range = max(0.0, avail_x_max - avail_x_min - fp_x)
+        var avail_z_range = max(0.0, avail_z_max - avail_z_min - fp_z)
+        if avail_x_range <= 0.0 or avail_z_range <= 0.0:
+            break
+        var px = avail_x_min + x_seed * avail_x_range
+        var pz = avail_z_min + z_seed * avail_z_range
+        if _rect_collides(px, pz, fp_x, fp_z, entries, forbidden):
+            var r = _retry_seeds(x_seed, z_seed, retry)
+            x_seed = r[0]; z_seed = r[1]
+            continue
+        entries.append({
+            "position": Vector3(px, 0.0, pz),
+            "yaw": yaw,
+            "dims": dims,
+            "footprint": Vector2(fp_x, fp_z),
+            "canonical": canonical,
+            "traits_input": canonical,
+            "called": m.called,
+            "on_host": false,
+        })
+        if m.family == "Surface":
+            unclaimed_tables.append(entries.size() - 1)
+        return
+    push_warning("FurnitureLayout: dropped %s after %d retries" % [canonical, MAX_RETRIES])
+
+# Collision check: returns true if rect (px, pz, fp_x, fp_z) overlaps any entry
+# (with ITEM_GAP padding) or any rect in `forbidden`.
+static func _rect_collides(px: float, pz: float, fp_x: float, fp_z: float,
+                            entries: Array, forbidden: Array) -> bool:
+    for e in entries:
+        var ex = e.position.x; var ez = e.position.z
+        var ew = e.footprint.x + ITEM_GAP; var ed = e.footprint.y + ITEM_GAP
+        var overlap_x = (px < ex + ew) and (ex < px + fp_x + ITEM_GAP)
+        var overlap_z = (pz < ez + ed) and (ez < pz + fp_z + ITEM_GAP)
+        if overlap_x and overlap_z:
+            return true
+    for rect in forbidden:
+        var rx1 = rect.position.x; var rz1 = rect.position.y
+        var rx2 = rx1 + rect.size.x; var rz2 = rz1 + rect.size.y
+        var overlap_rx = (px < rx2) and (rx1 < px + fp_x)
+        var overlap_rz = (pz < rz2) and (rz1 < pz + fp_z)
+        if overlap_rx and overlap_rz:
+            return true
+    return false
+
+# Composite placement (spec §5.1). Emits N+1 entries sharing composite_id.
+# If placement fails after MAX_RETRIES, drops with a warning — Task 7 replaces
+# with cluster fallback.
+static func _place_composite(
+    g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
+    forbidden: Array, room_h: float, room_dims: Vector2
+) -> void:
+    var anchor: Dictionary = g.anchor
+    var satellites: Array = g.satellites
+
+    var anchor_dims: Vector3 = _compute_dims(
+        float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation)
+    )
+    if anchor_dims.y > room_h - 0.4:
+        anchor_dims.y = room_h - 0.4
+
+    var sat_dims: Array = []
+    for s in satellites:
+        var d: Vector3 = _compute_dims(float(s.bytes), s.item_name, bpv, float(s.size_modulation))
+        if d.y > room_h - 0.4:
+            d.y = room_h - 0.4
+        sat_dims.append(d)
+
+    var sat_for_reserve: Array = []
+    for d in sat_dims:
+        sat_for_reserve.append({"dims": d})
+    var chair_reserve: float = _composite_chair_reserve(sat_for_reserve)
+
+    var bbox_x: float = anchor_dims.x + 2.0 * chair_reserve
+    var bbox_z: float = anchor_dims.z + 2.0 * chair_reserve
+
+    var seeds = _seeds_from_canonical(anchor.canonical)
+    var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
+    var yaw_idx: int = int(floor(yaw_seed * 4.0))
+    var yaw: float = float(yaw_idx) * 90.0
+    var fp_x: float = bbox_x if yaw_idx % 2 == 0 else bbox_z
+    var fp_z: float = bbox_z if yaw_idx % 2 == 0 else bbox_x
+
+    var avail_x_min = WALL_PADDING
+    var avail_x_max = room_dims.x - WALL_PADDING
+    var avail_z_min = WALL_PADDING
+    var avail_z_max = room_dims.y - WALL_PADDING
+
+    var placed: bool = false
+    var composite_min_x: float = 0.0
+    var composite_min_z: float = 0.0
+    for retry in range(MAX_RETRIES):
+        var avail_x_range = max(0.0, avail_x_max - avail_x_min - fp_x)
+        var avail_z_range = max(0.0, avail_z_max - avail_z_min - fp_z)
+        if avail_x_range <= 0.0 or avail_z_range <= 0.0:
+            break
+        var px = avail_x_min + x_seed * avail_x_range
+        var pz = avail_z_min + z_seed * avail_z_range
+        if not _rect_collides(px, pz, fp_x, fp_z, entries, forbidden):
+            composite_min_x = px
+            composite_min_z = pz
+            placed = true
+            break
+        var r = _retry_seeds(x_seed, z_seed, retry)
+        x_seed = r[0]; z_seed = r[1]
+
+    if not placed:
+        push_warning("FurnitureLayout: composite %s dropped (Task 7 adds cluster fallback)" % anchor.canonical)
+        return
+
+    var composite_id: String = "composite:" + anchor.canonical
+    var chair_positions: Array = _composite_chair_positions(
+        anchor.item_name, Vector2(anchor_dims.x, anchor_dims.z),
+        chair_reserve, satellites.size()
+    )
+
+    # Anchor's unrotated corner within composite bbox.
+    var anchor_local := Vector2(chair_reserve, chair_reserve)
+    var anchor_rot_corner = _rotate_footprint_local(
+        anchor_local, Vector2(anchor_dims.x, anchor_dims.z), yaw_idx, bbox_x, bbox_z
+    )
+    var anchor_world_pos = Vector3(
+        composite_min_x + anchor_rot_corner.x,
+        0.0,
+        composite_min_z + anchor_rot_corner.y
+    )
+    var anchor_fp_x = anchor_dims.x if yaw_idx % 2 == 0 else anchor_dims.z
+    var anchor_fp_z = anchor_dims.z if yaw_idx % 2 == 0 else anchor_dims.x
+    entries.append({
+        "position": anchor_world_pos,
+        "yaw": yaw,
+        "dims": anchor_dims,
+        "footprint": Vector2(anchor_fp_x, anchor_fp_z),
+        "canonical": anchor.canonical,
+        "traits_input": anchor.canonical,
+        "called": anchor.called,
+        "on_host": false,
+        "composite_id": composite_id,
+    })
+    unclaimed_tables.append(entries.size() - 1)
+
+    for i in range(chair_positions.size()):
+        var cp: Dictionary = chair_positions[i]
+        var sat: Dictionary = satellites[i]
+        var sdims: Vector3 = sat_dims[i]
+
+        # Chair AABB within its cr × cr slot — depends on chair_local_yaw.
+        var cly: int = int(cp.yaw)
+        var chair_slot_fp_x: float
+        var chair_slot_fp_z: float
+        if cly % 180 == 0:
+            chair_slot_fp_x = sdims.x
+            chair_slot_fp_z = sdims.z
+        else:
+            chair_slot_fp_x = sdims.z
+            chair_slot_fp_z = sdims.x
+
+        var chair_local := Vector2(
+            cp.position.x + (chair_reserve - chair_slot_fp_x) / 2.0,
+            cp.position.y + (chair_reserve - chair_slot_fp_z) / 2.0,
+        )
+        var chair_rot_corner = _rotate_footprint_local(
+            chair_local, Vector2(chair_slot_fp_x, chair_slot_fp_z),
+            yaw_idx, bbox_x, bbox_z
+        )
+        var chair_world = Vector3(
+            composite_min_x + chair_rot_corner.x,
+            0.0,
+            composite_min_z + chair_rot_corner.y
+        )
+        var chair_world_yaw: float = fposmod(yaw + cp.yaw, 360.0)
+
+        var world_fp_x: float
+        var world_fp_z: float
+        if yaw_idx % 2 == 0:
+            world_fp_x = chair_slot_fp_x
+            world_fp_z = chair_slot_fp_z
+        else:
+            world_fp_x = chair_slot_fp_z
+            world_fp_z = chair_slot_fp_x
+
+        entries.append({
+            "position": chair_world,
+            "yaw": chair_world_yaw,
+            "dims": sdims,
+            "footprint": Vector2(world_fp_x, world_fp_z),
+            "canonical": sat.canonical,
+            "traits_input": sat.canonical,
+            "called": sat.called,
+            "on_host": false,
+            "composite_id": composite_id,
+        })
+
+# Rotate the unrotated-local top-left corner (local_pos) of a rect with dims
+# (local_dims) by yaw_idx × 90° inside an unrotated bbox (bbox_x, bbox_z).
+# Returns the rotated rect's top-left corner in the rotated-frame.
+static func _rotate_footprint_local(
+    local_pos: Vector2, local_dims: Vector2, yaw_idx: int,
+    bbox_x: float, bbox_z: float
+) -> Vector2:
+    var x = local_pos.x
+    var z = local_pos.y
+    var w = local_dims.x
+    var h = local_dims.y
+    match yaw_idx:
+        0: return Vector2(x, z)
+        1: return Vector2(bbox_z - z - h, x)
+        2: return Vector2(bbox_x - x - w, bbox_z - z - h)
+        3: return Vector2(z, bbox_x - x - w)
+    return Vector2(x, z)
+
+# Plant placement — landing on an unclaimed table or falling through to scatter.
+static func _place_plant(
+    m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
+    forbidden: Array, room_h: float, room_dims: Vector2
+) -> void:
+    if unclaimed_tables.is_empty():
+        _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        return
+    var table_idx: int = unclaimed_tables.pop_front()
+    var table: Dictionary = entries[table_idx]
+    var raw_dims: Vector3 = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    var max_w: float = table.footprint.x * 0.45
+    var max_d: float = table.footprint.y * 0.45
+    var max_h: float = clamp(min(table.footprint.x, table.footprint.y) * 0.8, 0.3, 1.2)
+    var sx: float = min(1.0, max_w / max(raw_dims.x, 0.001))
+    var sy: float = min(1.0, max_h / max(raw_dims.y, 0.001))
+    var sz: float = min(1.0, max_d / max(raw_dims.z, 0.001))
+    var s: float = min(sx, min(sy, sz))
+    var plant_dims: Vector3 = raw_dims * s
+    var table_cx: float = table.position.x + table.footprint.x / 2.0
+    var table_cz: float = table.position.z + table.footprint.y / 2.0
+    entries.append({
+        "position": Vector3(
+            table_cx - plant_dims.x / 2.0,
+            table.dims.y,
+            table_cz - plant_dims.z / 2.0,
+        ),
+        "yaw": 0.0,
+        "dims": plant_dims,
+        "footprint": Vector2(plant_dims.x, plant_dims.z),
+        "canonical": m.canonical,
+        "traits_input": m.canonical,
+        "called": m.called,
+        "on_host": true,
+    })

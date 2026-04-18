@@ -324,3 +324,66 @@ func test_chair_positions_fewer_than_capacity_fills_long_sides_first():
     assert_eq(positions[0].yaw, 270.0)
     assert_eq(positions[1].yaw, 270.0)
     assert_eq(positions[2].yaw, 90.0)
+
+# -----------------------------------------------------------------------------
+# Composite placement (Task 6)
+# -----------------------------------------------------------------------------
+
+func test_composite_emits_n_plus_1_entries_with_shared_id():
+    var anchor = {
+        "canonical": "src/x.ts::table",
+        "bytes": 1000, "called": true,
+        "family": "Surface", "bin": 4, "item_name": "dinner-table",
+        "size_modulation": 1.0,
+    }
+    var sats: Array = []
+    for i in range(3):
+        sats.append({
+            "canonical": "src/x.ts::ch%d" % i,
+            "bytes": 200, "called": true,
+            "family": "Seating", "bin": 1, "item_name": "dining-chair",
+            "size_modulation": 1.0,
+        })
+    var group = {
+        "tier": "composite",
+        "kinship": "file",
+        "anchor": anchor,
+        "satellites": sats,
+    }
+    var entries = FurnitureLayout.layout_room([group], 100.0, [], 8.0, [], Vector2(20.0, 20.0))
+    assert_eq(entries.size(), 4, "N+1 entries for N=3 composite satellites")
+
+    var expected_id = "composite:" + anchor.canonical
+    for e in entries:
+        assert_eq(e.get("composite_id", ""), expected_id,
+            "every composite entry has composite_id = 'composite:' + anchor.canonical")
+
+func test_composite_respects_box_obstacles():
+    var anchor = {
+        "canonical": "src/y.ts::t",
+        "bytes": 1000, "called": true,
+        "family": "Surface", "bin": 4, "item_name": "dinner-table",
+        "size_modulation": 1.0,
+    }
+    var chairs: Array = []
+    for i in range(2):
+        chairs.append({
+            "canonical": "src/y.ts::c%d" % i,
+            "bytes": 200, "called": true,
+            "family": "Seating", "bin": 1, "item_name": "dining-chair",
+            "size_modulation": 1.0,
+        })
+    var group = {"tier": "composite", "kinship": "file", "anchor": anchor, "satellites": chairs}
+    var box_obstacles = [Rect2(0, 0, 7.0, 20.0)]
+    var entries = FurnitureLayout.layout_room([group], 100.0, box_obstacles, 8.0, [], Vector2(20.0, 20.0))
+    assert_true(entries.size() >= 3, "composite should place in the non-box half of the room")
+    var min_x = INF; var min_z = INF
+    var max_x = -INF; var max_z = -INF
+    for e in entries:
+        min_x = min(min_x, e.position.x)
+        min_z = min(min_z, e.position.z)
+        max_x = max(max_x, e.position.x + e.footprint.x)
+        max_z = max(max_z, e.position.z + e.footprint.y)
+    var overlap_x = (min_x < 7.0) and (0.0 < max_x)
+    var overlap_z = (min_z < 20.0) and (0.0 < max_z)
+    assert_false(overlap_x and overlap_z, "composite must not overlap box obstacle")
