@@ -268,16 +268,27 @@ static func layout_room(
                 # Composites never contain plant items (chair-shaped satellites only).
                 _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
             "cluster":
-                # Task 8 replaces with biased-seed cluster logic; for now scatter each member.
-                if _is_plant_item(g.anchor.item_name):
-                    plant_members.append(g.anchor)
-                else:
-                    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                # Plants collected globally; non-plants go through cluster dispatch.
+                var non_plant_sats: Array = []
                 for s in g.satellites:
                     if _is_plant_item(s.item_name):
                         plant_members.append(s)
                     else:
+                        non_plant_sats.append(s)
+                if _is_plant_item(g.anchor.item_name):
+                    plant_members.append(g.anchor)
+                    # Anchor is a plant — satellites (minus plants) go through scatter
+                    # since there's no longer a clustering anchor.
+                    for s in non_plant_sats:
                         _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                else:
+                    var g_filtered: Dictionary = {
+                        "tier": "cluster",
+                        "kinship": g.kinship,
+                        "anchor": g.anchor,
+                        "satellites": non_plant_sats,
+                    }
+                    _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
             _:  # scatter
                 if _is_plant_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
@@ -292,6 +303,16 @@ static func layout_room(
 # -----------------------------------------------------------------------------
 # Placement helpers (Task 6)
 # -----------------------------------------------------------------------------
+
+# Cluster placement — Task 7 stub: scatter-behavior for each member.
+# Task 8 replaces with biased-seed satellite placement.
+static func _place_cluster(
+    g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
+    forbidden: Array, room_h: float, room_dims: Vector2
+) -> void:
+    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+    for s in g.satellites:
+        _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
 
 static func _place_scatter(
     m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
@@ -428,7 +449,14 @@ static func _place_composite(
         x_seed = r[0]; z_seed = r[1]
 
     if not placed:
-        push_warning("FurnitureLayout: composite %s dropped (Task 7 adds cluster fallback)" % anchor.canonical)
+        # Degrade to cluster — anchor + each satellite via cluster logic.
+        var fallback_group := {
+            "tier": "cluster",
+            "kinship": g.kinship,
+            "anchor": anchor,
+            "satellites": satellites,
+        }
+        _place_cluster(fallback_group, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
         return
 
     var composite_id: String = "composite:" + anchor.canonical

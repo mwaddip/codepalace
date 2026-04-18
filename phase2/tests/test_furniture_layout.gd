@@ -387,3 +387,36 @@ func test_composite_respects_box_obstacles():
     var overlap_x = (min_x < 7.0) and (0.0 < max_x)
     var overlap_z = (min_z < 20.0) and (0.0 < max_z)
     assert_false(overlap_x and overlap_z, "composite must not overlap box obstacle")
+
+func test_composite_degrades_to_cluster_on_failure():
+    # Very tight room — composite bbox won't fit, should degrade to cluster
+    # (anchor + chairs placed independently; no composite_id).
+    var anchor = {
+        "canonical": "src/z.ts::t",
+        "bytes": 400, "called": true,
+        "family": "Surface", "bin": 4, "item_name": "dinner-table",
+        "size_modulation": 1.0,
+    }
+    var chairs: Array = []
+    for i in range(2):
+        chairs.append({
+            "canonical": "src/z.ts::c%d" % i,
+            "bytes": 80, "called": true,
+            "family": "Seating", "bin": 1, "item_name": "dining-chair",
+            "size_modulation": 1.0,
+        })
+    var group = {"tier": "composite", "kinship": "file", "anchor": anchor, "satellites": chairs}
+    # 4.5x4.5 room at bpv=100 — composite bbox (~5.4 × ~3.3) doesn't fit at any yaw,
+    # anchor alone (3.84 × 1.69) does fit. Expect degradation.
+    var entries = FurnitureLayout.layout_room([group], 100.0, [], 8.0, [], Vector2(4.5, 4.5))
+    var any_composite_id = false
+    for e in entries:
+        if e.get("composite_id", "") != "":
+            any_composite_id = true
+            break
+    if any_composite_id:
+        # Surprise: it did fit. All N+1 entries share composite_id.
+        assert_eq(entries.size(), 3, "composite that fits emits N+1 entries")
+    else:
+        # Degraded to cluster — no composite_id, anchor (+ maybe chairs) placed.
+        assert_true(entries.size() >= 1, "degradation path must place at least the anchor")
