@@ -1,4 +1,4 @@
-# Session Context (as of 2026-04-18, late night — redesign shipped)
+# Session Context (as of 2026-04-19 — redesign + cross-kin chair pass shipped)
 
 ## What CodePalace is
 
@@ -115,6 +115,22 @@ Executed inline via the `superpowers:executing-plans` skill in 14 TDD tasks.
 **Smoke:** cardano + opnet both render clean. Opnet has one pre-existing post-retries drop (`src/fund-manager/types.ts::FundManagerState`) — not a regression.
 
 **Commit trail:** `64bf067` → `f13caaa` (13 code commits + this doc commit).
+
+### Phase 2.6.1 — cross-kin chair redistribution (SHIPPED 2026-04-19)
+
+Follow-up after user observed chairs clustering alone while tables sat empty in opnet rooms. Added a room-level redistribution pass after kin-grouping:
+
+- Chairs in groups without a chair-host anchor get extracted.
+- Chair-host anchors (palace > dinner > regular > desk, by `ANCHOR_PRIORITY`) absorb the free chair pool in priority order, up to `CAPACITY`.
+- Scatter/cluster chair-hosts upgrade to composite when they absorb chairs; any non-chair satellites fall into a residual cluster (nothing lost).
+- Leftover chairs re-enter kin-grouping (same-file overflow now kin-clusters instead of scattering as singletons).
+- Each Member now carries `kin_key` = `_file_key(canonical)`, propagated into Entry dicts. Migrated chair at a cross-file table reports its original file-mates for future highlight logic (pointing at the chair lights up its file-mates, not its host-table's kin).
+
+**Tests:** 6 new cross-kin cases (join-dinner, prefer-palace, overflow-kin-cluster, kin_key preserved, augments-existing-composite, kin_key set in enrich) + 1 updated (overflow now kin-clusters, not scatters). Total 64 analyzer + 126 GUT (561 asserts).
+
+**Known funny-feature:** coffee-table's `tabletop_slots.max_count = 3` + `CAPACITY` (vase + plant-pot + magazine-stack + book-stack) can stack 3 items on a 1.4m-wide tabletop, overlapping visually. Deferred until silhouette meshes land — user wants to see actual shapes before tightening.
+
+**Commit:** `0b87f22`.
 
 ## Phase 1 state (frozen)
 

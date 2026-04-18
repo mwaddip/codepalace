@@ -8,18 +8,21 @@ Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded), and `phase2/HANDOFF.md
 
 ## Where things stand
 
-Phase 2.6 furniture redesign is shipped (commits `64bf067` through `f13caaa`). Two-tier model (above threshold = showpieces, below = scenery via population funnel); per-anchor CAPACITY + per-satellite HOST_WHITELIST composability; generalised tabletop satellite placement. Full state in `project_furniture_redesign_shipped.md` and `SESSION_CONTEXT.md`.
+Phase 2.6 furniture redesign + cross-kin chair redistribution are shipped (commits `64bf067` → `0b87f22`). Two-tier model (above threshold = showpieces, below = scenery via population funnel); per-anchor CAPACITY + per-satellite HOST_WHITELIST composability; generalised tabletop satellite placement. Cross-kin dining-chair migration (palace > dinner > regular > desk) with `kin_key` tag preserved on Entry for future highlight logic. Full state in `project_furniture_redesign_shipped.md` and `SESSION_CONTEXT.md`.
 
 - Spec: `docs/superpowers/specs/2026-04-18-codepalace-furniture-redesign-design.md`
 - Plan (executed): `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md`
 
-Test count: 64 analyzer + 120 GUT (550 asserts). Cardano + opnet both render clean; one pre-existing post-retries drop in opnet (not a regression).
+Test count: 64 analyzer + 126 GUT (561 asserts). Cardano + opnet both render clean.
 
-## Next: pick a thread
+**Known funny-feature:** coffee-table can stack 3 tabletop items (vase + plant-pot + magazine-stack) on a 1.4m tabletop — they overlap visually. Deferred until silhouette meshes land.
 
-User directs at session start. Likely candidates:
+## Next: silhouette meshes (phase 2.5.1)
 
-- **Silhouette meshes** (phase 2.5.1) — 26 per-item primitive compositions replacing `FurnitureMesh.build_placeholder`. **The user explicitly mentioned wanting to focus on "actual furniture designs" after this redesign.**
+User confirmed at end of 2026-04-19 session: **next thread is designing actual furniture pieces — per-item silhouette meshes replacing `FurnitureMesh.build_placeholder`.** They want to see real shapes before judging remaining tuning (coffee-table stacking, wall-hugging, corner preference, etc.).
+
+Other deferred threads (do not start without user direction):
+- **Coffee-table stacking tightening.** Reduce `max_count` to 2 or add inter-item ITEM_GAP to tabletop slots when silhouettes expose the overlap more clearly.
 - **Wall-hugging.** Storage items (dresser, wardrobe, chest-of-drawers, armoire) and beds prefer wall-adjacent placement. Currently scatter is uniform.
 - **Corner preference.** Sculptures, mannequins, suits-of-armor bias toward room corners.
 - **Module clustering.** Beyond pairs, all same-file functions visibly cluster within a room.
