@@ -93,6 +93,8 @@ var _p_value_label: Label
 var _bpv_value_label: Label
 var _ff_value_label: Label
 var _gap_value_label: Label
+var _furn_ff_value_label: Label
+var _size_alpha_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -281,6 +283,8 @@ func _build_ui() -> void:
 	_bpv_value_label = _add_knob_row(vbox, "bytes/voxel", _bytes_per_voxel, 10.0, 1000.0, 10.0, _on_bpv_changed)
 	_ff_value_label = _add_knob_row(vbox, "fill_factor", _fill_factor, 0.05, 0.95, 0.05, _on_ff_changed)
 	_gap_value_label = _add_knob_row(vbox, "box gap", _inter_box_gap, 0.05, 3.0, 0.05, _on_gap_changed)
+	_furn_ff_value_label = _add_knob_row(vbox, "furniture fill", _furniture_fill_factor, 0.05, 0.50, 0.01, _on_furn_ff_changed)
+	_size_alpha_value_label = _add_knob_row(vbox, "size α", _size_alpha, 0.3, 3.0, 0.05, _on_size_alpha_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -327,6 +331,16 @@ func _on_ff_changed(v: float) -> void:
 func _on_gap_changed(v: float) -> void:
 	_inter_box_gap = v
 	_gap_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_furn_ff_changed(v: float) -> void:
+	_furniture_fill_factor = v
+	_furn_ff_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_size_alpha_changed(v: float) -> void:
+	_size_alpha = v
+	_size_alpha_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 # ---------- top-level build ----------
