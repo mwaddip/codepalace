@@ -125,6 +125,9 @@ var _box_lbl_value_label: Label
 var _furn_lbl_value_label: Label
 var _door_clear_value_label: Label
 var _perspective_value_label: Label
+var _cluster_bias_value_label: Label
+var _cluster_radius_value_label: Label
+var _composite_enable_checkbox: CheckBox
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -325,6 +328,23 @@ func _build_ui() -> void:
 	_furn_lbl_value_label = _add_knob_row(vbox, "furn label", _furniture_label_scale, 0.0, 3.0, 0.05, _on_furn_lbl_changed)
 	_door_clear_value_label = _add_knob_row(vbox, "door clear", _door_clear_depth, 0.0, 6.0, 0.1, _on_door_clear_changed)
 	_perspective_value_label = _add_knob_row(vbox, "perspective", _perspective_fov, 0.0, 60.0, 1.0, _on_perspective_changed)
+	_cluster_bias_value_label = _add_knob_row(vbox, "cluster bias", _cluster_bias_strength, 0.0, 1.0, 0.05, _on_cluster_bias_changed)
+	_cluster_radius_value_label = _add_knob_row(vbox, "cluster radius", _cluster_bias_radius_factor, 1.0, 5.0, 0.1, _on_cluster_radius_changed)
+	_composite_enable_checkbox = _add_toggle_row(vbox, "composites on", _composite_enable, _on_composite_enable_changed)
+
+func _add_toggle_row(parent: Node, name: String, value: bool, cb: Callable) -> CheckBox:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var label = Label.new()
+	label.text = name
+	label.custom_minimum_size.x = 110
+	row.add_child(label)
+	var cb_node = CheckBox.new()
+	cb_node.button_pressed = value
+	cb_node.toggled.connect(cb)
+	row.add_child(cb_node)
+	parent.add_child(row)
+	return cb_node
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -408,6 +428,20 @@ func _on_perspective_changed(v: float) -> void:
 	_perspective_value_label.text = "%.0f" % v
 	if _cam != null and _cam.has_method("set_perspective_fov"):
 		_cam.set_perspective_fov(v)
+
+func _on_cluster_bias_changed(v: float) -> void:
+	_cluster_bias_strength = v
+	_cluster_bias_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_cluster_radius_changed(v: float) -> void:
+	_cluster_bias_radius_factor = v
+	_cluster_radius_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_composite_enable_changed(pressed: bool) -> void:
+	_composite_enable = pressed
+	_rebuild_palace()
 
 # ---------- top-level build ----------
 
