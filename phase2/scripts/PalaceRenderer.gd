@@ -61,14 +61,16 @@ const _FurnitureLayout   = preload("res://scripts/FurnitureLayout.gd")
 const _FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
 const _FurnitureTraits   = preload("res://scripts/FurnitureTraits.gd")
 const _FurnitureMesh     = preload("res://scripts/FurnitureMesh.gd")
+const _FurnitureFrequency = preload("res://scripts/FurnitureFrequency.gd")
 
 const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.11
-const SIZE_ALPHA_DEFAULT: float = 1.0
+const LARGE_THRESHOLD_DEFAULT: float = 90.0
 
 var _furniture_fill_factor: float = FURNITURE_FILL_FACTOR_DEFAULT
-var _size_alpha: float = SIZE_ALPHA_DEFAULT
+var _large_threshold: float = LARGE_THRESHOLD_DEFAULT
+var _small_tier_size_variation: float = 0.0
 var _furniture_bpv: float = 1.0
-var _function_bin_map: Dictionary = {}
+var _furniture_assignment: Dictionary = {}
 
 # --- Label pixel_size multipliers (1.0 = default, 0 = hide) ---
 var _room_label_scale: float = 1.0
@@ -119,7 +121,8 @@ var _bpv_value_label: Label
 var _ff_value_label: Label
 var _gap_value_label: Label
 var _furn_ff_value_label: Label
-var _size_alpha_value_label: Label
+var _large_threshold_value_label: Label
+var _stsv_value_label: Label
 var _room_lbl_value_label: Label
 var _box_lbl_value_label: Label
 var _furn_lbl_value_label: Label
@@ -163,9 +166,10 @@ func _rebuild_palace() -> void:
 	var box_layout := _BoxLayout.new()
 	_box_bpv = box_layout.compute_calibration(_rooms, _fill_factor, ROOM_H)
 	# Furniture calibration: gather unique functions across all rooms, then
-	# bin them (size_alpha curve) and derive a furniture bytes-per-voxel.
+	# assign each to (tier, item_name) via threshold-driven frequency, and
+	# derive a furniture bytes-per-voxel.
 	var unique_funcs := _gather_unique_functions(_rooms)
-	_function_bin_map = _FurnitureLayout.compute_bin_map(unique_funcs, _size_alpha)
+	_furniture_assignment = _FurnitureFrequency.assign_for_scene(unique_funcs, _large_threshold)
 	_furniture_bpv = _FurnitureLayout.compute_calibration(
 		_rooms, _furniture_fill_factor, ROOM_H)
 	_compute_hallway_metrics()
@@ -322,7 +326,8 @@ func _build_ui() -> void:
 	_ff_value_label = _add_knob_row(vbox, "fill_factor", _fill_factor, 0.05, 0.95, 0.05, _on_ff_changed)
 	_gap_value_label = _add_knob_row(vbox, "box gap", _inter_box_gap, 0.05, 3.0, 0.05, _on_gap_changed)
 	_furn_ff_value_label = _add_knob_row(vbox, "furniture fill", _furniture_fill_factor, 0.05, 0.50, 0.01, _on_furn_ff_changed)
-	_size_alpha_value_label = _add_knob_row(vbox, "size α", _size_alpha, 0.3, 3.0, 0.05, _on_size_alpha_changed)
+	_large_threshold_value_label = _add_knob_row(vbox, "large threshold", _large_threshold, 0.0, 100.0, 1.0, _on_large_threshold_changed)
+	_stsv_value_label = _add_knob_row(vbox, "small-tier size var", _small_tier_size_variation, 0.0, 1.0, 0.05, _on_stsv_changed)
 	_room_lbl_value_label = _add_knob_row(vbox, "room label", _room_label_scale, 0.0, 3.0, 0.05, _on_room_lbl_changed)
 	_box_lbl_value_label = _add_knob_row(vbox, "box label", _box_label_scale, 0.0, 3.0, 0.05, _on_box_lbl_changed)
 	_furn_lbl_value_label = _add_knob_row(vbox, "furn label", _furniture_label_scale, 0.0, 3.0, 0.05, _on_furn_lbl_changed)
@@ -398,9 +403,14 @@ func _on_furn_ff_changed(v: float) -> void:
 	_furn_ff_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
-func _on_size_alpha_changed(v: float) -> void:
-	_size_alpha = v
-	_size_alpha_value_label.text = "%.2f" % v
+func _on_large_threshold_changed(v: float) -> void:
+	_large_threshold = v
+	_large_threshold_value_label.text = "%.0f" % v
+	_rebuild_palace()
+
+func _on_stsv_changed(v: float) -> void:
+	_small_tier_size_variation = v
+	_stsv_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 func _on_room_lbl_changed(v: float) -> void:
@@ -816,7 +826,7 @@ func _populate_room_furniture(
 			door_half * 2.0,
 		))
 
-	var groups: Array = _FurnitureGrouping.group_room(room.get("functions", []), _function_bin_map)
+	var groups: Array = _FurnitureGrouping.group_room(room.get("functions", []), _furniture_assignment)
 	if not _composite_enable:
 		var remapped: Array = []
 		for g in groups:
@@ -843,9 +853,10 @@ func _populate_room_furniture(
 
 	for e in entries:
 		var canonical: String = e["canonical"]
-		var bin: int = _function_bin_map.get(canonical, 0)
+		var ass: Dictionary = _furniture_assignment.get(canonical, {"tier": "small", "item_name": "dining-chair"})
+		var item_name: String = ass.item_name
 		var traits: Dictionary = _FurnitureTraits.traits_for(
-			canonical, bin, bool(e["called"]))
+			canonical, item_name, bool(e["called"]))
 		var mesh_node: Node3D = _FurnitureMesh.build(
 			traits.item_name, e["dims"], traits, _furniture_label_scale)
 
