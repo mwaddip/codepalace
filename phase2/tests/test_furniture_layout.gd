@@ -167,19 +167,6 @@ func test_layout_respects_doorway_clearance():
 # Composite helpers (Task 5)
 # -----------------------------------------------------------------------------
 
-func test_composite_capacity_dinner_table():
-    assert_eq(FurnitureLayout._composite_capacity("dinner-table"), 6)
-
-func test_composite_capacity_palace_long_table():
-    assert_eq(FurnitureLayout._composite_capacity("palace-long-table"), 10)
-
-func test_composite_capacity_desk_returns_one():
-    assert_eq(FurnitureLayout._composite_capacity("desk"), 1)
-
-func test_composite_capacity_non_eligible_returns_zero():
-    assert_eq(FurnitureLayout._composite_capacity("armchair"), 0)
-    assert_eq(FurnitureLayout._composite_capacity("regular-table"), 0)
-
 func test_chair_reserve_derives_from_max_satellite_dim():
     var satellites = [
         {"dims": Vector3(0.6, 2.0, 0.7)},
@@ -188,42 +175,78 @@ func test_chair_reserve_derives_from_max_satellite_dim():
     var reserve = FurnitureLayout._composite_chair_reserve(satellites)
     assert_almost_eq(reserve, 1.25, 0.001)
 
-func test_chair_positions_dinner_table_6_chairs_local_offsets():
-    var positions = FurnitureLayout._composite_chair_positions(
+func test_satellite_positions_dinner_table_chairs():
+    # 6 chairs around a dinner-table: 2 long-A + 2 long-B + 1 short_1 + 1 short_2.
+    var positions = FurnitureLayout._composite_satellite_positions(
+        "dinner-table",
+        Vector2(2.5, 1.1),  # anchor dims (x, z)
+        0.85,               # chair_reserve
+        {"dining-chair": 6}
+    )
+    assert_eq(positions.size(), 6)
+    # Chairs are floor placement.
+    for p in positions:
+        assert_eq(p.vertical, "floor")
+        assert_eq(p.satellite_type, "dining-chair")
+    # First two are long-A (yaw 270).
+    assert_eq(positions[0].yaw, 270.0)
+    assert_eq(positions[1].yaw, 270.0)
+
+func test_satellite_positions_dinner_table_with_centerpiece():
+    # 6 chairs + 1 vase on top.
+    var positions = FurnitureLayout._composite_satellite_positions(
         "dinner-table",
         Vector2(2.5, 1.1),
         0.85,
-        6
+        {"dining-chair": 6, "vase": 1}
     )
-    assert_eq(positions.size(), 6)
+    assert_eq(positions.size(), 7)
+    var vase_count = 0
     for p in positions:
-        assert_true(p.has("position"))
-        assert_true(p.has("yaw"))
-    assert_eq(positions[0].yaw, 270.0)
+        if p.satellite_type == "vase":
+            vase_count += 1
+            assert_eq(p.vertical, "tabletop", "vase should be on tabletop")
+    assert_eq(vase_count, 1)
 
-func test_chair_positions_palace_long_table_10_chairs():
-    var positions = FurnitureLayout._composite_chair_positions(
+func test_satellite_positions_palace_table_two_centerpieces():
+    # 0 chairs + 2 vases on top — distributed at 1/3 and 2/3 of long axis.
+    var positions = FurnitureLayout._composite_satellite_positions(
         "palace-long-table",
         Vector2(4.0, 1.0),
         0.85,
-        10
+        {"vase": 2}
     )
-    assert_eq(positions.size(), 10)
-    for i in range(4):
-        assert_eq(positions[i].yaw, 270.0, "long side A slot %d yaw" % i)
-    for i in range(4, 8):
-        assert_eq(positions[i].yaw, 90.0, "long side B slot %d yaw" % i)
-    assert_eq(positions[8].yaw, 180.0)
-    assert_eq(positions[9].yaw, 0.0)
+    assert_eq(positions.size(), 2)
+    for p in positions:
+        assert_eq(p.vertical, "tabletop")
+        assert_eq(p.satellite_type, "vase")
+    # Sort by x so we can check positions.
+    var xs = []
+    for p in positions:
+        xs.append(p.position.x)
+    xs.sort()
+    # Distributed evenly along the long (x) axis: positions ~1/3 and 2/3.
+    assert_almost_eq(xs[0], 4.0 / 3.0, 0.1)
+    assert_almost_eq(xs[1], 4.0 * 2.0 / 3.0, 0.1)
 
-func test_chair_positions_fewer_than_capacity_fills_long_sides_first():
-    var positions = FurnitureLayout._composite_chair_positions(
-        "dinner-table", Vector2(2.5, 1.1), 0.85, 3
+func test_satellite_positions_palace_table_one_centerpiece_centered():
+    var positions = FurnitureLayout._composite_satellite_positions(
+        "palace-long-table",
+        Vector2(4.0, 1.0),
+        0.85,
+        {"vase": 1}
     )
-    assert_eq(positions.size(), 3)
-    assert_eq(positions[0].yaw, 270.0)
-    assert_eq(positions[1].yaw, 270.0)
-    assert_eq(positions[2].yaw, 90.0)
+    assert_eq(positions.size(), 1)
+    assert_almost_eq(positions[0].position.x, 2.0, 0.1, "1 vase centered at long axis midpoint")
+
+func test_capacity_helper_couch():
+    var caps = FurnitureLayout._composite_satellite_capacities("couch")
+    assert_eq(caps["side-table"], 1)
+    assert_eq(caps["magazine-stack"], 1)
+
+func test_capacity_helper_unknown():
+    var caps = FurnitureLayout._composite_satellite_capacities("not-an-anchor")
+    assert_eq(caps, {})
 
 # -----------------------------------------------------------------------------
 # Composite placement (Task 6)

@@ -42,23 +42,140 @@ const MAX_RETRIES: int = 32
 # Unit D — Composite helpers (spec §5.4)
 # -----------------------------------------------------------------------------
 
-const CHAIR_MARGIN: float = 0.15
-
-# Per-anchor composite allocation. Fill order: long_A, long_B, short_end_1, short_end_2.
-# Desk seats one chair on its long-A side (typical desk/chair arrangement).
+# Spec §5.5 — per-anchor slot allocation. Each slot specifies:
+#   satellite_type: "dining-chair" etc., or "any" for tabletop slots that
+#     accept any eligible satellite.
+#   side: "long_a" | "long_b" | "short_1" | "short_2" | "centre"
+#   slot: 0-indexed position within that side (floor slots only)
+#   axis: "x" | "z" (tabletop slots only)
+#   max_count: upper bound for tabletop slot (spreads via i/(N+1))
+#
+# Tabletop slots support up to max_count items distributed along the axis.
+# Floor slots are individual satellite positions.
 const _COMPOSITE_SIDE_ALLOC := {
-    "desk":              {"long_side": 1, "short_end": 0, "total": 1},
-    "dinner-table":      {"long_side": 2, "short_end": 1, "total": 6},
-    "palace-long-table": {"long_side": 4, "short_end": 1, "total": 10},
+    "desk": {
+        "floor_slots": [
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 0},
+        ],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 1},
+        ],
+    },
+    "side-table": {
+        "floor_slots": [],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 1},
+        ],
+    },
+    "coffee-table": {
+        "floor_slots": [],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 3},
+        ],
+    },
+    "nightstand": {
+        "floor_slots": [],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 2},
+        ],
+    },
+    "bookshelf": {
+        "floor_slots": [],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 4},
+        ],
+    },
+    "regular-table": {
+        "floor_slots": [
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 1},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 1},
+        ],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 1},
+        ],
+    },
+    "dinner-table": {
+        "floor_slots": [
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 1},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 1},
+            {"side": "short_1", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "short_2", "satellite_type": "dining-chair", "slot": 0},
+        ],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 1},
+        ],
+    },
+    "palace-long-table": {
+        "floor_slots": [
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 1},
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 2},
+            {"side": "long_a", "satellite_type": "dining-chair", "slot": 3},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 1},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 2},
+            {"side": "long_b", "satellite_type": "dining-chair", "slot": 3},
+            {"side": "short_1", "satellite_type": "dining-chair", "slot": 0},
+            {"side": "short_2", "satellite_type": "dining-chair", "slot": 0},
+        ],
+        "tabletop_slots": [
+            {"side": "centre", "axis": "x", "satellite_type": "any", "max_count": 2},
+        ],
+    },
+    "couch": {
+        "floor_slots": [
+            {"side": "short_1", "satellite_type": "side-table", "slot": 0},
+            {"side": "short_2", "satellite_type": "magazine-stack", "slot": 0},
+        ],
+        "tabletop_slots": [],
+    },
+    "single-bed": {
+        "floor_slots": [
+            {"side": "short_1", "satellite_type": "nightstand", "slot": 0},
+        ],
+        "tabletop_slots": [
+            {"side": "short_1", "axis": "x", "satellite_type": "lamp", "max_count": 1},
+        ],
+    },
+    "twin-bed": {
+        "floor_slots": [
+            {"side": "short_1", "satellite_type": "nightstand", "slot": 0},
+            {"side": "short_2", "satellite_type": "nightstand", "slot": 0},
+        ],
+        "tabletop_slots": [
+            {"side": "short_1", "axis": "x", "satellite_type": "lamp", "max_count": 1},
+            {"side": "short_2", "axis": "x", "satellite_type": "lamp", "max_count": 1},
+        ],
+    },
 }
 
-static func _composite_capacity(item_name: String) -> int:
-    if _COMPOSITE_SIDE_ALLOC.has(item_name):
-        return int(_COMPOSITE_SIDE_ALLOC[item_name]["total"])
-    return 0
+# Returns capacities dict for an anchor: satellite_item → max count.
+# Combines floor_slots and tabletop_slots.
+static func _composite_satellite_capacities(item_name: String) -> Dictionary:
+    var out: Dictionary = {}
+    if not _COMPOSITE_SIDE_ALLOC.has(item_name):
+        return out
+    var alloc: Dictionary = _COMPOSITE_SIDE_ALLOC[item_name]
+    for slot in alloc.get("floor_slots", []):
+        var t: String = slot.satellite_type
+        out[t] = out.get(t, 0) + 1
+    for ts in alloc.get("tabletop_slots", []):
+        var t2: String = ts.satellite_type
+        if t2 == "any":
+            # "any" tabletop — declare under synthetic umbrella key.
+            out["tabletop_any"] = out.get("tabletop_any", 0) + int(ts.max_count)
+        else:
+            out[t2] = out.get(t2, 0) + int(ts.max_count)
+    return out
 
-# Derived uniform perimeter reservation: max chair x/z dim + CHAIR_MARGIN.
-# Satellites must each have a `dims` Vector3 field.
+# CHAIR_MARGIN = perimeter buffer around chair slots for the composite bbox.
+const CHAIR_MARGIN: float = 0.15
+
+# Derived uniform perimeter reservation: max satellite x/z dim + CHAIR_MARGIN.
 static func _composite_chair_reserve(satellites: Array) -> float:
     var max_dim: float = 0.0
     for s in satellites:
@@ -66,61 +183,98 @@ static func _composite_chair_reserve(satellites: Array) -> float:
         max_dim = max(max_dim, max(d.x, d.z))
     return max_dim + CHAIR_MARGIN
 
-# Chair positions in composite-unrotated-local coords (anchor top-left at (cr, cr)).
-# Returns Array[{position: Vector2, yaw: float}] where position is the chair SLOT
-# top-left corner (slot is cr × cr) and yaw is relative to the composite frame.
-static func _composite_chair_positions(item_name: String, anchor_dims: Vector2,
-                                        chair_reserve: float, n: int) -> Array:
+# satellite_positions(anchor_item, anchor_dims, chair_reserve, satellite_counts)
+# satellite_counts: {item_name: int} (e.g. {"dining-chair": 6, "vase": 1})
+# Returns Array[{position: Vector2, yaw: float, vertical: String, satellite_type: String}].
+static func _composite_satellite_positions(
+    anchor_item: String, anchor_dims: Vector2, chair_reserve: float,
+    satellite_counts: Dictionary
+) -> Array:
     var out: Array = []
-    if not _COMPOSITE_SIDE_ALLOC.has(item_name) or n <= 0:
+    if not _COMPOSITE_SIDE_ALLOC.has(anchor_item):
         return out
-
-    var alloc: Dictionary = _COMPOSITE_SIDE_ALLOC[item_name]
-    var long_cap: int = int(alloc["long_side"])
-    var short_cap: int = int(alloc["short_end"])
-
+    var alloc: Dictionary = _COMPOSITE_SIDE_ALLOC[anchor_item]
     var anchor_x: float = anchor_dims.x
     var anchor_z: float = anchor_dims.y
     var cr: float = chair_reserve
 
-    # Long side A (+z edge of anchor). Chair slot sits at z = cr + anchor_z.
-    var long_a_count: int = min(n, long_cap)
-    for i in range(1, long_a_count + 1):
-        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
-        var px: float = cx - cr / 2.0
-        var pz: float = cr + anchor_z
-        out.append({"position": Vector2(px, pz), "yaw": 270.0})
+    # Group floor slots by (side, satellite_type) for evenly-distributed placement.
+    var floor_by_side: Dictionary = {}  # (side+type) → list of slot dicts
+    for slot in alloc.get("floor_slots", []):
+        var key = "%s|%s" % [slot.side, slot.satellite_type]
+        if not floor_by_side.has(key):
+            floor_by_side[key] = []
+        floor_by_side[key].append(slot)
 
-    if out.size() >= n: return out
+    # Process each grouped side: place up to satellite_counts[type] from this side.
+    var taken_per_type: Dictionary = {}
+    for key in floor_by_side:
+        var slots_arr: Array = floor_by_side[key]
+        var first: Dictionary = slots_arr[0]
+        var sat_type: String = first.satellite_type
+        var to_place: int = min(slots_arr.size(),
+            int(satellite_counts.get(sat_type, 0)) - int(taken_per_type.get(sat_type, 0)))
+        if to_place <= 0:
+            continue
+        for i in range(to_place):
+            var pos: Vector2
+            var yaw: float = 0.0
+            match first.side:
+                "long_a":
+                    var cx = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_x
+                    pos = Vector2(cx - cr / 2.0, cr + anchor_z)
+                    yaw = 270.0
+                "long_b":
+                    var cx2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_x
+                    pos = Vector2(cx2 - cr / 2.0, 0.0)
+                    yaw = 90.0
+                "short_1":
+                    var cz = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
+                    pos = Vector2(cr + anchor_x, cz - cr / 2.0)
+                    yaw = 180.0
+                "short_2":
+                    var cz2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
+                    pos = Vector2(0.0, cz2 - cr / 2.0)
+                    yaw = 0.0
+            out.append({
+                "position": pos,
+                "yaw": yaw,
+                "vertical": "floor",
+                "satellite_type": sat_type,
+            })
+            taken_per_type[sat_type] = int(taken_per_type.get(sat_type, 0)) + 1
 
-    # Long side B (-z edge). Chair slot sits at z = 0.
-    var long_b_count: int = min(n - out.size(), long_cap)
-    for i in range(1, long_b_count + 1):
-        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
-        var px: float = cx - cr / 2.0
-        var pz: float = 0.0
-        out.append({"position": Vector2(px, pz), "yaw": 90.0})
-
-    if out.size() >= n: return out
-
-    # Short end 1 (+x edge). Chair slot sits at x = cr + anchor_x.
-    var short_1_count: int = min(n - out.size(), short_cap)
-    for i in range(1, short_1_count + 1):
-        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
-        var px: float = cr + anchor_x
-        var pz: float = cz - cr / 2.0
-        out.append({"position": Vector2(px, pz), "yaw": 180.0})
-
-    if out.size() >= n: return out
-
-    # Short end 2 (-x edge). Chair slot sits at x = 0.
-    var short_2_count: int = min(n - out.size(), short_cap)
-    for i in range(1, short_2_count + 1):
-        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
-        var px: float = 0.0
-        var pz: float = cz - cr / 2.0
-        out.append({"position": Vector2(px, pz), "yaw": 0.0})
-
+    # Tabletop slots — distribute along the configured axis at i/(N+1).
+    for ts in alloc.get("tabletop_slots", []):
+        var pool_type: String = ts.satellite_type
+        var max_n: int = int(ts.max_count)
+        # Collect remaining satellite items eligible for this tabletop slot.
+        var remaining: Array = []
+        for item_name in satellite_counts:
+            if pool_type != "any" and item_name != pool_type:
+                continue
+            var remaining_count: int = int(satellite_counts[item_name]) - int(taken_per_type.get(item_name, 0))
+            for _i in range(remaining_count):
+                remaining.append(item_name)
+        if remaining.is_empty():
+            continue
+        var n_to_place: int = min(remaining.size(), max_n)
+        for i in range(n_to_place):
+            var item: String = remaining[i]
+            var pos2: Vector2
+            if ts.axis == "x":
+                var cx3 = cr + float(i + 1) / float(n_to_place + 1) * anchor_x
+                pos2 = Vector2(cx3, cr + anchor_z / 2.0)
+            else:  # axis == "z"
+                var cz3 = cr + float(i + 1) / float(n_to_place + 1) * anchor_z
+                pos2 = Vector2(cr + anchor_x / 2.0, cz3)
+            out.append({
+                "position": pos2,
+                "yaw": 0.0,
+                "vertical": "tabletop",
+                "satellite_type": item,
+            })
+            taken_per_type[item] = int(taken_per_type.get(item, 0)) + 1
     return out
 
 # Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
