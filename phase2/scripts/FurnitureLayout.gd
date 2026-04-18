@@ -598,9 +598,10 @@ static func _rect_collides(px: float, pz: float, fp_x: float, fp_z: float,
             return true
     return false
 
-# Composite placement (spec §5.1). Emits N+1 entries sharing composite_id.
-# If placement fails after MAX_RETRIES, drops with a warning — Task 7 replaces
-# with cluster fallback.
+# Composite placement (spec §5.5). Emits N+1 entries sharing composite_id.
+# Anchor + each satellite written to entries; Surface satellites placed on the
+# floor (e.g., side-table next to couch) join unclaimed_tables so subsequent
+# plants/vases can attract to them. Falls back to cluster on placement failure.
 static func _place_composite(
     g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
     forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary
@@ -614,21 +615,18 @@ static func _place_composite(
     if anchor_dims.y > room_h - 0.4:
         anchor_dims.y = room_h - 0.4
 
+    # Per-satellite dims (before yaw).
     var sat_dims: Array = []
     for s in satellites:
         var d: Vector3 = _compute_dims(float(s.bytes), s.item_name, bpv, float(s.size_modulation))
         if d.y > room_h - 0.4:
             d.y = room_h - 0.4
         sat_dims.append(d)
-
-    var sat_for_reserve: Array = []
-    for d in sat_dims:
-        sat_for_reserve.append({"dims": d})
-    var chair_reserve: float = _composite_chair_reserve(sat_for_reserve)
-
+    var chair_reserve: float = _composite_chair_reserve(_satellites_with_dims(satellites, sat_dims))
     var bbox_x: float = anchor_dims.x + 2.0 * chair_reserve
     var bbox_z: float = anchor_dims.z + 2.0 * chair_reserve
 
+    # Composite yaw from anchor canonical hash.
     var seeds = _seeds_from_canonical(anchor.canonical)
     var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
     var yaw_idx: int = int(floor(yaw_seed * 4.0))
@@ -660,7 +658,7 @@ static func _place_composite(
         x_seed = r[0]; z_seed = r[1]
 
     if not placed:
-        # Degrade to cluster — anchor + each satellite via cluster logic.
+        # Fallback: cluster.
         var fallback_group := {
             "tier": "cluster",
             "kinship": g.kinship,
@@ -671,21 +669,13 @@ static func _place_composite(
         return
 
     var composite_id: String = "composite:" + anchor.canonical
-    var chair_positions: Array = _composite_chair_positions(
-        anchor.item_name, Vector2(anchor_dims.x, anchor_dims.z),
-        chair_reserve, satellites.size()
-    )
 
-    # Anchor's unrotated corner within composite bbox.
+    # Emit anchor entry.
     var anchor_local := Vector2(chair_reserve, chair_reserve)
     var anchor_rot_corner = _rotate_footprint_local(
-        anchor_local, Vector2(anchor_dims.x, anchor_dims.z), yaw_idx, bbox_x, bbox_z
-    )
+        anchor_local, Vector2(anchor_dims.x, anchor_dims.z), yaw_idx, bbox_x, bbox_z)
     var anchor_world_pos = Vector3(
-        composite_min_x + anchor_rot_corner.x,
-        0.0,
-        composite_min_z + anchor_rot_corner.y
-    )
+        composite_min_x + anchor_rot_corner.x, 0.0, composite_min_z + anchor_rot_corner.y)
     var anchor_fp_x = anchor_dims.x if yaw_idx % 2 == 0 else anchor_dims.z
     var anchor_fp_z = anchor_dims.z if yaw_idx % 2 == 0 else anchor_dims.x
     entries.append({
@@ -699,14 +689,35 @@ static func _place_composite(
         "on_host": false,
         "composite_id": composite_id,
     })
-    unclaimed_tables.append(entries.size() - 1)
+    if anchor.get("family", "") == "Surface":
+        unclaimed_tables.append(entries.size() - 1)
 
-    for i in range(chair_positions.size()):
-        var cp: Dictionary = chair_positions[i]
-        var sat: Dictionary = satellites[i]
-        var sdims: Vector3 = sat_dims[i]
+    # Build satellite_counts dict for the helper.
+    var sat_counts: Dictionary = {}
+    for s in satellites:
+        sat_counts[s.item_name] = sat_counts.get(s.item_name, 0) + 1
+    var slot_positions: Array = _composite_satellite_positions(
+        anchor.item_name, Vector2(anchor_dims.x, anchor_dims.z), chair_reserve, sat_counts)
 
-        # Chair AABB within its cr × cr slot — depends on chair_local_yaw.
+    # Emit satellites by walking slot_positions in order.
+    # Per slot, find the first un-emitted satellite of the matching type.
+    var emitted_indices: Dictionary = {}  # satellites array index → bool
+    for i in range(slot_positions.size()):
+        var cp: Dictionary = slot_positions[i]
+        var sat_idx: int = -1
+        for si in range(satellites.size()):
+            if emitted_indices.has(si):
+                continue
+            if satellites[si].item_name != cp.satellite_type:
+                continue
+            sat_idx = si
+            break
+        if sat_idx < 0:
+            continue
+        emitted_indices[sat_idx] = true
+        var sat: Dictionary = satellites[sat_idx]
+        var sdims: Vector3 = sat_dims[sat_idx]
+
         var cly: int = int(cp.yaw)
         var chair_slot_fp_x: float
         var chair_slot_fp_z: float
@@ -718,18 +729,16 @@ static func _place_composite(
             chair_slot_fp_z = sdims.x
 
         var chair_local := Vector2(
-            cp.position.x + (chair_reserve - chair_slot_fp_x) / 2.0,
-            cp.position.y + (chair_reserve - chair_slot_fp_z) / 2.0,
+            cp.position.x - chair_slot_fp_x / 2.0,
+            cp.position.y - chair_slot_fp_z / 2.0,
         )
         var chair_rot_corner = _rotate_footprint_local(
-            chair_local, Vector2(chair_slot_fp_x, chair_slot_fp_z),
-            yaw_idx, bbox_x, bbox_z
-        )
+            chair_local, Vector2(chair_slot_fp_x, chair_slot_fp_z), yaw_idx, bbox_x, bbox_z)
+
+        # Vertical: floor → y=0; tabletop → y=anchor_dims.y.
+        var sat_y: float = 0.0 if cp.vertical == "floor" else float(anchor_dims.y)
         var chair_world = Vector3(
-            composite_min_x + chair_rot_corner.x,
-            0.0,
-            composite_min_z + chair_rot_corner.y
-        )
+            composite_min_x + chair_rot_corner.x, sat_y, composite_min_z + chair_rot_corner.y)
         var chair_world_yaw: float = fposmod(yaw + cp.yaw, 360.0)
 
         var world_fp_x: float
@@ -749,9 +758,21 @@ static func _place_composite(
             "canonical": sat.canonical,
             "traits_input": sat.canonical,
             "called": sat.called,
-            "on_host": false,
+            "on_host": cp.vertical == "tabletop",
             "composite_id": composite_id,
         })
+        if sat.get("family", "") == "Surface" and cp.vertical == "floor":
+            # Surface satellites placed on floor (e.g. side-table next to couch)
+            # become unclaimed for later plants. Tabletop satellites are already
+            # on a host so they don't add new tables.
+            unclaimed_tables.append(entries.size() - 1)
+
+# Helper: zip satellites with their pre-computed dims for chair_reserve calc.
+static func _satellites_with_dims(satellites: Array, dims_arr: Array) -> Array:
+    var out: Array = []
+    for i in range(satellites.size()):
+        out.append({"dims": dims_arr[i]})
+    return out
 
 # Rotate the unrotated-local top-left corner (local_pos) of a rect with dims
 # (local_dims) by yaw_idx × 90° inside an unrotated bbox (bbox_x, bbox_z).

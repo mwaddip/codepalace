@@ -3,12 +3,26 @@ extends GutTest
 const FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 const FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
 
-func _layout_via_groups(room: Dictionary, bpv: float, bin_map: Dictionary,
-                        obstacles: Array, room_h: float, doorways: Array = [],
-                        tuning: Dictionary = {}) -> Array:
-    var groups = FurnitureGrouping.group_room(room.get("functions", []), bin_map)
+func _layout_via_assignment(room: Dictionary, bpv: float, assignment: Dictionary,
+                             obstacles: Array, room_h: float, doorways: Array = [],
+                             tuning: Dictionary = {}) -> Array:
+    var groups = FurnitureGrouping.group_room(room.get("functions", []), assignment)
     var room_dims = Vector2(float(room.x_depth), float(room.z_width))
     return FurnitureLayout.layout_room(groups, bpv, obstacles, room_h, doorways, room_dims, tuning)
+
+# Builds a synthetic assignment map. By default every function becomes a small-tier
+# dining-chair; per-canonical overrides take precedence.
+# Override shape: {canonical: {"tier": "big"|"small", "item_name": "..."}}.
+func _build_assignment(funcs: Array, item_overrides: Dictionary = {}) -> Dictionary:
+    var out: Dictionary = {}
+    for f in funcs:
+        var canonical: String = f.canonical
+        if item_overrides.has(canonical):
+            var ov = item_overrides[canonical]
+            out[canonical] = {"tier": ov.get("tier", "small"), "item_name": ov.item_name}
+        else:
+            out[canonical] = {"tier": "small", "item_name": "dining-chair"}
+    return out
 
 func test_calibration_densest_room_fills_to_fill_factor():
     var rooms = [
@@ -58,16 +72,17 @@ func test_calibration_guarantees_no_overflow():
 
 func test_layout_empty_room():
     var room = {"functions": [], "z_width": 10.0, "x_depth": 10.0}
-    var entries = _layout_via_groups(room, 10.0, {}, [], 8.0)
+    var entries = _layout_via_assignment(room, 10.0, {}, [], 8.0)
     assert_eq(entries.size(), 0)
 
 func test_layout_single_function_in_bounds():
+    var funcs = [{"canonical": "foo::a", "bytes": 100, "called": true}]
     var room = {
-        "functions": [{"canonical": "foo::a", "bytes": 100, "called": true}],
+        "functions": funcs,
         "z_width": 10.0, "x_depth": 10.0,
     }
-    var bin_map = {"foo::a": 2}
-    var entries = _layout_via_groups(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 10.0)], 8.0)
+    var assignment = _build_assignment(funcs, {"foo::a": {"tier": "small", "item_name": "side-table"}})
+    var entries = _layout_via_assignment(room, 10.0, assignment, [Rect2(0, 0, 2.0, 10.0)], 8.0)
     assert_eq(entries.size(), 1)
     var e = entries[0]
     assert_true(e.has("position"))
@@ -82,10 +97,8 @@ func test_layout_no_overlap():
     for i in range(5):
         funcs.append({"canonical": "f%d" % i, "bytes": 80, "called": true})
     var room = {"functions": funcs, "z_width": 20.0, "x_depth": 20.0}
-    var bin_map = {}
-    for f in funcs:
-        bin_map[f["canonical"]] = 1
-    var entries = _layout_via_groups(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 20.0)], 8.0)
+    var assignment = _build_assignment(funcs)
+    var entries = _layout_via_assignment(room, 10.0, assignment, [Rect2(0, 0, 2.0, 20.0)], 8.0)
     assert_eq(entries.size(), 5)
     for i in range(entries.size()):
         for j in range(i + 1, entries.size()):
@@ -100,17 +113,18 @@ func test_layout_no_overlap():
                 "entries %d and %d overlap" % [i, j])
 
 func test_layout_deterministic():
+    var funcs = [
+        {"canonical": "foo::a", "bytes": 100, "called": true},
+        {"canonical": "bar::b", "bytes": 200, "called": true},
+    ]
     var room = {
-        "functions": [
-            {"canonical": "foo::a", "bytes": 100, "called": true},
-            {"canonical": "bar::b", "bytes": 200, "called": true},
-        ],
+        "functions": funcs,
         "z_width": 10.0, "x_depth": 10.0,
     }
-    var bin_map = {"foo::a": 1, "bar::b": 3}
+    var assignment = _build_assignment(funcs)
     var box_obstacles = [Rect2(0, 0, 2.0, 10.0)]
-    var a = _layout_via_groups(room, 10.0, bin_map, box_obstacles, 8.0)
-    var b = _layout_via_groups(room, 10.0, bin_map, box_obstacles, 8.0)
+    var a = _layout_via_assignment(room, 10.0, assignment, box_obstacles, 8.0)
+    var b = _layout_via_assignment(room, 10.0, assignment, box_obstacles, 8.0)
     assert_eq(a.size(), b.size())
     for i in range(a.size()):
         assert_eq(a[i]["position"], b[i]["position"])
@@ -120,18 +134,17 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
     # Room 20x20. Back wall: one deep box at z=[0,4] extending x=[0,8],
     # one shallow box at z=[4,16] extending x=[0,2]. The strip
     # x=[2,8] z=[4,16] should be reachable for furniture.
+    # Use distinct dirs so functions scatter rather than cluster.
     var funcs = []
     for i in range(10):
-        funcs.append({"canonical": "f%d" % i, "bytes": 80, "called": true})
+        funcs.append({"canonical": "d%d/f.ts::x" % i, "bytes": 80, "called": true})
     var room = {"functions": funcs, "z_width": 20.0, "x_depth": 20.0}
-    var bin_map = {}
-    for f in funcs:
-        bin_map[f["canonical"]] = 0
+    var assignment = _build_assignment(funcs)
     var obstacles = [
         Rect2(0.0, 0.0, 8.0, 4.0),
         Rect2(0.0, 4.0, 2.0, 12.0),
     ]
-    var entries = _layout_via_groups(room, 10.0, bin_map, obstacles, 8.0)
+    var entries = _layout_via_assignment(room, 10.0, assignment, obstacles, 8.0)
     var saw_in_corner := false
     for e in entries:
         # Position in the "shallow-box corridor" (x in (2, 8), z in (4, 16)).
@@ -143,19 +156,76 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
         "at least one furniture item should land in the corner behind the shallow box")
 
 func test_plants_attract_to_tables():
-    pending("rewrites in Task 11 — needs assignment-map-aware setup")
+    # Surface item + plant-pot, both small-tier. Plant should land on table.
+    var funcs = [
+        {"canonical": "src/p.ts::tbl", "bytes": 500, "called": true},
+        {"canonical": "src/p.ts::plt", "bytes": 200, "called": true},
+    ]
+    var assignment = {
+        "src/p.ts::tbl": {"tier": "big", "item_name": "dinner-table"},
+        "src/p.ts::plt": {"tier": "small", "item_name": "plant-pot"},
+    }
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var entries = _layout_via_assignment(room, 100.0, assignment, [], 8.0)
+    assert_eq(entries.size(), 2)
+    var plant_entry: Dictionary; var table_entry: Dictionary
+    for e in entries:
+        if e.canonical == "src/p.ts::plt":
+            plant_entry = e
+        else:
+            table_entry = e
+    assert_true(plant_entry.get("on_host", false), "plant on_host=true when table available")
+    assert_almost_eq(float(plant_entry.position.y), float(table_entry.dims.y), 0.001)
+
+func test_vase_attracts_to_tables_too():
+    var funcs = [
+        {"canonical": "src/v.ts::tbl", "bytes": 500, "called": true},
+        {"canonical": "src/v.ts::vs", "bytes": 200, "called": true},
+    ]
+    var assignment = {
+        "src/v.ts::tbl": {"tier": "big", "item_name": "dinner-table"},
+        "src/v.ts::vs": {"tier": "small", "item_name": "vase"},
+    }
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var entries = _layout_via_assignment(room, 100.0, assignment, [], 8.0)
+    assert_eq(entries.size(), 2)
+    var vase_entry: Dictionary
+    for e in entries:
+        if e.canonical == "src/v.ts::vs":
+            vase_entry = e
+    assert_true(vase_entry.get("on_host", false), "vase on_host=true via TABLETOP_ITEMS")
+
+func test_couch_satellite_side_table_is_unclaimed_for_plants():
+    # Couch composite includes a side-table satellite. A subsequent plant
+    # should be able to land on the side-table (Surface family).
+    var funcs = [
+        {"canonical": "src/c.ts::cch", "bytes": 5000, "called": true},
+        {"canonical": "src/c.ts::st",  "bytes": 200, "called": true},
+        {"canonical": "src/c.ts::plt", "bytes": 100, "called": true},
+    ]
+    var assignment = {
+        "src/c.ts::cch": {"tier": "big", "item_name": "couch"},
+        "src/c.ts::st":  {"tier": "small", "item_name": "side-table"},
+        "src/c.ts::plt": {"tier": "small", "item_name": "plant-pot"},
+    }
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var entries = _layout_via_assignment(room, 100.0, assignment, [], 8.0)
+    var plant_entry: Dictionary
+    for e in entries:
+        if e.canonical == "src/c.ts::plt":
+            plant_entry = e
+    assert_true(plant_entry.get("on_host", false),
+        "plant should land on side-table satellite of couch composite")
 
 func test_layout_respects_doorway_clearance():
     var funcs = []
     for i in range(6):
         funcs.append({"canonical": "f%d" % i, "bytes": 80, "called": true})
     var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
-    var bin_map = {}
-    for f in funcs:
-        bin_map[f["canonical"]] = 1
+    var assignment = _build_assignment(funcs)
     # Doorway rect: front-wall strip at high x, centered along z.
     var door = Rect2(10.0, 4.0, 2.0, 4.0)  # x in [10,12], z in [4,8]
-    var entries = _layout_via_groups(room, 10.0, bin_map, [], 8.0, [door])
+    var entries = _layout_via_assignment(room, 10.0, assignment, [], 8.0, [door])
     for e in entries:
         var ex = e.position.x; var ez = e.position.z
         var overlap_x = (ex < 12.0) and (10.0 < ex + e.footprint.x)
@@ -209,35 +279,37 @@ func test_satellite_positions_dinner_table_with_centerpiece():
     assert_eq(vase_count, 1)
 
 func test_satellite_positions_palace_table_two_centerpieces():
-    # 0 chairs + 2 vases on top — distributed at 1/3 and 2/3 of long axis.
+    # 2 vases on top. Positions are in composite-local coords (anchor at cr offset).
+    var cr = 0.85
     var positions = FurnitureLayout._composite_satellite_positions(
         "palace-long-table",
         Vector2(4.0, 1.0),
-        0.85,
+        cr,
         {"vase": 2}
     )
     assert_eq(positions.size(), 2)
     for p in positions:
         assert_eq(p.vertical, "tabletop")
         assert_eq(p.satellite_type, "vase")
-    # Sort by x so we can check positions.
+    # Sort by x; distributed at cr + 1/3 and cr + 2/3 of long axis.
     var xs = []
     for p in positions:
         xs.append(p.position.x)
     xs.sort()
-    # Distributed evenly along the long (x) axis: positions ~1/3 and 2/3.
-    assert_almost_eq(xs[0], 4.0 / 3.0, 0.1)
-    assert_almost_eq(xs[1], 4.0 * 2.0 / 3.0, 0.1)
+    assert_almost_eq(xs[0], cr + 4.0 / 3.0, 0.1)
+    assert_almost_eq(xs[1], cr + 4.0 * 2.0 / 3.0, 0.1)
 
 func test_satellite_positions_palace_table_one_centerpiece_centered():
+    # 1 vase centered at anchor midpoint (anchor spans cr..cr+4 in composite-local).
+    var cr = 0.85
     var positions = FurnitureLayout._composite_satellite_positions(
         "palace-long-table",
         Vector2(4.0, 1.0),
-        0.85,
+        cr,
         {"vase": 1}
     )
     assert_eq(positions.size(), 1)
-    assert_almost_eq(positions[0].position.x, 2.0, 0.1, "1 vase centered at long axis midpoint")
+    assert_almost_eq(positions[0].position.x, cr + 2.0, 0.1, "1 vase at anchor midpoint")
 
 func test_capacity_helper_couch():
     var caps = FurnitureLayout._composite_satellite_capacities("couch")
