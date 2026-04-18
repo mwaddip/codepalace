@@ -1179,41 +1179,42 @@ static func _composite_chair_positions(item_name: String, anchor_dims: Vector2,
     var anchor_z: float = anchor_dims.y  # short axis
     var cr: float = chair_reserve
 
-    # Long side A (+z edge of anchor). Chair centers at x = i/(long_cap+1)*anchor_x.
+    # Anchor top-left is at composite-unrotated-local (cr, cr).
+    # Long side A (+z edge of anchor). Chair slot sits at z = cr + anchor_z.
     var long_a_count: int = min(n, long_cap)
     for i in range(1, long_a_count + 1):
-        var cx: float = float(i) / float(long_cap + 1) * anchor_x
+        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
         var px: float = cx - cr / 2.0
-        var pz: float = anchor_z  # chair sits just past anchor's +z edge
+        var pz: float = cr + anchor_z
         out.append({"position": Vector2(px, pz), "yaw": 270.0})
 
     if out.size() >= n: return out
 
-    # Long side B (-z edge).
+    # Long side B (-z edge). Chair slot sits at z = 0.
     var long_b_count: int = min(n - out.size(), long_cap)
     for i in range(1, long_b_count + 1):
-        var cx: float = float(i) / float(long_cap + 1) * anchor_x
+        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
         var px: float = cx - cr / 2.0
-        var pz: float = -cr
+        var pz: float = 0.0
         out.append({"position": Vector2(px, pz), "yaw": 90.0})
 
     if out.size() >= n: return out
 
-    # Short end 1 (+x edge).
+    # Short end 1 (+x edge). Chair slot sits at x = cr + anchor_x.
     var short_1_count: int = min(n - out.size(), short_cap)
     for i in range(1, short_1_count + 1):
-        var cz: float = float(i) / float(short_cap + 1) * anchor_z
-        var px: float = anchor_x
+        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
+        var px: float = cr + anchor_x
         var pz: float = cz - cr / 2.0
         out.append({"position": Vector2(px, pz), "yaw": 180.0})
 
     if out.size() >= n: return out
 
-    # Short end 2 (-x edge).
+    # Short end 2 (-x edge). Chair slot sits at x = 0.
     var short_2_count: int = min(n - out.size(), short_cap)
     for i in range(1, short_2_count + 1):
-        var cz: float = float(i) / float(short_cap + 1) * anchor_z
-        var px: float = -cr
+        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
+        var px: float = 0.0
         var pz: float = cz - cr / 2.0
         out.append({"position": Vector2(px, pz), "yaw": 0.0})
 
@@ -1595,36 +1596,55 @@ static func _place_composite(
         var cp: Dictionary = chair_positions[i]
         var sat: Dictionary = satellites[i]
         var sdims: Vector3 = sat_dims[i]
-        # Chair's unrotated local position is cp.position with a chair_reserve footprint.
-        # Center the actual chair footprint (sdims.x × sdims.z) inside the chair_reserve slot.
-        var slot_center: Vector2 = cp.position + Vector2(chair_reserve / 2.0, chair_reserve / 2.0)
-        var chair_local = Vector2(
-            slot_center.x - sdims.x / 2.0,
-            slot_center.y - sdims.z / 2.0,
+
+        # Chair's AABB within its slot depends on chair_local_yaw.
+        # For yaw ∈ {0, 180}, AABB = (sdims.x, sdims.z).
+        # For yaw ∈ {90, 270}, AABB = (sdims.z, sdims.x) — swapped.
+        var cly: int = int(cp.yaw)
+        var chair_slot_fp_x: float
+        var chair_slot_fp_z: float
+        if cly % 180 == 0:
+            chair_slot_fp_x = sdims.x
+            chair_slot_fp_z = sdims.z
+        else:
+            chair_slot_fp_x = sdims.z
+            chair_slot_fp_z = sdims.x
+
+        # Chair AABB's top-left corner in composite-unrotated-local = slot corner +
+        # ((cr - fp) / 2) offset to center chair inside the cr × cr slot.
+        var chair_local := Vector2(
+            cp.position.x + (chair_reserve - chair_slot_fp_x) / 2.0,
+            cp.position.y + (chair_reserve - chair_slot_fp_z) / 2.0,
         )
         var chair_fp_rot = _rotate_footprint_local(
-            chair_local, Vector2(sdims.x, sdims.z), yaw_idx, bbox_x, bbox_z
+            chair_local, Vector2(chair_slot_fp_x, chair_slot_fp_z),
+            yaw_idx, bbox_x, bbox_z
         )
         var chair_world = Vector3(
             composite_min_x + chair_fp_rot.x,
             0.0,
             composite_min_z + chair_fp_rot.y
         )
-        # Chair's final world yaw = composite_yaw + chair-local yaw.
+
+        # Chair's final world yaw = composite_yaw + chair_local_yaw.
         var chair_world_yaw: float = fposmod(yaw + cp.yaw, 360.0)
-        # Rotated chair footprint.
-        var chair_fp_x = sdims.x
-        var chair_fp_z = sdims.z
-        var chair_yaw_idx: int = int(chair_world_yaw / 90.0) % 4
-        if chair_yaw_idx % 2 == 1:
-            var tmp = chair_fp_x
-            chair_fp_x = chair_fp_z
-            chair_fp_z = tmp
+
+        # Chair world footprint (AABB after both rotations).
+        # Starts as the slot AABB; if composite yaw_idx is odd (90° or 270°), swap again.
+        var world_fp_x: float
+        var world_fp_z: float
+        if yaw_idx % 2 == 0:
+            world_fp_x = chair_slot_fp_x
+            world_fp_z = chair_slot_fp_z
+        else:
+            world_fp_x = chair_slot_fp_z
+            world_fp_z = chair_slot_fp_x
+
         entries.append({
             "position": chair_world,
             "yaw": chair_world_yaw,
             "dims": sdims,
-            "footprint": Vector2(chair_fp_x, chair_fp_z),
+            "footprint": Vector2(world_fp_x, world_fp_z),
             "canonical": sat.canonical,
             "traits_input": sat.canonical,
             "called": sat.called,
