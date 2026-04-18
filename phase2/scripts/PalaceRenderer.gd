@@ -759,7 +759,7 @@ func _populate_room_furniture(
 		))
 
 	var entries: Array = _FurnitureLayout.layout_room(
-		room, _furniture_bpv, _function_bin_map, box_footprint, ROOM_H, doorways)
+		room, _furniture_bpv, _function_bin_map, box_obstacles, ROOM_H, doorways)
 
 	var x_depth: float = float(room.x_depth)
 	var z_width: float = float(room.z_width)
