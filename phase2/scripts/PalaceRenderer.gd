@@ -79,8 +79,8 @@ var _door_clear_depth: float = DOOR_CLEAR_DEPTH
 
 # --- Perspective FOV (0 = orthographic). Pushing above 0 switches the
 #     camera into perspective projection at that FOV — walls reveal their
-#     inside faces as you pan. ---
-var _perspective_fov: float = 0.0
+#     inside faces as you pan. 50 is the user-calibrated sweet spot. ---
+var _perspective_fov: float = 50.0
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
@@ -139,6 +139,8 @@ func _ready() -> void:
 	# each call, so do it once here at startup. After this the user's pan/
 	# zoom/yaw survives every dial tweak.
 	_update_camera_orbit()
+	if _cam != null and _cam.has_method("set_perspective_fov"):
+		_cam.set_perspective_fov(_perspective_fov)
 
 # ---------- rebuild pipeline ----------
 
