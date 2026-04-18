@@ -31,11 +31,13 @@ const TAPE_COLOR := Color(0.80, 0.74, 0.55)  # generic tape; refined by strap pa
 # Builds one box. Returns a Node3D rooted at the box's near-left-bottom corner
 # (so the caller can `node.position = layout.position` directly).
 #
-# dep         : scene.json DepEntry; used for label + partial-unpacked visual
-# dims        : Vector3(width_along_wall, depth_into_room, height)
-# traits      : from BoxTraits.traits_for
-# label_scale : multiplier on the top-label pixel_size (1.0 = default, 0 = hide)
-func build(dep: Dictionary, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
+# dep              : scene.json DepEntry; used for label + partial-unpacked visual
+# dims             : Vector3(width_along_wall, depth_into_room, height)
+# traits           : from BoxTraits.traits_for
+# label_scale      : multiplier on the top-label pixel_size (1.0 = default, 0 = hide)
+# max_lifted_items : hard cap on partial-unpacked items (caller supplies a value
+#                    that already respects room walls + available floor)
+func build(dep: Dictionary, dims: Vector3, traits: Dictionary, label_scale: float = 1.0, max_lifted_items: int = 6) -> Node3D:
     var root := Node3D.new()
     var label: String = String(dep.get("label", dep.get("id", "")))
 
@@ -49,7 +51,7 @@ func build(dep: Dictionary, dims: Vector3, traits: Dictionary, label_scale: floa
     var used = dep.get("used_exports")
     var total = dep.get("total_exports")
     if not bool(dep.get("sealed", false)) and used != null and total != null and int(used) < int(total):
-        var items_count: int = clampi(int(total) - int(used), 0, 6)
+        var items_count: int = clampi(int(total) - int(used), 0, max_lifted_items)
         _attach_lifted_items(root, dims, items_count, traits)
 
     return root

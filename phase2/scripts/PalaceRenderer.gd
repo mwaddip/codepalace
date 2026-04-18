@@ -653,10 +653,26 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, wall_pad, _inter_box_gap
 	)
 	var max_box_depth: float = 0.0
+	# Lifted-item placement constants must match BoxMesh._attach_lifted_items.
+	const LIFTED_ITEM_SIZE: float = 0.4
+	const LIFTED_ITEM_GAP:  float = 0.15
+	const LIFTED_ITEM_PITCH: float = LIFTED_ITEM_SIZE + LIFTED_ITEM_GAP
+	const LIFTED_START_GAP: float = 0.2
+	var x_depth: float = float(room.x_depth)
 	for l in layouts:
 		var dep_id: String = String(l.dep.get("id", ""))
 		var t: Dictionary = traits.traits_for(dep_id, bool(l.dep.get("sealed", false)))
-		var inner: Node3D = box_mesh.build(l.dep, l.dims, t, _box_label_scale)
+
+		# How many lifted items can fit between this box's front face and the
+		# room's front wall, given wall padding. Cap at plan's max of 6. Also
+		# refuse items on narrow boxes where they'd straddle the along-wall
+		# edge (box dims.x < item size).
+		var space_past_box: float = x_depth - (l.position.x + l.dims.y) - wall_pad
+		var fits_by_depth: int = max(0, int((space_past_box - LIFTED_START_GAP) / LIFTED_ITEM_PITCH))
+		var fits_by_width: bool = l.dims.x >= LIFTED_ITEM_SIZE
+		var max_lifted: int = min(6, fits_by_depth) if fits_by_width else 0
+
+		var inner: Node3D = box_mesh.build(l.dep, l.dims, t, _box_label_scale, max_lifted)
 
 		# Local layout coords: position.x = back-wall offset (back→front),
 		#                     position.z = wall-axis offset (left→right as you walk in).
@@ -689,7 +705,15 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		_palace_root.add_child(pivot)
 
 		# Track deepest-into-room extent for furniture's box_footprint.
+		# Include lifted items in the reservation so furniture never overlaps them.
 		var box_end: float = l.position.x + l.dims.y
+		if max_lifted > 0:
+			var used = l.dep.get("used_exports")
+			var total = l.dep.get("total_exports")
+			if not bool(l.dep.get("sealed", false)) and used != null and total != null and int(used) < int(total):
+				var placed_lifted: int = clampi(int(total) - int(used), 0, max_lifted)
+				if placed_lifted > 0:
+					box_end = l.position.x + l.dims.y + LIFTED_START_GAP + float(placed_lifted) * LIFTED_ITEM_PITCH
 		if box_end > max_box_depth:
 			max_box_depth = box_end
 
