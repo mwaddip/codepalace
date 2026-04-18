@@ -92,30 +92,38 @@ npm run --silent analyze -- /home/mwaddip/projects/blockhost/blockhost-engine-ca
 cd analyzers/ts && npm test
 ```
 
+### Phase 2.5 — furniture design + plan (SHIPPED 2026-04-18, implementation pending)
+
+Spec: `docs/superpowers/specs/2026-04-18-codepalace-furniture-design.md` (commits `9dcf18d` + `7502565`). 636 lines. 4 families × 6 size bins = 24-item palette (Seating / Surface / Storage / Accent). Adaptive α-curve size bins + derived `furniture_bytes_per_voxel` calibration + scattered placement. `called: false` override → dust + cobwebs. Analyzer extension: one-pass symbol-consumer index unlocks shared-utility duplication (§3.4/§5.6), correct `called`, and `used_exports` / `total_exports`. Box partial-unpacked visual upgrade reuses slot 7's reserved `partially-open`. **v1 ships placeholder meshes** (family-colored labeled prisms); 24 per-item silhouette builders are phase 2.5.1 (separate downstream session). DbC contracts for 7 units (A–G).
+
+Plan: `docs/superpowers/plans/2026-04-18-codepalace-furniture.md` (commit `1bed8c4`). 2779 lines, 15 TDD tasks: analyzer (resolve.ts → package-exports.ts → imports.ts names → symbol-index.ts → scene.ts + deps.ts wiring → regenerate scenes), renderer (FurnitureTraits → FurnitureLayout × 3 functions → FurnitureMesh placeholder → PalaceRenderer integration → HUD sliders), BoxMesh partial-unpacked upgrade, end-to-end validation + defaults tuning + memory update.
+
 ## Next task
 
-**Open direction** — remaining phase-2 gaps, pick one:
+**Execute the phase 2.5 furniture plan inline**, fresh session. See `phase2/HANDOFF.md` for the resume prompt. Use `superpowers:executing-plans`. Expected HUD defaults after tuning: `furniture_fill_factor = 0.25`, `size_alpha = 1.0` — verify against cardano + opnet.
 
-1. **Furniture inside rooms** (§2 of the spec, §4.3 trait slots). Functions → chairs/desks/bookshelves, styled via `canonical` hash → trait slots. Will also populate `used_exports` / `total_exports` which unlocks partially-unpacked boxes as a visible Marie Kondo flag.
-2. **Paintings on walls.** Non-code files (icons, configs, docs) rendered on the walls, categorized per §5.4.
-3. **Nested hallway visualisation.** Sub-hallways currently flatten into the root hallway. Making them visible requires layout changes.
-4. **Shipped-view frontend** (phase 2.6). Deferred by spec; a later phase.
-5. **Additional language frontends** (Rust, Python, Go) — after TS is validated end-to-end.
+Follow-up phases (order):
 
-Probably furniture next — it exercises the §4.3 identity-hash system for functions (same machinery as boxes), and landing `used_exports` retroactively upgrades the box visuals to partially-unpacked.
+1. **Phase 2.5.1 — silhouette design.** 24 per-item primitive compositions for `FurnitureMesh.build`. Interface is stable; pure mesh craft.
+2. **Paintings.** Non-code files on walls (small) / as display furniture (large, reserved display/showcase vocabulary).
+3. **Nested hallway visualisation.** Sub-hallways visible as nested corridors rather than flattened.
+4. **Shipped-view frontend** (phase 2.6).
+5. **Additional language frontends** (Rust, Python, Go).
 
 ## Key files
 
 - `CLAUDE.md` — vision document.
 - `docs/superpowers/specs/2026-04-17-codepalace-palace-model-design.md` — phase 2 design (scene v1).
 - `docs/superpowers/specs/2026-04-18-codepalace-boxes-design.md` — box rendering design + DbC contracts.
+- `docs/superpowers/specs/2026-04-18-codepalace-furniture-design.md` — phase 2.5 furniture design + DbC contracts.
 - `docs/superpowers/plans/2026-04-17-codepalace-ts-frontend-source-view.md` — phase 2.3 plan (executed).
 - `docs/superpowers/plans/2026-04-18-codepalace-boxes.md` — phase 2.4 plan (executed).
-- `analyzers/ts/` — TS analyzer (complete; 43 tests).
+- `docs/superpowers/plans/2026-04-18-codepalace-furniture.md` — phase 2.5 plan (pending execution).
+- `analyzers/ts/` — TS analyzer (complete; 43 tests; phase 2.5 adds resolve.ts / package-exports.ts / symbol-index.ts).
 - `phase2/scripts/PalaceRenderer.gd` — scene-driven renderer.
 - `phase2/scripts/BoxTraits.gd`, `BoxLayout.gd`, `BoxMesh.gd` — box rendering units.
 - `phase2/scripts/CameraController.gd` — orbit camera with WASD pan.
-- `phase2/data/cardano-scene.json` — committed demo scene from blockhost-engine-cardano.
+- `phase2/data/cardano-scene.json`, `phase2/data/opnet-scene.json` — committed demo scenes.
 - `phase1/scripts/HallwayVariants.gd` — hand-authored reference (frozen).
-- `HANDOFF.md` — parked "fill the rooms" phase-1 task prompt.
+- `phase2/HANDOFF.md` — phase 2.5 execution resume prompt.
 - Per-project memory: `~/.claude/projects/-home-mwaddip-projects-codepalace/memory/` — auto-loaded.
