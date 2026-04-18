@@ -83,6 +83,11 @@ var _door_clear_depth: float = DOOR_CLEAR_DEPTH
 #     inside faces as you pan. 50 is the user-calibrated sweet spot. ---
 var _perspective_fov: float = 50.0
 
+# --- Natural-pairs tuning (Task 8+) ---
+var _cluster_bias_strength: float = 0.7
+var _cluster_bias_radius_factor: float = 2.5
+var _composite_enable: bool = true
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -778,9 +783,26 @@ func _populate_room_furniture(
 		))
 
 	var groups: Array = _FurnitureGrouping.group_room(room.get("functions", []), _function_bin_map)
+	if not _composite_enable:
+		var remapped: Array = []
+		for g in groups:
+			if g.tier == "composite":
+				remapped.append({
+					"tier": "cluster",
+					"kinship": g.kinship,
+					"anchor": g.anchor,
+					"satellites": g.satellites,
+				})
+			else:
+				remapped.append(g)
+		groups = remapped
 	var room_dims = Vector2(float(room.x_depth), float(room.z_width))
+	var tuning: Dictionary = {
+		"cluster_bias_strength": _cluster_bias_strength,
+		"cluster_bias_radius_factor": _cluster_bias_radius_factor,
+	}
 	var entries: Array = _FurnitureLayout.layout_room(
-		groups, _furniture_bpv, box_obstacles, ROOM_H, doorways, room_dims)
+		groups, _furniture_bpv, box_obstacles, ROOM_H, doorways, room_dims, tuning)
 
 	var x_depth: float = float(room.x_depth)
 	var z_width: float = float(room.z_width)

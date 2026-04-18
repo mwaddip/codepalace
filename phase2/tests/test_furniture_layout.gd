@@ -4,10 +4,11 @@ const FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 const FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
 
 func _layout_via_groups(room: Dictionary, bpv: float, bin_map: Dictionary,
-                        obstacles: Array, room_h: float, doorways: Array = []) -> Array:
+                        obstacles: Array, room_h: float, doorways: Array = [],
+                        tuning: Dictionary = {}) -> Array:
     var groups = FurnitureGrouping.group_room(room.get("functions", []), bin_map)
     var room_dims = Vector2(float(room.x_depth), float(room.z_width))
-    return FurnitureLayout.layout_room(groups, bpv, obstacles, room_h, doorways, room_dims)
+    return FurnitureLayout.layout_room(groups, bpv, obstacles, room_h, doorways, room_dims, tuning)
 
 func test_bin_map_monotonic_in_bytes():
     var funcs = [
@@ -420,3 +421,54 @@ func test_composite_degrades_to_cluster_on_failure():
     else:
         # Degraded to cluster — no composite_id, anchor (+ maybe chairs) placed.
         assert_true(entries.size() >= 1, "degradation path must place at least the anchor")
+
+# -----------------------------------------------------------------------------
+# Cluster placement (Task 8)
+# -----------------------------------------------------------------------------
+
+func test_cluster_satellites_land_near_anchor():
+    var anchor = {
+        "canonical": "src/c.ts::a",
+        "bytes": 1000, "called": true,
+        "family": "Storage", "bin": 3, "item_name": "dresser",
+        "size_modulation": 1.0,
+    }
+    var s1 = {
+        "canonical": "src/c.ts::b",
+        "bytes": 300, "called": true,
+        "family": "Seating", "bin": 2, "item_name": "armchair",
+        "size_modulation": 1.0,
+    }
+    var s2 = {
+        "canonical": "src/c.ts::c",
+        "bytes": 200, "called": true,
+        "family": "Surface", "bin": 1, "item_name": "side-table",
+        "size_modulation": 1.0,
+    }
+    var group = {"tier": "cluster", "kinship": "file", "anchor": anchor, "satellites": [s1, s2]}
+    var tuning = {"cluster_bias_strength": 0.7, "cluster_bias_radius_factor": 2.5}
+    var entries = FurnitureLayout.layout_room(
+        [group], 100.0, [], 8.0, [], Vector2(25.0, 25.0), tuning
+    )
+    assert_eq(entries.size(), 3)
+    var anchor_entry: Dictionary = {}
+    for e in entries:
+        if e.canonical == anchor.canonical:
+            anchor_entry = e
+            break
+    assert_false(anchor_entry.is_empty(), "anchor must be present")
+    var max_fp = max(anchor_entry.footprint.x, anchor_entry.footprint.y)
+    var bias_radius = 2.5 * max_fp
+    var anchor_cx = anchor_entry.position.x + anchor_entry.footprint.x / 2.0
+    var anchor_cz = anchor_entry.position.z + anchor_entry.footprint.y / 2.0
+    for e in entries:
+        if e.canonical == anchor.canonical: continue
+        var ecx = e.position.x + e.footprint.x / 2.0
+        var ecz = e.position.z + e.footprint.y / 2.0
+        var dx = ecx - anchor_cx
+        var dz = ecz - anchor_cz
+        var dist = sqrt(dx*dx + dz*dz)
+        # With bias_strength=0.7 the satellite is mostly pulled toward anchor;
+        # allow some slack (blend + clamp may push slightly past radius).
+        assert_true(dist <= bias_radius * 1.5,
+            "satellite %s at dist %f (bias_radius %f)" % [e.canonical, dist, bias_radius])

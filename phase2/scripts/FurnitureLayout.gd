@@ -235,7 +235,8 @@ static func layout_room(
     box_obstacles: Array,
     room_h: float,
     doorways: Array = [],
-    room_dims: Vector2 = Vector2.ZERO
+    room_dims: Vector2 = Vector2.ZERO,
+    tuning: Dictionary = {}
 ) -> Array:
     if groups.is_empty():
         return []
@@ -266,7 +267,7 @@ static func layout_room(
         match g.tier:
             "composite":
                 # Composites never contain plant items (chair-shaped satellites only).
-                _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
             "cluster":
                 # Plants collected globally; non-plants go through cluster dispatch.
                 var non_plant_sats: Array = []
@@ -277,8 +278,6 @@ static func layout_room(
                         non_plant_sats.append(s)
                 if _is_plant_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
-                    # Anchor is a plant — satellites (minus plants) go through scatter
-                    # since there's no longer a clustering anchor.
                     for s in non_plant_sats:
                         _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
                 else:
@@ -288,7 +287,7 @@ static func layout_room(
                         "anchor": g.anchor,
                         "satellites": non_plant_sats,
                     }
-                    _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                    _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
             _:  # scatter
                 if _is_plant_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
@@ -304,15 +303,99 @@ static func layout_room(
 # Placement helpers (Task 6)
 # -----------------------------------------------------------------------------
 
-# Cluster placement — Task 7 stub: scatter-behavior for each member.
-# Task 8 replaces with biased-seed satellite placement.
+const DEFAULT_CLUSTER_BIAS_STRENGTH: float = 0.7
+const DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR: float = 2.5
+
+# Cluster placement — anchor scattered, satellites biased toward anchor pos.
 static func _place_cluster(
     g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2
+    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary
 ) -> void:
     _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+    # If anchor failed to place, satellites scatter independently.
+    var anchor_entry: Dictionary = {}
+    for e in entries:
+        if e.canonical == g.anchor.canonical:
+            anchor_entry = e
+            break
+    if anchor_entry.is_empty():
+        for s in g.satellites:
+            _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        return
+
+    var bias_strength: float = float(tuning.get("cluster_bias_strength", DEFAULT_CLUSTER_BIAS_STRENGTH))
+    var bias_factor: float = float(tuning.get("cluster_bias_radius_factor", DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR))
+    var max_fp: float = max(anchor_entry.footprint.x, anchor_entry.footprint.y)
+    var bias_radius: float = bias_factor * max_fp
+    var anchor_cx: float = anchor_entry.position.x + anchor_entry.footprint.x / 2.0
+    var anchor_cz: float = anchor_entry.position.z + anchor_entry.footprint.y / 2.0
+
     for s in g.satellites:
-        _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        _place_cluster_satellite(
+            s, bpv, anchor_cx, anchor_cz, bias_radius, bias_strength,
+            entries, unclaimed_tables, forbidden, room_h, room_dims
+        )
+
+static func _place_cluster_satellite(
+    m: Dictionary, bpv: float, anchor_cx: float, anchor_cz: float,
+    bias_radius: float, bias_strength: float,
+    entries: Array, unclaimed_tables: Array, forbidden: Array,
+    room_h: float, room_dims: Vector2
+) -> void:
+    var canonical: String = m.canonical
+    var dims = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    if dims.y > room_h - 0.4:
+        var new_h = room_h - 0.4
+        var ratio = new_h / dims.y
+        dims.y = new_h
+        var factor = 1.0 / sqrt(max(ratio, 0.001))
+        dims.x *= factor
+        dims.z *= factor
+
+    var seeds = _seeds_from_canonical(canonical)
+    var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
+
+    var yaw_idx: int = int(floor(yaw_seed * 4.0))
+    var yaw: float = float(yaw_idx) * 90.0
+    var fp_x: float = dims.x if yaw_idx % 2 == 0 else dims.z
+    var fp_z: float = dims.z if yaw_idx % 2 == 0 else dims.x
+
+    var avail_x_min = WALL_PADDING
+    var avail_x_max = room_dims.x - WALL_PADDING - fp_x
+    var avail_z_min = WALL_PADDING
+    var avail_z_max = room_dims.y - WALL_PADDING - fp_z
+
+    # Phase 1: blended biased + scatter candidate.
+    for retry in range(MAX_RETRIES):
+        var off_x: float = (x_seed * 2.0 - 1.0) * bias_radius
+        var off_z: float = (z_seed * 2.0 - 1.0) * bias_radius
+        var biased_px: float = anchor_cx + off_x - fp_x / 2.0
+        var biased_pz: float = anchor_cz + off_z - fp_z / 2.0
+        var scatter_px: float = avail_x_min + x_seed * max(0.0, avail_x_max - avail_x_min)
+        var scatter_pz: float = avail_z_min + z_seed * max(0.0, avail_z_max - avail_z_min)
+        var px: float = biased_px * bias_strength + scatter_px * (1.0 - bias_strength)
+        var pz: float = biased_pz * bias_strength + scatter_pz * (1.0 - bias_strength)
+        px = clamp(px, avail_x_min, max(avail_x_min, avail_x_max))
+        pz = clamp(pz, avail_z_min, max(avail_z_min, avail_z_max))
+        if not _rect_collides(px, pz, fp_x, fp_z, entries, forbidden):
+            entries.append({
+                "position": Vector3(px, 0.0, pz),
+                "yaw": yaw,
+                "dims": dims,
+                "footprint": Vector2(fp_x, fp_z),
+                "canonical": canonical,
+                "traits_input": canonical,
+                "called": m.called,
+                "on_host": false,
+            })
+            if m.family == "Surface":
+                unclaimed_tables.append(entries.size() - 1)
+            return
+        var r = _retry_seeds(x_seed, z_seed, retry)
+        x_seed = r[0]; z_seed = r[1]
+
+    # Phase 2: fall through to full-room scatter.
+    _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
 
 static func _place_scatter(
     m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
@@ -392,7 +475,7 @@ static func _rect_collides(px: float, pz: float, fp_x: float, fp_z: float,
 # with cluster fallback.
 static func _place_composite(
     g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2
+    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary
 ) -> void:
     var anchor: Dictionary = g.anchor
     var satellites: Array = g.satellites
@@ -456,7 +539,7 @@ static func _place_composite(
             "anchor": anchor,
             "satellites": satellites,
         }
-        _place_cluster(fallback_group, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        _place_cluster(fallback_group, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
         return
 
     var composite_id: String = "composite:" + anchor.canonical
