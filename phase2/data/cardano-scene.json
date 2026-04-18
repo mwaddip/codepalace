@@ -46,7 +46,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -62,7 +62,7 @@
           {
             "id": "noble-bip32ed25519",
             "label": "noble-bip32ed25519",
-            "bytes": 26422,
+            "bytes": 35790,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -223,7 +223,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -451,7 +451,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -813,7 +813,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -869,7 +869,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -913,7 +913,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -951,7 +951,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -977,7 +977,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null
@@ -1100,7 +1100,7 @@
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
-            "bytes": 0,
+            "bytes": 316941,
             "sealed": false,
             "used_exports": null,
             "total_exports": null

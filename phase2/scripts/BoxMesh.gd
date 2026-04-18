@@ -149,10 +149,10 @@ func _place_top_label(root: Node3D, dims: Vector3, text: String, modulate: Color
     var up_on_top := normal.cross(reading)
     l.basis = Basis(reading, up_on_top, normal)
     # Scale label with the top face's shorter axis so it fits without
-    # overflowing. pixel_size of 1 voxel / 40 px reads legibly from walking-height
-    # zoom-outs and stays readable at zoom-in without being cartoonish.
+    # overflowing. Tuned so long package names read at walking-height
+    # zoom-outs without dominating neighbouring room labels.
     var top_side: float = min(dims.x, dims.y)
-    l.pixel_size = clamp(top_side / 40.0, 0.02, 0.18)
+    l.pixel_size = clamp(top_side / 80.0, 0.015, 0.07)
     l.modulate = modulate
     # White outline contrasts against any box grain colour.
     l.outline_size = 12
