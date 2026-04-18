@@ -143,35 +143,26 @@ static func _retry_seeds(x_seed: float, z_seed: float, retry_i: int) -> Array:
     var new_z = fposmod(z_seed + 0.53 * (retry_i + 1), 1.0)
     return [new_x, new_z]
 
-# Given a room, per-box obstacle rects, room_h, and optional doorway rects
-# (all in room-local coords where x = depth-from-back and z = along-wall),
-# lay out furniture on the free floor. Returns an Array of {position: Vector3,
-# yaw: float, dims: Vector3, canonical: String, traits_input: String,
-# called: bool}. Items that can't be placed within MAX_RETRIES are dropped
-# with a warning.
-#
-# box_obstacles and doorways both behave as rejection rects — any candidate
-# footprint overlapping one is retried. Splitting them into two params keeps
-# the call-site intent readable; internally they're concatenated.
+# Given an Array of Groups and layout constants, place furniture on the
+# non-box floor. Returns Array of Entry dicts. See spec §3.2 for contracts.
+# Task 4: scatter-only behavior preserved; composite/cluster branches in later tasks.
 static func layout_room(
-    room: Dictionary,
+    groups: Array,
     bpv: float,
-    bin_map: Dictionary,
     box_obstacles: Array,
     room_h: float,
-    doorways: Array = []
+    doorways: Array = [],
+    room_dims: Vector2 = Vector2.ZERO
 ) -> Array:
+    if groups.is_empty():
+        return []
+    assert(room_dims.x > 0.0 and room_dims.y > 0.0,
+        "room_dims must be positive; pass Vector2(x_depth, z_width)")
+
+    var x_depth: float = room_dims.x
+    var z_width: float = room_dims.y
+
     var entries: Array = []
-    var funcs = room.get("functions", [])
-    if funcs.is_empty():
-        return entries
-
-    var z_width = float(room["z_width"])
-    var x_depth = float(room["x_depth"])
-
-    # Available region = floor minus wall padding. Box strips are treated as
-    # per-rect rejection zones, not a flat back-wall reservation — corners
-    # behind shallow boxes (next to a single deep box) stay usable.
     var avail_x_min = WALL_PADDING
     var avail_x_max = x_depth - WALL_PADDING
     var avail_z_min = WALL_PADDING
@@ -181,43 +172,37 @@ static func layout_room(
     forbidden.append_array(box_obstacles)
     forbidden.append_array(doorways)
 
-    var sorted_funcs = funcs.duplicate()
-    sorted_funcs.sort_custom(func(a, b): return a["bytes"] > b["bytes"])
+    # Flatten groups into a per-member processing list, bytes-desc.
+    # Members are already enriched with family/bin/item_name/size_modulation.
+    var flat: Array = []
+    for g in groups:
+        flat.append(g.anchor)
+        for s in g.satellites:
+            flat.append(s)
+    flat.sort_custom(func(a, b): return a.bytes > b.bytes)
 
-    # Split plants off so they process after all non-plants — we want to
-    # know which tables (Surface family) exist before deciding which
-    # plants can be hosted on them.
     var plants: Array = []
     var non_plants: Array = []
-    for f in sorted_funcs:
-        var bin = bin_map.get(f["canonical"], 0)
-        var traits = _FurnitureTraits.traits_for(f["canonical"], bin, f["called"])
-        if _is_plant_item(traits.item_name):
-            plants.append(f)
+    for m in flat:
+        if _is_plant_item(m.item_name):
+            plants.append(m)
         else:
-            non_plants.append(f)
+            non_plants.append(m)
     var processing: Array = []
     processing.append_array(non_plants)
     processing.append_array(plants)
 
-    # Indices into entries[] of already-placed Surface items that still
-    # have no plant hosted on top.
     var unclaimed_tables: Array = []
 
-    for f in processing:
-        var canonical = f["canonical"]
-        var bin = bin_map.get(canonical, 0)
-        var traits = _FurnitureTraits.traits_for(canonical, bin, f["called"])
+    for m in processing:
+        var canonical: String = m.canonical
+        var family: String = m.family
+        var item_name: String = m.item_name
 
-        # Plant-attract-to-tables: if this is a plant function and any
-        # Surface entry is still unclaimed, host the plant on top of it
-        # instead of scattering on the floor. Scale the plant down to fit
-        # the tabletop. Plants that arrive after all tables are claimed
-        # (or when no tables exist at all) fall through to floor placement.
-        if _is_plant_item(traits.item_name) and not unclaimed_tables.is_empty():
+        if _is_plant_item(item_name) and not unclaimed_tables.is_empty():
             var table_idx: int = unclaimed_tables.pop_front()
             var table: Dictionary = entries[table_idx]
-            var raw_dims: Vector3 = _compute_dims(float(f["bytes"]), traits.item_name, bpv, traits.size_modulation)
+            var raw_dims: Vector3 = _compute_dims(float(m.bytes), item_name, bpv, float(m.size_modulation))
             var max_w: float = table.footprint.x * 0.45
             var max_d: float = table.footprint.y * 0.45
             var max_h: float = clamp(min(table.footprint.x, table.footprint.y) * 0.8, 0.3, 1.2)
@@ -239,13 +224,12 @@ static func layout_room(
                 "footprint": Vector2(plant_dims.x, plant_dims.z),
                 "canonical": canonical,
                 "traits_input": canonical,
-                "called": f["called"],
+                "called": m.called,
                 "on_host": true,
             })
             continue
 
-        var dims = _compute_dims(float(f["bytes"]), traits.item_name, bpv, traits.size_modulation)
-        # Clamp height to fit under the ceiling; redistribute volume to width/depth.
+        var dims = _compute_dims(float(m.bytes), item_name, bpv, float(m.size_modulation))
         if dims.y > room_h - 0.4:
             var new_h = room_h - 0.4
             var ratio = new_h / dims.y
@@ -257,8 +241,6 @@ static func layout_room(
         var seeds = _seeds_from_canonical(canonical)
         var x_seed = seeds[0]; var z_seed = seeds[1]; var yaw_seed = seeds[2]
 
-        # Yaw + rotated footprint. Collision & bounds must use the world-axis
-        # AABB after Y rotation, not the unrotated dims.
         var yaw_idx: int = int(floor(yaw_seed * 4.0))
         var yaw: float = float(yaw_idx) * 90.0
         var fp_x: float = dims.x if yaw_idx % 2 == 0 else dims.z
@@ -281,7 +263,6 @@ static func layout_room(
                 if overlap_x and overlap_z:
                     collides = true
                     break
-            # Box + doorway obstacles — no furniture overlapping any.
             if not collides:
                 for rect in forbidden:
                     var rx1 = rect.position.x; var rz1 = rect.position.y
@@ -299,10 +280,10 @@ static func layout_room(
                     "footprint": Vector2(fp_x, fp_z),
                     "canonical": canonical,
                     "traits_input": canonical,
-                    "called": f["called"],
+                    "called": m.called,
                     "on_host": false,
                 })
-                if traits.family == "Surface":
+                if family == "Surface":
                     unclaimed_tables.append(entries.size() - 1)
                 placed = true
                 break

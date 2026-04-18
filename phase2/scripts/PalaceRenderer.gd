@@ -57,9 +57,10 @@ var _box_bpv:        float = 1.0
 var _inter_box_gap:  float = 2.0
 
 # --- Furniture rendering ---
-const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
-const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
-const _FurnitureMesh   = preload("res://scripts/FurnitureMesh.gd")
+const _FurnitureLayout   = preload("res://scripts/FurnitureLayout.gd")
+const _FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
+const _FurnitureTraits   = preload("res://scripts/FurnitureTraits.gd")
+const _FurnitureMesh     = preload("res://scripts/FurnitureMesh.gd")
 
 const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.11
 const SIZE_ALPHA_DEFAULT: float = 1.0
@@ -776,8 +777,10 @@ func _populate_room_furniture(
 			door_half * 2.0,
 		))
 
+	var groups: Array = _FurnitureGrouping.group_room(room.get("functions", []), _function_bin_map)
+	var room_dims = Vector2(float(room.x_depth), float(room.z_width))
 	var entries: Array = _FurnitureLayout.layout_room(
-		room, _furniture_bpv, _function_bin_map, box_obstacles, ROOM_H, doorways)
+		groups, _furniture_bpv, box_obstacles, ROOM_H, doorways, room_dims)
 
 	var x_depth: float = float(room.x_depth)
 	var z_width: float = float(room.z_width)

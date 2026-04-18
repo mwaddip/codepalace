@@ -1,6 +1,13 @@
 extends GutTest
 
 const FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
+const FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
+
+func _layout_via_groups(room: Dictionary, bpv: float, bin_map: Dictionary,
+                        obstacles: Array, room_h: float, doorways: Array = []) -> Array:
+    var groups = FurnitureGrouping.group_room(room.get("functions", []), bin_map)
+    var room_dims = Vector2(float(room.x_depth), float(room.z_width))
+    return FurnitureLayout.layout_room(groups, bpv, obstacles, room_h, doorways, room_dims)
 
 func test_bin_map_monotonic_in_bytes():
     var funcs = [
@@ -101,7 +108,7 @@ func test_calibration_guarantees_no_overflow():
 
 func test_layout_empty_room():
     var room = {"functions": [], "z_width": 10.0, "x_depth": 10.0}
-    var entries = FurnitureLayout.layout_room(room, 10.0, {}, [], 8.0)
+    var entries = _layout_via_groups(room, 10.0, {}, [], 8.0)
     assert_eq(entries.size(), 0)
 
 func test_layout_single_function_in_bounds():
@@ -110,7 +117,7 @@ func test_layout_single_function_in_bounds():
         "z_width": 10.0, "x_depth": 10.0,
     }
     var bin_map = {"foo::a": 2}
-    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 10.0)], 8.0)
+    var entries = _layout_via_groups(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 10.0)], 8.0)
     assert_eq(entries.size(), 1)
     var e = entries[0]
     assert_true(e.has("position"))
@@ -128,7 +135,7 @@ func test_layout_no_overlap():
     var bin_map = {}
     for f in funcs:
         bin_map[f["canonical"]] = 1
-    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 20.0)], 8.0)
+    var entries = _layout_via_groups(room, 10.0, bin_map, [Rect2(0, 0, 2.0, 20.0)], 8.0)
     assert_eq(entries.size(), 5)
     for i in range(entries.size()):
         for j in range(i + 1, entries.size()):
@@ -152,8 +159,8 @@ func test_layout_deterministic():
     }
     var bin_map = {"foo::a": 1, "bar::b": 3}
     var box_obstacles = [Rect2(0, 0, 2.0, 10.0)]
-    var a = FurnitureLayout.layout_room(room, 10.0, bin_map, box_obstacles, 8.0)
-    var b = FurnitureLayout.layout_room(room, 10.0, bin_map, box_obstacles, 8.0)
+    var a = _layout_via_groups(room, 10.0, bin_map, box_obstacles, 8.0)
+    var b = _layout_via_groups(room, 10.0, bin_map, box_obstacles, 8.0)
     assert_eq(a.size(), b.size())
     for i in range(a.size()):
         assert_eq(a[i]["position"], b[i]["position"])
@@ -174,7 +181,7 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
         Rect2(0.0, 0.0, 8.0, 4.0),
         Rect2(0.0, 4.0, 2.0, 12.0),
     ]
-    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, obstacles, 8.0)
+    var entries = _layout_via_groups(room, 10.0, bin_map, obstacles, 8.0)
     var saw_in_corner := false
     for e in entries:
         # Position in the "shallow-box corridor" (x in (2, 8), z in (4, 16)).
@@ -226,7 +233,7 @@ func test_plants_attract_to_tables():
         ],
         "z_width": 12.0, "x_depth": 12.0,
     }
-    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [], 8.0)
+    var entries = _layout_via_groups(room, 10.0, bin_map, [], 8.0)
     assert_eq(entries.size(), 2)
     var plant_entry: Dictionary
     var table_entry: Dictionary
@@ -251,7 +258,7 @@ func test_layout_respects_doorway_clearance():
         bin_map[f["canonical"]] = 1
     # Doorway rect: front-wall strip at high x, centered along z.
     var door = Rect2(10.0, 4.0, 2.0, 4.0)  # x in [10,12], z in [4,8]
-    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [], 8.0, [door])
+    var entries = _layout_via_groups(room, 10.0, bin_map, [], 8.0, [door])
     for e in entries:
         var ex = e.position.x; var ez = e.position.z
         var overlap_x = (ex < 12.0) and (10.0 < ex + e.footprint.x)
