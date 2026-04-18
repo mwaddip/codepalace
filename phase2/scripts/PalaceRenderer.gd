@@ -21,8 +21,10 @@ const WALL_T: float  = 0.4
 const FLOOR_T: float = 0.1
 
 # --- Door sizing + placement rule ---
-const DOOR_W: float = 1.8
-const DOOR_H: float = 3.0
+# Door height = 80% of ROOM_H (6.4 voxels). Width scales to keep the
+# original 0.6 width-to-height aspect ratio.
+const DOOR_W: float = 3.84
+const DOOR_H: float = 6.4
 const DOOR_STAGGER: float = 0.25
 
 # --- Sizing: (code_bytes + dep_bytes) → floor side in voxels ---
