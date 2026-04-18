@@ -15,7 +15,9 @@ extends Node3D
 const SCENE_JSON_PATH := "res://data/cardano-scene.json"
 
 # --- Hallway cross-section ---
-const ROOM_W: float  = 8.0
+# ROOM_W is the hallway corridor width (misnamed historically — left as-is
+# to avoid churn; it is NOT the room's width, which comes from z_width/x_depth).
+const ROOM_W: float  = 12.0
 const ROOM_H: float  = 8.0
 const WALL_T: float  = 0.4
 const FLOOR_T: float = 0.1
@@ -52,6 +54,8 @@ var _inter_box_gap:  float = 2.0
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
 const C_THRESHOLD  = Color(0.22, 0.19, 0.15)
+const C_CARPET     = Color(0.58, 0.12, 0.14)  # deep warm red
+const C_CARPET_TRIM = Color(0.85, 0.68, 0.22)  # warm gold lining
 
 const C_FLOOR_ROOM_PALETTE = [
 	Color(0.58, 0.44, 0.28),
@@ -303,6 +307,7 @@ func _build_hallway_and_rooms() -> void:
 	var west_doors = _compute_door_positions(_west, 1.0 - DOOR_STAGGER)
 
 	_build_hallway_floor(hallway_x0, _hall_d)
+	_build_hallway_carpet(hallway_x0, _hall_d)
 	_build_short_wall_with_door(hallway_x0, -WALL_T / 2.0)
 	_build_short_wall_with_door(hallway_x0, _hall_d + WALL_T / 2.0)
 	_build_long_wall_with_doors(hallway_x0 + ROOM_W + WALL_T / 2.0, east_doors, _hall_d)
@@ -337,6 +342,39 @@ func _build_hallway_floor(hall_x0: float, hall_d: float) -> void:
 	f.position = Vector3(hall_x0 + ROOM_W / 2.0, -FLOOR_T / 2.0, hall_d / 2.0)
 	f.material_override = _mat(C_FLOOR_HALL)
 	_palace_root.add_child(f)
+
+# Red carpet running the full corridor length, centred on the hallway's long axis.
+# Width matches DOOR_W so the carpet reads as flowing through the N/S doors.
+# Two thin gold lining strips sit along the two long edges, slightly taller
+# than the carpet itself so they protrude as visible trim from above.
+func _build_hallway_carpet(hall_x0: float, hall_d: float) -> void:
+	const CARPET_THICKNESS: float = 0.04
+	const TRIM_THICKNESS:   float = 0.06
+	const TRIM_WIDTH:       float = 0.18
+	var cx: float = hall_x0 + ROOM_W / 2.0
+
+	# Red carpet body.
+	var c = MeshInstance3D.new()
+	var bm = BoxMesh.new()
+	bm.size = Vector3(DOOR_W, CARPET_THICKNESS, hall_d)
+	c.mesh = bm
+	c.position = Vector3(cx, CARPET_THICKNESS / 2.0, hall_d / 2.0)
+	c.material_override = _mat(C_CARPET)
+	_palace_root.add_child(c)
+
+	# Gold trim along each long edge — protrudes above the carpet top.
+	for sign_x in [-1.0, 1.0]:
+		var t = MeshInstance3D.new()
+		var tbm = BoxMesh.new()
+		tbm.size = Vector3(TRIM_WIDTH, TRIM_THICKNESS, hall_d)
+		t.mesh = tbm
+		t.position = Vector3(
+			cx + sign_x * (DOOR_W / 2.0 - TRIM_WIDTH / 2.0),
+			TRIM_THICKNESS / 2.0,
+			hall_d / 2.0,
+		)
+		t.material_override = _mat(C_CARPET_TRIM)
+		_palace_root.add_child(t)
 
 func _build_short_wall_with_door(hall_x0: float, z_centre: float) -> void:
 	var door_x = hall_x0 + ROOM_W / 2.0
