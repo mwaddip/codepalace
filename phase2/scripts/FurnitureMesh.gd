@@ -27,13 +27,20 @@ static func build_placeholder(item_name: String, dims: Vector3, traits: Dictiona
     body.position = Vector3(dims.x / 2.0, dims.y / 2.0, dims.z / 2.0)
     root.add_child(body)
 
+    # Tabletop plant — a small Accent-colored vase-ish prism sitting on the
+    # top centre of any Surface-family item. Read the height back so the
+    # Label3D can clear the plant rather than hide behind it.
+    var plant_height: float = 0.0
+    if traits.get("family", "") == "Surface":
+        plant_height = _attach_tabletop_plant(root, dims)
+
     if label_scale > 0.0:
         var label := Label3D.new()
         label.name = "ItemLabel"
         label.text = item_name
         label.pixel_size = 0.02 * label_scale
         label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
+        label.position = Vector3(dims.x / 2.0, dims.y + plant_height + 0.3, dims.z / 2.0)
         root.add_child(label)
 
     if traits.get("wear", "") == "abandoned":
@@ -74,6 +81,30 @@ static func _attach_dust_layer(root: Node3D, dims: Vector3) -> void:
     dust.material_override = mat
     dust.position = Vector3(dims.x / 2.0, dims.y + 0.01, dims.z / 2.0)
     root.add_child(dust)
+
+# Plant-pot / vase on a table top. Scales with the table (capped so tiny
+# tables don't host tiny plants below visibility). Returns the plant's
+# height so the caller can position the Label3D above it.
+static func _attach_tabletop_plant(root: Node3D, dims: Vector3) -> float:
+    var plant := MeshInstance3D.new()
+    plant.name = "TabletopPlant"
+    var plant_w: float = clamp(dims.x * 0.25, 0.25, 0.55)
+    var plant_d: float = clamp(dims.z * 0.25, 0.25, 0.55)
+    var plant_h: float = clamp(min(dims.x, dims.z) * 0.4, 0.3, 0.8)
+    var m := BoxMesh.new()
+    m.size = Vector3(plant_w, plant_h, plant_d)
+    plant.mesh = m
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(_FurnitureTraits.FAMILY_BASE_COLOR.get("Accent", "#7a8866"))
+    mat.roughness = 0.75
+    plant.material_override = mat
+    plant.position = Vector3(
+        dims.x / 2.0,
+        dims.y + plant_h / 2.0,
+        dims.z / 2.0,
+    )
+    root.add_child(plant)
+    return plant_h
 
 static func _attach_cobweb(root: Node3D, dims: Vector3) -> void:
     var web := MeshInstance3D.new()

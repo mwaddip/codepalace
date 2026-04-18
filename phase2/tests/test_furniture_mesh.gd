@@ -46,6 +46,37 @@ func test_build_no_overlay_when_not_abandoned():
             "non-abandoned wear should not attach overlay, found %s" % child.name)
     n.queue_free()
 
+func test_surface_item_gets_tabletop_plant():
+    var n = FurnitureMesh.build("desk", Vector3(1.6, 0.6, 1.0), _traits("Surface", "pristine", "desk"))
+    var has_plant = false
+    for child in n.get_children():
+        if child.name == "TabletopPlant":
+            has_plant = true; break
+    assert_true(has_plant, "Surface family items should host a TabletopPlant")
+    n.queue_free()
+
+func test_non_surface_item_has_no_tabletop_plant():
+    for fam in ["Seating", "Storage", "Accent"]:
+        var n = FurnitureMesh.build("armchair", Vector3(1, 1, 1), _traits(fam))
+        for child in n.get_children():
+            assert_true(child.name != "TabletopPlant",
+                "%s items should not host a TabletopPlant" % fam)
+        n.queue_free()
+
+func test_tabletop_plant_sits_above_body_top():
+    var dims = Vector3(1.6, 0.6, 1.0)
+    var n = FurnitureMesh.build("desk", dims, _traits("Surface", "pristine", "desk"))
+    var plant: MeshInstance3D = null
+    for c in n.get_children():
+        if c.name == "TabletopPlant":
+            plant = c; break
+    assert_not_null(plant)
+    # Plant bottom face should be at or above dims.y (the table top).
+    var plant_bottom_y = plant.position.y - (plant.mesh as BoxMesh).size.y / 2.0
+    assert_true(plant_bottom_y >= dims.y - 0.001,
+        "plant bottom %f should rest on table top %f" % [plant_bottom_y, dims.y])
+    n.queue_free()
+
 func test_build_dims_match_bounding_prism():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
