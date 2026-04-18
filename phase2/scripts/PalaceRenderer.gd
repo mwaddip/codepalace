@@ -63,6 +63,11 @@ var _size_alpha: float = SIZE_ALPHA_DEFAULT
 var _furniture_bpv: float = 1.0
 var _function_bin_map: Dictionary = {}
 
+# --- Label pixel_size multipliers (1.0 = default, 0 = hide) ---
+var _room_label_scale: float = 1.0
+var _box_label_scale: float = 1.0
+var _furniture_label_scale: float = 1.0
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -95,6 +100,9 @@ var _ff_value_label: Label
 var _gap_value_label: Label
 var _furn_ff_value_label: Label
 var _size_alpha_value_label: Label
+var _room_lbl_value_label: Label
+var _box_lbl_value_label: Label
+var _furn_lbl_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -285,6 +293,9 @@ func _build_ui() -> void:
 	_gap_value_label = _add_knob_row(vbox, "box gap", _inter_box_gap, 0.05, 3.0, 0.05, _on_gap_changed)
 	_furn_ff_value_label = _add_knob_row(vbox, "furniture fill", _furniture_fill_factor, 0.05, 0.50, 0.01, _on_furn_ff_changed)
 	_size_alpha_value_label = _add_knob_row(vbox, "size α", _size_alpha, 0.3, 3.0, 0.05, _on_size_alpha_changed)
+	_room_lbl_value_label = _add_knob_row(vbox, "room label", _room_label_scale, 0.0, 3.0, 0.05, _on_room_lbl_changed)
+	_box_lbl_value_label = _add_knob_row(vbox, "box label", _box_label_scale, 0.0, 3.0, 0.05, _on_box_lbl_changed)
+	_furn_lbl_value_label = _add_knob_row(vbox, "furn label", _furniture_label_scale, 0.0, 3.0, 0.05, _on_furn_lbl_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -341,6 +352,21 @@ func _on_furn_ff_changed(v: float) -> void:
 func _on_size_alpha_changed(v: float) -> void:
 	_size_alpha = v
 	_size_alpha_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_room_lbl_changed(v: float) -> void:
+	_room_label_scale = v
+	_room_lbl_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_box_lbl_changed(v: float) -> void:
+	_box_label_scale = v
+	_box_lbl_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_furn_lbl_changed(v: float) -> void:
+	_furniture_label_scale = v
+	_furn_lbl_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 # ---------- top-level build ----------
@@ -500,12 +526,13 @@ func _draw_side_room(hall_edge_x: float, sign_x: int, z_start: float, z_width: f
 		Vector3(outer_wall_x, ROOM_H / 2.0, z_start + z_width / 2.0),
 		Vector3(WALL_T, ROOM_H, z_width)
 	)
-	var label_pixel_size = max(0.03, min(x_depth, z_width) / 300.0)
-	_place_label_on_floor(
-		Vector3(floor_x_center, 0.05, z_start + z_width / 2.0),
-		label,
-		label_pixel_size
-	)
+	var label_pixel_size = max(0.03, min(x_depth, z_width) / 300.0) * _room_label_scale
+	if label_pixel_size > 0.0:
+		_place_label_on_floor(
+			Vector3(floor_x_center, 0.05, z_start + z_width / 2.0),
+			label,
+			label_pixel_size
+		)
 
 func _draw_side_partitions(hall_edge_x: float, sign_x: int, rooms: Array) -> void:
 	var n = rooms.size()
@@ -629,7 +656,7 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 	for l in layouts:
 		var dep_id: String = String(l.dep.get("id", ""))
 		var t: Dictionary = traits.traits_for(dep_id, bool(l.dep.get("sealed", false)))
-		var inner: Node3D = box_mesh.build(l.dep, l.dims, t)
+		var inner: Node3D = box_mesh.build(l.dep, l.dims, t, _box_label_scale)
 
 		# Local layout coords: position.x = back-wall offset (back→front),
 		#                     position.z = wall-axis offset (left→right as you walk in).
@@ -691,7 +718,7 @@ func _populate_room_furniture(
 		var traits: Dictionary = _FurnitureTraits.traits_for(
 			canonical, bin, bool(e["called"]))
 		var mesh_node: Node3D = _FurnitureMesh.build(
-			traits.item_name, e["dims"], traits)
+			traits.item_name, e["dims"], traits, _furniture_label_scale)
 
 		# Convert room-local (position.x = depth-from-back, position.z = along-wall)
 		# to world, mirroring sides so the same local "left" maps visually.

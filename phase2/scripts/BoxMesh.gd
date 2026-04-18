@@ -31,18 +31,19 @@ const TAPE_COLOR := Color(0.80, 0.74, 0.55)  # generic tape; refined by strap pa
 # Builds one box. Returns a Node3D rooted at the box's near-left-bottom corner
 # (so the caller can `node.position = layout.position` directly).
 #
-# dep   : scene.json DepEntry; used for label + partial-unpacked visual
-# dims  : Vector3(width_along_wall, depth_into_room, height)
-# traits: from BoxTraits.traits_for
-func build(dep: Dictionary, dims: Vector3, traits: Dictionary) -> Node3D:
+# dep         : scene.json DepEntry; used for label + partial-unpacked visual
+# dims        : Vector3(width_along_wall, depth_into_room, height)
+# traits      : from BoxTraits.traits_for
+# label_scale : multiplier on the top-label pixel_size (1.0 = default, 0 = hide)
+func build(dep: Dictionary, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
     var root := Node3D.new()
     var label: String = String(dep.get("label", dep.get("id", "")))
 
     # Sealed crates use a different builder (Task 9).
     if traits.seal == "sealed-WASM":
-        return _build_sealed(root, dims, traits, label)
+        return _build_sealed(root, dims, traits, label, label_scale)
 
-    _build_open(root, dims, traits, label)
+    _build_open(root, dims, traits, label, label_scale)
 
     # Partial-unpacked (Marie Kondo) — only for open boxes with known usage.
     var used = dep.get("used_exports")
@@ -53,7 +54,7 @@ func build(dep: Dictionary, dims: Vector3, traits: Dictionary) -> Node3D:
 
     return root
 
-func _build_open(root: Node3D, dims: Vector3, traits: Dictionary, label: String) -> Node3D:
+func _build_open(root: Node3D, dims: Vector3, traits: Dictionary, label: String, label_scale: float = 1.0) -> Node3D:
     # Convention:
     #   dims.x = width along the back wall (maps to Godot Z)
     #   dims.y = depth into the room        (maps to Godot X)
@@ -96,12 +97,12 @@ func _build_open(root: Node3D, dims: Vector3, traits: Dictionary, label: String)
 
     # Label3D flat on the top face, rotated to the iso-diagonal so it reads
     # consistently with the room floor labels in PalaceRenderer.
-    if label != "":
-        _place_top_label(root, dims, label, Color(0.18, 0.13, 0.08))
+    if label != "" and label_scale > 0.0:
+        _place_top_label(root, dims, label, Color(0.18, 0.13, 0.08), label_scale)
 
     return root
 
-func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: String) -> Node3D:
+func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: String, label_scale: float = 1.0) -> Node3D:
     # Same axis convention as _build_open.
     # Body — wooden box, darker than cardboard.
     var body := MeshInstance3D.new()
@@ -140,14 +141,14 @@ func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: Strin
 
     # Hazard-stencil label on the top face — yellow "WASM / <dep>" reading
     # along the iso-diagonal like the room floor labels.
-    if label != "":
-        _place_top_label(root, dims, "WASM\n" + label, Color(0.92, 0.74, 0.18))
+    if label != "" and label_scale > 0.0:
+        _place_top_label(root, dims, "WASM\n" + label, Color(0.92, 0.74, 0.18), label_scale)
 
     return root
 
 # Places a Label3D flat on the top face of the box, rotated to the iso-diagonal
 # so it reads consistently with PalaceRenderer's room floor labels.
-func _place_top_label(root: Node3D, dims: Vector3, text: String, modulate: Color) -> void:
+func _place_top_label(root: Node3D, dims: Vector3, text: String, modulate: Color, scale: float = 1.0) -> void:
     var l := Label3D.new()
     l.text = text
     # Above the top tape (which sits at dims.z + 0.005 with thickness 0.03),
@@ -162,7 +163,7 @@ func _place_top_label(root: Node3D, dims: Vector3, text: String, modulate: Color
     # overflowing. Tuned so long package names read at walking-height
     # zoom-outs without dominating neighbouring room labels.
     var top_side: float = min(dims.x, dims.y)
-    l.pixel_size = clamp(top_side / 80.0, 0.015, 0.07)
+    l.pixel_size = clamp(top_side / 80.0, 0.015, 0.07) * scale
     l.modulate = modulate
     # White outline contrasts against any box grain colour.
     l.outline_size = 12

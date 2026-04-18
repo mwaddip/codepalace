@@ -7,10 +7,11 @@ extends RefCounted
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 
 # Entry point — consumers call this only. v1 dispatches to build_placeholder.
-static func build(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
-    return build_placeholder(item_name, dims, traits)
+# label_scale: multiplier on Label3D.pixel_size (1.0 default, 0 hides).
+static func build(item_name: String, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
+    return build_placeholder(item_name, dims, traits, label_scale)
 
-static func build_placeholder(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
+static func build_placeholder(item_name: String, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
     var root := Node3D.new()
     root.name = "Furniture_" + item_name
 
@@ -26,13 +27,14 @@ static func build_placeholder(item_name: String, dims: Vector3, traits: Dictiona
     body.position = Vector3(dims.x / 2.0, dims.y / 2.0, dims.z / 2.0)
     root.add_child(body)
 
-    var label := Label3D.new()
-    label.name = "ItemLabel"
-    label.text = item_name
-    label.pixel_size = 0.02
-    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
-    root.add_child(label)
+    if label_scale > 0.0:
+        var label := Label3D.new()
+        label.name = "ItemLabel"
+        label.text = item_name
+        label.pixel_size = 0.02 * label_scale
+        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
+        root.add_child(label)
 
     if traits.get("wear", "") == "abandoned":
         _attach_dust_layer(root, dims)
