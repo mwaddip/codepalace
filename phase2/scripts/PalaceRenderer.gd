@@ -679,7 +679,6 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		# Translate to world for the room's side:
 		#   East room (sign_x=+1): back wall at x = hall_edge_x + x_depth, "left" = north (low z).
 		#   West room (sign_x=-1): back wall at x = hall_edge_x - x_depth, "left" = south (high z).
-		var x_depth: float = float(room.x_depth)
 		var z_width: float = float(room.z_width)
 		var world_x: float
 		var world_z: float
