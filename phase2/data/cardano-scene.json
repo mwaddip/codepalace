@@ -25,14 +25,75 @@
         "label": "scripts",
         "traits_hash_input": "scripts",
         "code_bytes": 33519,
-        "functions": [],
+        "functions": [
+          {
+            "id": "encodePlutusSubscriptionDatum",
+            "canonical": "src/signup/encoder.ts::encodePlutusSubscriptionDatum",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "plutusConstr",
+            "canonical": "src/signup/encoder.ts::plutusConstr",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "cborBytesChunked",
+            "canonical": "src/signup/encoder.ts::cborBytesChunked",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "cborInt",
+            "canonical": "src/signup/encoder.ts::cborInt",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "bytesToHex",
+            "canonical": "src/signup/encoder.ts::bytesToHex",
+            "bytes": 429,
+            "called": true
+          },
+          {
+            "id": "CardanoNetwork",
+            "canonical": "src/cardano/types.ts::CardanoNetwork",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "CONFIG_DIR",
+            "canonical": "src/paths.ts::CONFIG_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "userTokenAssetName",
+            "canonical": "src/nft/mint.ts::userTokenAssetName",
+            "bytes": 459,
+            "called": true
+          },
+          {
+            "id": "referenceTokenAssetName",
+            "canonical": "src/nft/mint.ts::referenceTokenAssetName",
+            "bytes": 459,
+            "called": true
+          },
+          {
+            "id": "STATE_DIR",
+            "canonical": "src/paths.ts::STATE_DIR",
+            "bytes": 120,
+            "called": true
+          }
+        ],
         "deps": [
           {
             "id": "@noble/hashes",
             "label": "@noble/hashes",
             "bytes": 1145416,
             "sealed": false,
-            "used_exports": null,
+            "used_exports": 1,
             "total_exports": null
           },
           {
@@ -40,32 +101,32 @@
             "label": "@scure/bip39",
             "bytes": 867951,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 2,
+            "total_exports": 7
           },
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 20,
+            "total_exports": 36
           },
           {
             "id": "js-yaml",
             "label": "js-yaml",
             "bytes": 386271,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 0,
+            "total_exports": 15
           },
           {
             "id": "noble-bip32ed25519",
             "label": "noble-bip32ed25519",
             "bytes": 35790,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 4
           }
         ],
         "paintings": [
@@ -193,6 +254,12 @@
             "canonical": "src/provisioner.ts::getCommand",
             "bytes": 1935,
             "called": true
+          },
+          {
+            "id": "CardanoNetwork",
+            "canonical": "src/cardano/types.ts::CardanoNetwork",
+            "bytes": 514,
+            "called": true
           }
         ],
         "deps": [
@@ -201,15 +268,15 @@
             "label": "@noble/curves",
             "bytes": 2059987,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 0
           },
           {
             "id": "@noble/hashes",
             "label": "@noble/hashes",
             "bytes": 1145416,
             "sealed": false,
-            "used_exports": null,
+            "used_exports": 4,
             "total_exports": null
           },
           {
@@ -217,16 +284,16 @@
             "label": "@scure/bip39",
             "bytes": 867951,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 3,
+            "total_exports": 7
           },
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 36
           }
         ],
         "paintings": []
@@ -310,7 +377,7 @@
             "id": "loadAdminConfig",
             "canonical": "src/admin/config.ts::loadAdminConfig",
             "bytes": 1348,
-            "called": true
+            "called": false
           },
           {
             "id": "loadCommandDatabase",
@@ -322,19 +389,19 @@
             "id": "parseMetadataCommand",
             "canonical": "src/admin/index.ts::parseMetadataCommand",
             "bytes": 1236,
-            "called": true
+            "called": false
           },
           {
             "id": "validateCommand",
             "canonical": "src/admin/index.ts::validateCommand",
             "bytes": 1236,
-            "called": true
+            "called": false
           },
           {
             "id": "dispatchCommand",
             "canonical": "src/admin/index.ts::dispatchCommand",
             "bytes": 1236,
-            "called": true
+            "called": false
           },
           {
             "id": "processAdminCommands",
@@ -364,7 +431,7 @@
             "id": "AdminConfig",
             "canonical": "src/admin/index.ts::AdminConfig",
             "bytes": 1236,
-            "called": true
+            "called": false
           },
           {
             "id": "loadNonces",
@@ -412,7 +479,7 @@
             "id": "CommandDefinition",
             "canonical": "src/admin/types.ts::CommandDefinition",
             "bytes": 331,
-            "called": true
+            "called": false
           },
           {
             "id": "CommandDatabase",
@@ -437,6 +504,36 @@
             "canonical": "src/admin/types.ts::ActiveKnock",
             "bytes": 331,
             "called": true
+          },
+          {
+            "id": "BLOCKHOST_CONFIG_PATH",
+            "canonical": "src/paths.ts::BLOCKHOST_CONFIG_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "CONFIG_DIR",
+            "canonical": "src/paths.ts::CONFIG_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "executeKnock",
+            "canonical": "src/admin/handlers/knock.ts::executeKnock",
+            "bytes": 6069,
+            "called": true
+          },
+          {
+            "id": "closeAllKnocks",
+            "canonical": "src/admin/handlers/knock.ts::closeAllKnocks",
+            "bytes": 6069,
+            "called": true
+          },
+          {
+            "id": "hexToBytes",
+            "canonical": "src/crypto.ts::hexToBytes",
+            "bytes": 1110,
+            "called": true
           }
         ],
         "deps": [
@@ -445,7 +542,7 @@
             "label": "@noble/hashes",
             "bytes": 1145416,
             "sealed": false,
-            "used_exports": null,
+            "used_exports": 2,
             "total_exports": null
           },
           {
@@ -453,16 +550,16 @@
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 2,
+            "total_exports": 36
           },
           {
             "id": "js-yaml",
             "label": "js-yaml",
             "bytes": 386271,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 0,
+            "total_exports": 15
           }
         ],
         "paintings": []
@@ -484,6 +581,42 @@
             "id": "closeAllKnocks",
             "canonical": "src/admin/handlers/knock.ts::closeAllKnocks",
             "bytes": 6069,
+            "called": true
+          },
+          {
+            "id": "CommandResult",
+            "canonical": "src/admin/types.ts::CommandResult",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "KnockParams",
+            "canonical": "src/admin/types.ts::KnockParams",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "KnockActionConfig",
+            "canonical": "src/admin/types.ts::KnockActionConfig",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "ActiveKnock",
+            "canonical": "src/admin/types.ts::ActiveKnock",
+            "bytes": 331,
+            "called": true
+          },
+          {
+            "id": "iptablesOpen",
+            "canonical": "src/root-agent/client.ts::iptablesOpen",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "iptablesClose",
+            "canonical": "src/root-agent/client.ts::iptablesClose",
+            "bytes": 645,
             "called": true
           }
         ],
@@ -621,7 +754,7 @@
             "id": "NftReferenceDatum",
             "canonical": "src/cardano/types.ts::NftReferenceDatum",
             "bytes": 514,
-            "called": true
+            "called": false
           },
           {
             "id": "CardanoNetwork",
@@ -650,7 +783,7 @@
             "id": "saveAddressbook",
             "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
             "bytes": 965,
-            "called": true
+            "called": false
           },
           {
             "id": "resolveRole",
@@ -764,7 +897,7 @@
             "id": "RevenueShareRecipient",
             "canonical": "src/fund-manager/types.ts::RevenueShareRecipient",
             "bytes": 228,
-            "called": true
+            "called": false
           },
           {
             "id": "RevenueShareConfig",
@@ -776,7 +909,7 @@
             "id": "AddressbookEntry",
             "canonical": "src/fund-manager/types.ts::AddressbookEntry",
             "bytes": 228,
-            "called": true
+            "called": false
           },
           {
             "id": "Addressbook",
@@ -800,12 +933,84 @@
             "id": "Web3Config",
             "canonical": "src/fund-manager/web3-config.ts::Web3Config",
             "bytes": 931,
-            "called": true
+            "called": false
           },
           {
             "id": "runFundCycle",
             "canonical": "src/fund-manager/withdrawal.ts::runFundCycle",
             "bytes": 4771,
+            "called": true
+          },
+          {
+            "id": "generateWallet",
+            "canonical": "src/root-agent/client.ts::generateWallet",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "addressbookSave",
+            "canonical": "src/root-agent/client.ts::addressbookSave",
+            "bytes": 645,
+            "called": true
+          },
+          {
+            "id": "ADDRESSBOOK_PATH",
+            "canonical": "src/paths.ts::ADDRESSBOOK_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "CONFIG_DIR",
+            "canonical": "src/paths.ts::CONFIG_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "BLOCKHOST_CONFIG_PATH",
+            "canonical": "src/paths.ts::BLOCKHOST_CONFIG_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "executeBalance",
+            "canonical": "src/bw/commands/balance.ts::executeBalance",
+            "bytes": 1501,
+            "called": true
+          },
+          {
+            "id": "executeSend",
+            "canonical": "src/bw/commands/send.ts::executeSend",
+            "bytes": 1635,
+            "called": true
+          },
+          {
+            "id": "formatAda",
+            "canonical": "src/bw/cli-utils.ts::formatAda",
+            "bytes": 1050,
+            "called": true
+          },
+          {
+            "id": "getCommand",
+            "canonical": "src/provisioner.ts::getCommand",
+            "bytes": 1935,
+            "called": true
+          },
+          {
+            "id": "TESTING_MODE_FILE",
+            "canonical": "src/paths.ts::TESTING_MODE_FILE",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "CardanoNetwork",
+            "canonical": "src/cardano/types.ts::CardanoNetwork",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "WEB3_DEFAULTS_PATH",
+            "canonical": "src/paths.ts::WEB3_DEFAULTS_PATH",
+            "bytes": 120,
             "called": true
           }
         ],
@@ -815,16 +1020,16 @@
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 7,
+            "total_exports": 36
           },
           {
             "id": "js-yaml",
             "label": "js-yaml",
             "bytes": 386271,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 0,
+            "total_exports": 15
           }
         ],
         "paintings": []
@@ -853,6 +1058,54 @@
             "canonical": "src/handlers/index.ts::handleSubscriptionRemoved",
             "bytes": 7491,
             "called": true
+          },
+          {
+            "id": "TrackedSubscription",
+            "canonical": "src/monitor/scanner.ts::TrackedSubscription",
+            "bytes": 4771,
+            "called": true
+          },
+          {
+            "id": "eciesDecrypt",
+            "canonical": "src/crypto.ts::eciesDecrypt",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "symmetricEncrypt",
+            "canonical": "src/crypto.ts::symmetricEncrypt",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "loadServerPrivateKey",
+            "canonical": "src/crypto.ts::loadServerPrivateKey",
+            "bytes": 1110,
+            "called": true
+          },
+          {
+            "id": "getCommand",
+            "canonical": "src/provisioner.ts::getCommand",
+            "bytes": 1935,
+            "called": true
+          },
+          {
+            "id": "STATE_DIR",
+            "canonical": "src/paths.ts::STATE_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "VMS_JSON_PATH",
+            "canonical": "src/paths.ts::VMS_JSON_PATH",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "PYTHON_TIMEOUT_MS",
+            "canonical": "src/paths.ts::PYTHON_TIMEOUT_MS",
+            "bytes": 120,
+            "called": true
           }
         ],
         "deps": [],
@@ -864,15 +1117,28 @@
         "label": "is",
         "traits_hash_input": "is",
         "code_bytes": 3152,
-        "functions": [],
+        "functions": [
+          {
+            "id": "loadWeb3Config",
+            "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+            "bytes": 931,
+            "called": true
+          },
+          {
+            "id": "findNftHolder",
+            "canonical": "src/nft/reference.ts::findNftHolder",
+            "bytes": 1134,
+            "called": true
+          }
+        ],
         "deps": [
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 2,
+            "total_exports": 36
           }
         ],
         "paintings": []
@@ -894,7 +1160,7 @@
             "id": "getKnownSubscriptions",
             "canonical": "src/monitor/scanner.ts::getKnownSubscriptions",
             "bytes": 4771,
-            "called": true
+            "called": false
           },
           {
             "id": "TrackedSubscription",
@@ -907,6 +1173,114 @@
             "canonical": "src/monitor/scanner.ts::ScanDiff",
             "bytes": 4771,
             "called": true
+          },
+          {
+            "id": "loadWeb3Config",
+            "canonical": "src/fund-manager/web3-config.ts::loadWeb3Config",
+            "bytes": 931,
+            "called": true
+          },
+          {
+            "id": "handleSubscriptionCreated",
+            "canonical": "src/handlers/index.ts::handleSubscriptionCreated",
+            "bytes": 7491,
+            "called": true
+          },
+          {
+            "id": "handleSubscriptionExtended",
+            "canonical": "src/handlers/index.ts::handleSubscriptionExtended",
+            "bytes": 7491,
+            "called": true
+          },
+          {
+            "id": "handleSubscriptionRemoved",
+            "canonical": "src/handlers/index.ts::handleSubscriptionRemoved",
+            "bytes": 7491,
+            "called": true
+          },
+          {
+            "id": "runReconciliation",
+            "canonical": "src/reconcile/index.ts::runReconciliation",
+            "bytes": 8804,
+            "called": true
+          },
+          {
+            "id": "runFundManager",
+            "canonical": "src/fund-manager/index.ts::runFundManager",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "shouldRunFundCycle",
+            "canonical": "src/fund-manager/index.ts::shouldRunFundCycle",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "shouldRunCollateralCheck",
+            "canonical": "src/fund-manager/index.ts::shouldRunCollateralCheck",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "runCollateralCheck",
+            "canonical": "src/fund-manager/index.ts::runCollateralCheck",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "isProvisioningInProgress",
+            "canonical": "src/fund-manager/index.ts::isProvisioningInProgress",
+            "bytes": 1327,
+            "called": true
+          },
+          {
+            "id": "processAdminCommands",
+            "canonical": "src/admin/index.ts::processAdminCommands",
+            "bytes": 1236,
+            "called": true
+          },
+          {
+            "id": "initAdminCommands",
+            "canonical": "src/admin/index.ts::initAdminCommands",
+            "bytes": 1236,
+            "called": true
+          },
+          {
+            "id": "shutdownAdminCommands",
+            "canonical": "src/admin/index.ts::shutdownAdminCommands",
+            "bytes": 1236,
+            "called": true
+          },
+          {
+            "id": "loadAdminConfig",
+            "canonical": "src/admin/index.ts::loadAdminConfig",
+            "bytes": 1236,
+            "called": true
+          },
+          {
+            "id": "TESTING_MODE_FILE",
+            "canonical": "src/paths.ts::TESTING_MODE_FILE",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "CardanoNetwork",
+            "canonical": "src/cardano/types.ts::CardanoNetwork",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "SubscriptionDatum",
+            "canonical": "src/cardano/types.ts::SubscriptionDatum",
+            "bytes": 514,
+            "called": true
+          },
+          {
+            "id": "VMS_JSON_PATH",
+            "canonical": "src/paths.ts::VMS_JSON_PATH",
+            "bytes": 120,
+            "called": true
           }
         ],
         "deps": [
@@ -915,8 +1289,8 @@
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 2,
+            "total_exports": 36
           }
         ],
         "paintings": []
@@ -953,8 +1327,8 @@
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 36
           }
         ],
         "paintings": []
@@ -971,6 +1345,30 @@
             "canonical": "src/reconcile/index.ts::runReconciliation",
             "bytes": 8804,
             "called": true
+          },
+          {
+            "id": "findNftHolder",
+            "canonical": "src/nft/reference.ts::findNftHolder",
+            "bytes": 1134,
+            "called": true
+          },
+          {
+            "id": "getCommand",
+            "canonical": "src/provisioner.ts::getCommand",
+            "bytes": 1935,
+            "called": true
+          },
+          {
+            "id": "STATE_DIR",
+            "canonical": "src/paths.ts::STATE_DIR",
+            "bytes": 120,
+            "called": true
+          },
+          {
+            "id": "PYTHON_TIMEOUT_MS",
+            "canonical": "src/paths.ts::PYTHON_TIMEOUT_MS",
+            "bytes": 120,
+            "called": true
           }
         ],
         "deps": [
@@ -979,8 +1377,8 @@
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 36
           }
         ],
         "paintings": []
@@ -996,7 +1394,7 @@
             "id": "callRootAgent",
             "canonical": "src/root-agent/client.ts::callRootAgent",
             "bytes": 645,
-            "called": true
+            "called": false
           },
           {
             "id": "iptablesOpen",
@@ -1043,7 +1441,7 @@
             "id": "cborNint",
             "canonical": "src/signup/encoder.ts::cborNint",
             "bytes": 429,
-            "called": true
+            "called": false
           },
           {
             "id": "cborInt",
@@ -1055,7 +1453,7 @@
             "id": "cborArrayIndef",
             "canonical": "src/signup/encoder.ts::cborArrayIndef",
             "bytes": 429,
-            "called": true
+            "called": false
           },
           {
             "id": "plutusConstr",
@@ -1073,13 +1471,13 @@
             "id": "SubscriptionDatumFields",
             "canonical": "src/signup/encoder.ts::SubscriptionDatumFields",
             "bytes": 429,
-            "called": true
+            "called": false
           },
           {
             "id": "hexToBytes",
             "canonical": "src/signup/encoder.ts::hexToBytes",
             "bytes": 429,
-            "called": true
+            "called": false
           },
           {
             "id": "bytesToHex",
@@ -1094,16 +1492,16 @@
             "label": "bech32",
             "bytes": 10209,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 1,
+            "total_exports": 0
           },
           {
             "id": "@mwaddip/cmttk",
             "label": "@mwaddip/cmttk",
             "bytes": 316941,
             "sealed": false,
-            "used_exports": null,
-            "total_exports": null
+            "used_exports": 15,
+            "total_exports": 36
           }
         ],
         "paintings": []
