@@ -466,3 +466,52 @@ func test_cluster_satellites_land_near_anchor():
         # allow some slack (blend + clamp may push slightly past radius).
         assert_true(dist <= bias_radius * 1.5,
             "satellite %s at dist %f (bias_radius %f)" % [e.canonical, dist, bias_radius])
+
+# -----------------------------------------------------------------------------
+# Small-tier size variation (Task 13)
+# -----------------------------------------------------------------------------
+
+func test_small_tier_size_variation_zero_uniform():
+    # Two small-tier functions, very different bytes. With variation=0,
+    # both should render at the same size (uniform small).
+    var funcs = [
+        {"canonical": "src/u.ts::a", "bytes": 100, "called": true},
+        {"canonical": "src/u.ts::b", "bytes": 10000, "called": true},
+    ]
+    var assignment = {
+        "src/u.ts::a": {"tier": "small", "item_name": "vase"},
+        "src/u.ts::b": {"tier": "small", "item_name": "vase"},
+    }
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var entries = _layout_via_assignment(
+        room, 100.0, assignment, [], 8.0, [],
+        {"small_tier_size_variation": 0.0}
+    )
+    assert_eq(entries.size(), 2)
+    var dims_a: Vector3; var dims_b: Vector3
+    for e in entries:
+        if e.canonical == "src/u.ts::a": dims_a = e.dims
+        else: dims_b = e.dims
+    assert_almost_eq(dims_a.x, dims_b.x, 0.001, "variation=0 → uniform x dim")
+
+func test_small_tier_size_variation_one_byte_driven():
+    # Same setup but variation=1.0 — sizes should differ by bytes.
+    var funcs = [
+        {"canonical": "src/u2.ts::a", "bytes": 100, "called": true},
+        {"canonical": "src/u2.ts::b", "bytes": 10000, "called": true},
+    ]
+    var assignment = {
+        "src/u2.ts::a": {"tier": "small", "item_name": "vase"},
+        "src/u2.ts::b": {"tier": "small", "item_name": "vase"},
+    }
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var entries = _layout_via_assignment(
+        room, 100.0, assignment, [], 8.0, [],
+        {"small_tier_size_variation": 1.0}
+    )
+    assert_eq(entries.size(), 2)
+    var dims_a: Vector3; var dims_b: Vector3
+    for e in entries:
+        if e.canonical == "src/u2.ts::a": dims_a = e.dims
+        else: dims_b = e.dims
+    assert_true(dims_b.x > dims_a.x * 1.5, "variation=1 → byte-driven size")

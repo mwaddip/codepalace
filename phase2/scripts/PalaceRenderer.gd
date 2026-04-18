@@ -844,6 +844,7 @@ func _populate_room_furniture(
 	var tuning: Dictionary = {
 		"cluster_bias_strength": _cluster_bias_strength,
 		"cluster_bias_radius_factor": _cluster_bias_radius_factor,
+		"small_tier_size_variation": _small_tier_size_variation,
 	}
 	var entries: Array = _FurnitureLayout.layout_room(
 		groups, _furniture_bpv, box_obstacles, ROOM_H, doorways, room_dims, tuning)

@@ -336,8 +336,23 @@ static func _seeds_from_canonical(canonical: String) -> Array:
     var yaw_seed = float(slots[2]) / 16.0
     return [x_seed, z_seed, yaw_seed]
 
-static func _compute_dims(bytes: float, item_name: String, bpv: float, size_modulation: float) -> Vector3:
-    var vol = (bytes / bpv) * size_modulation
+# Tier-aware dims. Big-tier sizes remain byte-driven (legacy behavior).
+# Small-tier sizes lerp between a uniform scene-wide base volume and byte-driven
+# via stsv ∈ [0, 1]. stsv=0 → all small items same size; stsv=1 → byte-driven.
+static func _compute_dims_tiered(
+    bytes: float, item_name: String, bpv: float, size_modulation: float,
+    tier: String, stsv: float, stbv: float
+) -> Vector3:
+    var vol: float
+    if tier == "big":
+        vol = (bytes / bpv) * size_modulation
+    else:
+        var byte_driven: float = (bytes / bpv) * size_modulation
+        # Uniform branch skips size_modulation so stsv=0 gives truly identical
+        # dims across small-tier members — otherwise hash-driven modulation
+        # leaks ~10% variance that the "uniform" label promises to suppress.
+        var uniform: float = stbv
+        vol = lerp(uniform, byte_driven, stsv)
     var aspect: Vector3 = ASPECTS.get(item_name, Vector3(1, 1, 1))
     # Normalise aspect to unit product so actual volume matches `vol` exactly.
     var prod: float = aspect.x * aspect.y * aspect.z
@@ -378,6 +393,21 @@ static func layout_room(
     forbidden.append_array(box_obstacles)
     forbidden.append_array(doorways)
 
+    # Pre-compute small-tier base volume from input groups.
+    # Average bytes among tier="small" members, halved; drives uniform size
+    # when small_tier_size_variation = 0.
+    var small_byte_total: float = 0.0
+    var small_byte_count: int = 0
+    for g in groups:
+        if g.anchor.get("tier", "big") == "small":
+            small_byte_total += float(g.anchor.bytes); small_byte_count += 1
+        for s in g.satellites:
+            if s.get("tier", "big") == "small":
+                small_byte_total += float(s.bytes); small_byte_count += 1
+    var small_avg_bytes: float = (small_byte_total / float(max(small_byte_count, 1))) * 0.5
+    var stbv: float = small_avg_bytes / bpv
+    var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
+
     # Sort groups by total bytes desc (anchor + satellites).
     var sorted_groups = groups.duplicate()
     sorted_groups.sort_custom(func(a, b):
@@ -395,7 +425,7 @@ static func layout_room(
         match g.tier:
             "composite":
                 # Composites never contain plant items (chair-shaped satellites only).
-                _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
+                _place_composite(g, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning, stsv, stbv)
             "cluster":
                 # Plants collected globally; non-plants go through cluster dispatch.
                 var non_plant_sats: Array = []
@@ -407,7 +437,7 @@ static func layout_room(
                 if _is_tabletop_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
                     for s in non_plant_sats:
-                        _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                        _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
                 else:
                     var g_filtered: Dictionary = {
                         "tier": "cluster",
@@ -415,15 +445,15 @@ static func layout_room(
                         "anchor": g.anchor,
                         "satellites": non_plant_sats,
                     }
-                    _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
+                    _place_cluster(g_filtered, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning, stsv, stbv)
             _:  # scatter
                 if _is_tabletop_item(g.anchor.item_name):
                     plant_members.append(g.anchor)
                 else:
-                    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+                    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
 
     for m in plant_members:
-        _place_plant(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        _place_plant(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
 
     return entries
 
@@ -437,9 +467,10 @@ const DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR: float = 2.5
 # Cluster placement — anchor scattered, satellites biased toward anchor pos.
 static func _place_cluster(
     g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary
+    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary,
+    stsv: float, stbv: float
 ) -> void:
-    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+    _place_scatter(g.anchor, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
     # If anchor failed to place, satellites scatter independently.
     var anchor_entry: Dictionary = {}
     for e in entries:
@@ -448,7 +479,7 @@ static func _place_cluster(
             break
     if anchor_entry.is_empty():
         for s in g.satellites:
-            _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+            _place_scatter(s, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
         return
 
     var bias_strength: float = float(tuning.get("cluster_bias_strength", DEFAULT_CLUSTER_BIAS_STRENGTH))
@@ -461,17 +492,18 @@ static func _place_cluster(
     for s in g.satellites:
         _place_cluster_satellite(
             s, bpv, anchor_cx, anchor_cz, bias_radius, bias_strength,
-            entries, unclaimed_tables, forbidden, room_h, room_dims
+            entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv
         )
 
 static func _place_cluster_satellite(
     m: Dictionary, bpv: float, anchor_cx: float, anchor_cz: float,
     bias_radius: float, bias_strength: float,
     entries: Array, unclaimed_tables: Array, forbidden: Array,
-    room_h: float, room_dims: Vector2
+    room_h: float, room_dims: Vector2, stsv: float, stbv: float
 ) -> void:
     var canonical: String = m.canonical
-    var dims = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    var dims = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+        m.get("tier", "big"), stsv, stbv)
     if dims.y > room_h - 0.4:
         var new_h = room_h - 0.4
         var ratio = new_h / dims.y
@@ -523,14 +555,15 @@ static func _place_cluster_satellite(
         x_seed = r[0]; z_seed = r[1]
 
     # Phase 2: fall through to full-room scatter.
-    _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+    _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
 
 static func _place_scatter(
     m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2
+    forbidden: Array, room_h: float, room_dims: Vector2, stsv: float, stbv: float
 ) -> void:
     var canonical: String = m.canonical
-    var dims = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    var dims = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+        m.get("tier", "big"), stsv, stbv)
     if dims.y > room_h - 0.4:
         var new_h = room_h - 0.4
         var ratio = new_h / dims.y
@@ -604,13 +637,15 @@ static func _rect_collides(px: float, pz: float, fp_x: float, fp_z: float,
 # plants/vases can attract to them. Falls back to cluster on placement failure.
 static func _place_composite(
     g: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary
+    forbidden: Array, room_h: float, room_dims: Vector2, tuning: Dictionary,
+    stsv: float, stbv: float
 ) -> void:
     var anchor: Dictionary = g.anchor
     var satellites: Array = g.satellites
 
-    var anchor_dims: Vector3 = _compute_dims(
-        float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation)
+    var anchor_dims: Vector3 = _compute_dims_tiered(
+        float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
+        anchor.get("tier", "big"), stsv, stbv
     )
     if anchor_dims.y > room_h - 0.4:
         anchor_dims.y = room_h - 0.4
@@ -618,7 +653,8 @@ static func _place_composite(
     # Per-satellite dims (before yaw).
     var sat_dims: Array = []
     for s in satellites:
-        var d: Vector3 = _compute_dims(float(s.bytes), s.item_name, bpv, float(s.size_modulation))
+        var d: Vector3 = _compute_dims_tiered(float(s.bytes), s.item_name, bpv, float(s.size_modulation),
+            s.get("tier", "big"), stsv, stbv)
         if d.y > room_h - 0.4:
             d.y = room_h - 0.4
         sat_dims.append(d)
@@ -665,7 +701,7 @@ static func _place_composite(
             "anchor": anchor,
             "satellites": satellites,
         }
-        _place_cluster(fallback_group, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning)
+        _place_cluster(fallback_group, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, tuning, stsv, stbv)
         return
 
     var composite_id: String = "composite:" + anchor.canonical
@@ -795,14 +831,15 @@ static func _rotate_footprint_local(
 # Plant placement — landing on an unclaimed table or falling through to scatter.
 static func _place_plant(
     m: Dictionary, bpv: float, entries: Array, unclaimed_tables: Array,
-    forbidden: Array, room_h: float, room_dims: Vector2
+    forbidden: Array, room_h: float, room_dims: Vector2, stsv: float, stbv: float
 ) -> void:
     if unclaimed_tables.is_empty():
-        _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims)
+        _place_scatter(m, bpv, entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv)
         return
     var table_idx: int = unclaimed_tables.pop_front()
     var table: Dictionary = entries[table_idx]
-    var raw_dims: Vector3 = _compute_dims(float(m.bytes), m.item_name, bpv, float(m.size_modulation))
+    var raw_dims: Vector3 = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+        m.get("tier", "big"), stsv, stbv)
     var max_w: float = table.footprint.x * 0.45
     var max_d: float = table.footprint.y * 0.45
     var max_h: float = clamp(min(table.footprint.x, table.footprint.y) * 0.8, 0.3, 1.2)
