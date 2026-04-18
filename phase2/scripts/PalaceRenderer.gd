@@ -50,6 +50,19 @@ var _fill_factor:    float = 0.45
 var _box_bpv:        float = 1.0
 var _inter_box_gap:  float = 2.0
 
+# --- Furniture rendering ---
+const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
+const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
+const _FurnitureMesh   = preload("res://scripts/FurnitureMesh.gd")
+
+const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.25
+const SIZE_ALPHA_DEFAULT: float = 1.0
+
+var _furniture_fill_factor: float = FURNITURE_FILL_FACTOR_DEFAULT
+var _size_alpha: float = SIZE_ALPHA_DEFAULT
+var _furniture_bpv: float = 1.0
+var _function_bin_map: Dictionary = {}
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -108,9 +121,24 @@ func _rebuild_palace() -> void:
 	_assign_sides()
 	var box_layout := _BoxLayout.new()
 	_box_bpv = box_layout.compute_calibration(_rooms, _fill_factor, ROOM_H)
+	# Furniture calibration: gather unique functions across all rooms, then
+	# bin them (size_alpha curve) and derive a furniture bytes-per-voxel.
+	var unique_funcs := _gather_unique_functions(_rooms)
+	_function_bin_map = _FurnitureLayout.compute_bin_map(unique_funcs, _size_alpha)
+	_furniture_bpv = _FurnitureLayout.compute_calibration(
+		_rooms, _furniture_fill_factor, ROOM_H)
 	_compute_hallway_metrics()
 	_build_hallway_and_rooms()
 	_update_camera_orbit()
+
+func _gather_unique_functions(rooms: Array) -> Array:
+	var seen: Dictionary = {}
+	for r in rooms:
+		for f in r.get("functions", []):
+			var c = f["canonical"]
+			if not seen.has(c):
+				seen[c] = {"canonical": c, "bytes": float(f.get("bytes", 0))}
+	return seen.values()
 
 # ---------- scene.json loading ----------
 
@@ -146,6 +174,7 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 					dep_bytes += float(d.get("bytes", 0))
 		var total_bytes = code_bytes + dep_bytes
 		var side = _side_for_bytes(total_bytes)
+		var functions = node.get("functions", [])
 		out.append({
 			"id":         node.get("id", "?"),
 			"label":      node.get("label", "?"),
@@ -154,6 +183,7 @@ func _collect_rooms_recursive(node: Variant, out: Array) -> void:
 			"code_bytes": code_bytes,
 			"dep_bytes":  dep_bytes,
 			"deps":       (deps if deps is Array else []),
+			"functions":  (functions if functions is Array else []),
 		})
 		return
 	var children = node.get("children", null)
@@ -438,7 +468,8 @@ func _build_side(hall_x0: float, rooms: Array, sign_x: int) -> void:
 		_draw_side_room(
 			hall_edge_x, sign_x, z_cursor, float(r.z_width), float(r.x_depth), r.label, i
 		)
-		_populate_room_boxes(r, hall_edge_x, sign_x, z_cursor)
+		var box_footprint: Rect2 = _populate_room_boxes(r, hall_edge_x, sign_x, z_cursor)
+		_populate_room_furniture(r, hall_edge_x, sign_x, z_cursor, box_footprint)
 		z_cursor += float(r.z_width)
 	_draw_side_partitions(hall_edge_x, sign_x, rooms)
 
@@ -568,9 +599,9 @@ func _mat(color: Color) -> StandardMaterial3D:
 
 # ---------- box population ----------
 
-func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_start: float) -> void:
+func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_start: float) -> Rect2:
 	if room.get("deps", []).is_empty():
-		return
+		return Rect2(0, 0, 0, 0)
 	var box_layout := _BoxLayout.new()
 	var traits := _BoxTraits.new()
 	var box_mesh := _BoxMesh.new()
@@ -580,6 +611,7 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 	var layouts: Array = box_layout.layout_room(
 		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, wall_pad, _inter_box_gap
 	)
+	var max_box_depth: float = 0.0
 	for l in layouts:
 		var dep_id: String = String(l.dep.get("id", ""))
 		var t: Dictionary = traits.traits_for(dep_id, bool(l.dep.get("sealed", false)))
@@ -613,4 +645,60 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		pivot.rotation_degrees = Vector3(0, traits.rotation_y_deg_for(dep_id), 0)
 		inner.position = Vector3(-l.dims.y / 2.0, 0.0, -l.dims.x / 2.0)
 		pivot.add_child(inner)
+		_palace_root.add_child(pivot)
+
+		# Track deepest-into-room extent for furniture's box_footprint.
+		var box_end: float = l.position.x + l.dims.y
+		if box_end > max_box_depth:
+			max_box_depth = box_end
+
+	return Rect2(0, 0, max_box_depth, float(room.z_width))
+
+# Populates the non-box floor with furniture (functions[]) per room.
+func _populate_room_furniture(
+	room: Dictionary,
+	hall_edge_x: float,
+	sign_x: int,
+	z_start: float,
+	box_footprint: Rect2
+) -> void:
+	if room.get("functions", []).is_empty():
+		return
+
+	var entries: Array = _FurnitureLayout.layout_room(
+		room, _furniture_bpv, _function_bin_map, box_footprint, ROOM_H)
+
+	var x_depth: float = float(room.x_depth)
+	var z_width: float = float(room.z_width)
+
+	for e in entries:
+		var canonical: String = e["canonical"]
+		var bin: int = _function_bin_map.get(canonical, 0)
+		var traits: Dictionary = _FurnitureTraits.traits_for(
+			canonical, bin, bool(e["called"]))
+		var mesh_node: Node3D = _FurnitureMesh.build(
+			traits.item_name, e["dims"], traits)
+
+		# Convert room-local (position.x = depth-from-back, position.z = along-wall)
+		# to world, mirroring sides so the same local "left" maps visually.
+		var world_x: float
+		var world_z: float
+		if sign_x > 0:
+			world_x = hall_edge_x + x_depth - e["position"].x - e["dims"].x
+			world_z = z_start + e["position"].z
+		else:
+			world_x = hall_edge_x - x_depth + e["position"].x
+			world_z = z_start + z_width - e["position"].z - e["dims"].z
+
+		# Pivot at footprint center so yaw rotates cleanly.
+		var pivot := Node3D.new()
+		pivot.name = "FurniturePivot"
+		pivot.position = Vector3(
+			world_x + e["dims"].x / 2.0,
+			0.005,
+			world_z + e["dims"].z / 2.0,
+		)
+		pivot.rotation_degrees = Vector3(0, float(e["yaw"]), 0)
+		mesh_node.position = Vector3(-e["dims"].x / 2.0, 0.0, -e["dims"].z / 2.0)
+		pivot.add_child(mesh_node)
 		_palace_root.add_child(pivot)

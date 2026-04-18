@@ -75,32 +75,34 @@ const WALL_PADDING: float = 0.2
 const ITEM_GAP: float = 0.3
 const MAX_RETRIES: int = 32
 
-# Item aspect ratios (w, d, h). Product normalised at build time so actual
-# volume tracks `bytes / bpv` regardless of how elongated the silhouette is.
+# Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
+# Product is normalised at build time so actual volume tracks `bytes / bpv`
+# regardless of how elongated the silhouette is. Heights in middle slot so
+# `dims.y` is the ceiling-clamp axis; `dims.x`/`dims.z` the floor-footprint.
 const ASPECTS := {
-    "folding-chair":      Vector3(0.6, 0.6, 2.8),
-    "dining-chair":       Vector3(0.7, 0.7, 2.0),
-    "armchair":           Vector3(1.2, 1.1, 1.3),
-    "couch":              Vector3(2.5, 1.0, 0.8),
-    "single-bed":         Vector3(1.0, 2.1, 0.5),
-    "twin-bed":           Vector3(1.4, 2.1, 0.5),
+    "folding-chair":      Vector3(0.6, 2.8, 0.6),
+    "dining-chair":       Vector3(0.7, 2.0, 0.7),
+    "armchair":           Vector3(1.2, 1.3, 1.1),
+    "couch":              Vector3(2.5, 0.8, 1.0),
+    "single-bed":         Vector3(1.0, 0.5, 2.1),
+    "twin-bed":           Vector3(1.4, 0.5, 2.1),
     "small-round-table":  Vector3(1.0, 1.0, 1.0),
-    "side-table":         Vector3(0.8, 0.8, 1.6),
-    "regular-table":      Vector3(1.6, 1.1, 0.6),
-    "desk":               Vector3(1.8, 1.0, 0.6),
-    "dinner-table":       Vector3(2.5, 1.1, 0.4),
-    "palace-long-table":  Vector3(4.0, 1.0, 0.3),
-    "magazine-rack":      Vector3(0.7, 0.7, 2.0),
-    "nightstand":         Vector3(0.7, 0.8, 1.8),
-    "chest-of-drawers":   Vector3(1.2, 0.8, 1.1),
-    "dresser":            Vector3(1.6, 0.9, 0.8),
-    "armoire":            Vector3(1.3, 0.8, 1.2),
-    "wardrobe":           Vector3(1.4, 0.8, 1.0),
-    "plant-pot":          Vector3(0.8, 0.8, 1.6),
+    "side-table":         Vector3(0.8, 1.6, 0.8),
+    "regular-table":      Vector3(1.6, 0.6, 1.1),
+    "desk":               Vector3(1.8, 0.6, 1.0),
+    "dinner-table":       Vector3(2.5, 0.4, 1.1),
+    "palace-long-table":  Vector3(4.0, 0.3, 1.0),
+    "magazine-rack":      Vector3(0.7, 2.0, 0.7),
+    "nightstand":         Vector3(0.7, 1.8, 0.8),
+    "chest-of-drawers":   Vector3(1.2, 1.1, 0.8),
+    "dresser":            Vector3(1.6, 0.8, 0.9),
+    "armoire":            Vector3(1.3, 1.2, 0.8),
+    "wardrobe":           Vector3(1.4, 1.0, 0.8),
+    "plant-pot":          Vector3(0.8, 1.6, 0.8),
     "potted-plant":       Vector3(1.0, 1.0, 1.0),
     "floor-plant":        Vector3(1.0, 1.0, 1.0),
-    "mannequin":          Vector3(0.5, 0.5, 4.0),
-    "suit-of-armor":      Vector3(0.7, 0.7, 2.9),
+    "mannequin":          Vector3(0.5, 4.0, 0.5),
+    "suit-of-armor":      Vector3(0.7, 2.9, 0.7),
     "sculpture":          Vector3(1.2, 1.2, 1.2),
 }
 
