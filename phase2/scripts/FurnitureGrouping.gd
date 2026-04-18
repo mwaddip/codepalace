@@ -107,8 +107,9 @@ static func _scatter_group(m: Dictionary) -> Dictionary:
 		"satellites": [],
 	}
 
-# Partition is a kin-group with size >= 2. Stub for Task 1: always returns
-# a cluster group. Task 2 replaces with composite/cluster tier logic.
+# Partition is a kin-group with size >= 2. Decides tier based on spec §4:
+# composite if anchor is bin ≥ 4 Surface + ≥2 chair-shaped Seating satellites;
+# otherwise cluster with all non-anchor members as satellites.
 static func _groups_from_partition(partition: Array, kinship: String) -> Array:
 	var part = partition.duplicate()
 	part.sort_custom(func(a, b):
@@ -116,13 +117,53 @@ static func _groups_from_partition(partition: Array, kinship: String) -> Array:
 			return a.bin > b.bin
 		return a.bytes > b.bytes
 	)
-	var top = part[0]
-	var satellites: Array = []
-	for i in range(1, part.size()):
-		satellites.append(part[i])
-	return [{
-		"tier": "cluster",
-		"kinship": kinship,
-		"anchor": top,
-		"satellites": satellites,
-	}]
+	var top: Dictionary = part[0]
+
+	# Chair-shaped Seating satellites (excluding top).
+	var chair_satellites: Array = []
+	for m in part:
+		if m == top:
+			continue
+		if m.family == "Seating" and CHAIR_ITEMS.has(m.item_name):
+			chair_satellites.append(m)
+
+	var composite_eligible: bool = (
+		top.family == "Surface"
+		and top.bin >= COMPOSITE_ANCHOR_BIN_MIN
+		and chair_satellites.size() >= COMPOSITE_SATELLITE_MIN
+		and COMPOSITE_CAPACITY.has(top.item_name)
+	)
+
+	var out: Array = []
+	if composite_eligible:
+		var capacity: int = int(COMPOSITE_CAPACITY[top.item_name])
+		var taken: Array = chair_satellites.slice(0, capacity)
+		out.append({
+			"tier": "composite",
+			"kinship": kinship,
+			"anchor": top,
+			"satellites": taken,
+		})
+		# Overflow chairs become scatter singletons.
+		for m in chair_satellites.slice(capacity):
+			out.append(_scatter_group(m))
+		# Non-chair kin (Storage/Accent/Surface siblings) also scatter.
+		for m in part:
+			if m == top:
+				continue
+			if chair_satellites.has(m):
+				continue
+			out.append(_scatter_group(m))
+	else:
+		var satellites: Array = []
+		for m in part:
+			if m == top:
+				continue
+			satellites.append(m)
+		out.append({
+			"tier": "cluster",
+			"kinship": kinship,
+			"anchor": top,
+			"satellites": satellites,
+		})
+	return out

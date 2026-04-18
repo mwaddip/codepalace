@@ -67,3 +67,128 @@ func test_solo_function_is_scatter_none():
 
 func test_empty_input_yields_empty_output():
 	assert_eq(FurnitureGrouping.group_room([], {}), [])
+
+# -----------------------------------------------------------------------------
+# Tier-assignment tests (Task 2)
+# -----------------------------------------------------------------------------
+
+func _find_canon_starting_with(prefix: String, family: String, bin: int, item: String, skip: int = 0) -> String:
+	var found = 0
+	for i in range(5000):
+		var c = prefix + ("s_%d" % i)
+		var t = FT.traits_for(c, bin, true)
+		if t.family == family and t.item_name == item:
+			if found == skip:
+				return c
+			found += 1
+	return ""
+
+func test_composite_requires_bin4_plus_2_chairs():
+	var dt = _find_canon_starting_with("src/f.ts::", "Surface", 4, "dinner-table")
+	var ch1 = _find_canon_starting_with("src/f.ts::", "Seating", 1, "dining-chair", 0)
+	var ch2 = _find_canon_starting_with("src/f.ts::", "Seating", 1, "dining-chair", 1)
+	assert_ne(dt, "")
+	assert_ne(ch1, "")
+	assert_ne(ch2, "")
+	assert_ne(ch1, ch2)
+
+	var functions = [
+		{"canonical": dt, "bytes": 1000, "called": true},
+		{"canonical": ch1, "bytes": 500, "called": true},
+		{"canonical": ch2, "bytes": 500, "called": true},
+	]
+	var bin_map = {dt: 4, ch1: 1, ch2: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "composite")
+	assert_eq(groups[0].kinship, "file")
+	assert_eq(groups[0].anchor.canonical, dt)
+	assert_eq(groups[0].satellites.size(), 2)
+
+func test_one_chair_plus_table_is_cluster_not_composite():
+	var dt = _find_canon_starting_with("src/g.ts::", "Surface", 4, "dinner-table")
+	var ch1 = _find_canon_starting_with("src/g.ts::", "Seating", 1, "dining-chair")
+	assert_ne(dt, "")
+	assert_ne(ch1, "")
+
+	var functions = [
+		{"canonical": dt, "bytes": 1000, "called": true},
+		{"canonical": ch1, "bytes": 500, "called": true},
+	]
+	var bin_map = {dt: 4, ch1: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "cluster")
+	assert_eq(groups[0].satellites.size(), 1)
+
+func test_regular_table_bin2_plus_chairs_is_cluster():
+	var rt = _find_canon_starting_with("src/h.ts::", "Surface", 2, "regular-table")
+	var ch1 = _find_canon_starting_with("src/h.ts::", "Seating", 1, "dining-chair", 0)
+	var ch2 = _find_canon_starting_with("src/h.ts::", "Seating", 1, "dining-chair", 1)
+	assert_ne(rt, "")
+	assert_ne(ch1, "")
+	assert_ne(ch2, "")
+
+	var functions = [
+		{"canonical": rt, "bytes": 400, "called": true},
+		{"canonical": ch1, "bytes": 200, "called": true},
+		{"canonical": ch2, "bytes": 200, "called": true},
+	]
+	var bin_map = {rt: 2, ch1: 1, ch2: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "cluster")
+
+func test_couch_plus_table_is_cluster_not_composite():
+	var dt = _find_canon_starting_with("src/i.ts::", "Surface", 4, "dinner-table")
+	var co1 = _find_canon_starting_with("src/i.ts::", "Seating", 3, "couch", 0)
+	var co2 = _find_canon_starting_with("src/i.ts::", "Seating", 3, "couch", 1)
+	assert_ne(dt, "")
+	assert_ne(co1, "")
+	assert_ne(co2, "")
+
+	var functions = [
+		{"canonical": dt, "bytes": 1000, "called": true},
+		{"canonical": co1, "bytes": 800, "called": true},
+		{"canonical": co2, "bytes": 800, "called": true},
+	]
+	var bin_map = {dt: 4, co1: 3, co2: 3}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "cluster", "couches are not chair-shaped")
+
+func test_composite_uses_palace_long_table_bin5():
+	var pt = _find_canon_starting_with("src/j.ts::", "Surface", 5, "palace-long-table")
+	var ch1 = _find_canon_starting_with("src/j.ts::", "Seating", 1, "dining-chair", 0)
+	var ch2 = _find_canon_starting_with("src/j.ts::", "Seating", 1, "dining-chair", 1)
+	assert_ne(pt, "")
+	assert_ne(ch1, "")
+	assert_ne(ch2, "")
+
+	var functions = [
+		{"canonical": pt, "bytes": 2000, "called": true},
+		{"canonical": ch1, "bytes": 300, "called": true},
+		{"canonical": ch2, "bytes": 300, "called": true},
+	]
+	var bin_map = {pt: 5, ch1: 1, ch2: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "composite")
+	assert_eq(groups[0].anchor.item_name, "palace-long-table")
+
+func test_armchair_counts_as_chair_shaped():
+	var dt = _find_canon_starting_with("src/k.ts::", "Surface", 4, "dinner-table")
+	var ar1 = _find_canon_starting_with("src/k.ts::", "Seating", 2, "armchair", 0)
+	var ar2 = _find_canon_starting_with("src/k.ts::", "Seating", 2, "armchair", 1)
+	assert_ne(dt, "")
+	assert_ne(ar1, "")
+	assert_ne(ar2, "")
+
+	var functions = [
+		{"canonical": dt, "bytes": 1000, "called": true},
+		{"canonical": ar1, "bytes": 600, "called": true},
+		{"canonical": ar2, "bytes": 600, "called": true},
+	]
+	var bin_map = {dt: 4, ar1: 2, ar2: 2}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups[0].tier, "composite")
