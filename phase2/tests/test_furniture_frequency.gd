@@ -67,3 +67,85 @@ func test_threshold_split_empty_input():
     var split = FurnitureFrequency._split_by_threshold([], 90.0)
     assert_eq(split.big.size(), 0)
     assert_eq(split.small.size(), 0)
+
+func test_assign_small_tier_most_populous_bucket_gets_priority_1():
+    # Build a synthetic scene where bucket 0 has many members, others few.
+    # With low modulo bias, we have to forcibly populate by canonical choice.
+    # Easier: assert the highest-population canonical maps to dining-chair.
+    var funcs: Array = []
+    var bucket_counts: Dictionary = {}
+    for i in range(200):
+        var c = "f_%d" % i
+        funcs.append({"canonical": c, "bytes": 100})
+        var b = FurnitureFrequency._bucket_id(c)
+        bucket_counts[b] = bucket_counts.get(b, 0) + 1
+    # Find the bucket id with the highest population.
+    var best_bucket = -1; var best_count = 0
+    for k in bucket_counts:
+        if bucket_counts[k] > best_count:
+            best_count = bucket_counts[k]
+            best_bucket = k
+    # Run the assignment.
+    var assignment = FurnitureFrequency._assign_small_tier(funcs)
+    # Pick a canonical from the best bucket — its assigned item must be dining-chair.
+    for f in funcs:
+        if FurnitureFrequency._bucket_id(f.canonical) == best_bucket:
+            assert_eq(assignment[f.canonical], "dining-chair",
+                "best bucket should get priority-1 item")
+            break
+
+func test_assign_small_tier_underflow_drops_tail():
+    # Only 3 distinct buckets populated → only top-3 priority items appear.
+    # Force this by picking canonicals all hashing to a few buckets.
+    var canonicals: Array = []
+    var bucket_groups: Dictionary = {}
+    for i in range(2000):
+        var c = "underflow_probe_%d" % i
+        var b = FurnitureFrequency._bucket_id(c)
+        if not bucket_groups.has(b):
+            bucket_groups[b] = []
+        if bucket_groups[b].size() < 3:
+            bucket_groups[b].append(c)
+        if bucket_groups.size() >= 3 and bucket_groups.values().all(func(arr): return arr.size() >= 1):
+            break
+    var keys = bucket_groups.keys()
+    keys.sort()
+    var picked_buckets = keys.slice(0, 3)
+    var funcs: Array = []
+    for bk in picked_buckets:
+        for canon in bucket_groups[bk]:
+            funcs.append({"canonical": canon, "bytes": 100})
+    var assignment = FurnitureFrequency._assign_small_tier(funcs)
+    # Only top-3 priority items should be assigned across the funcs.
+    var assigned_items: Dictionary = {}
+    for f in funcs:
+        assigned_items[assignment[f.canonical]] = true
+    for item in assigned_items:
+        var idx = FurnitureFrequency.SMALL_TIER_PRIORITY.find(item)
+        assert_true(idx >= 0 and idx < 3,
+            "underflow: item '%s' (rank %d) should not appear when only 3 buckets populated" % [item, idx + 1])
+
+func test_assign_small_tier_same_bucket_same_item():
+    # All funcs in the same bucket should get the same item.
+    var funcs: Array = []
+    # Find 5 canonicals that all hash to the same bucket.
+    var bucket_groups: Dictionary = {}
+    for i in range(2000):
+        var c = "samebucket_%d" % i
+        var b = FurnitureFrequency._bucket_id(c)
+        if not bucket_groups.has(b):
+            bucket_groups[b] = []
+        bucket_groups[b].append(c)
+        if bucket_groups[b].size() >= 5:
+            for canon in bucket_groups[b]:
+                funcs.append({"canonical": canon, "bytes": 100})
+            break
+    assert_eq(funcs.size(), 5)
+    var assignment = FurnitureFrequency._assign_small_tier(funcs)
+    var first_item = assignment[funcs[0].canonical]
+    for f in funcs:
+        assert_eq(assignment[f.canonical], first_item, "same bucket → same item")
+
+func test_assign_small_tier_empty():
+    var assignment = FurnitureFrequency._assign_small_tier([])
+    assert_eq(assignment, {})

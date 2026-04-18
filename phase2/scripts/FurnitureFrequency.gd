@@ -35,3 +35,50 @@ static func _split_by_threshold(unique_funcs: Array, percentile: float) -> Dicti
         else:
             out.small.append(f)
     return out
+
+# Spec §3.4 — small-tier priority list, rank 1 = top of list.
+const SMALL_TIER_PRIORITY := [
+    "dining-chair",
+    "plant-pot",
+    "book-stack",
+    "magazine-stack",
+    "lamp",
+    "vase",
+    "picture-frame",
+    "side-table",
+    "coffee-table",
+    "nightstand",
+    "desk",
+    "bookshelf",
+    "floor-plant",
+]
+
+# Builds canonical → item_name map using the bucket-rank funnel (spec §3.2-§3.6).
+static func _assign_small_tier(small_funcs: Array) -> Dictionary:
+    var out: Dictionary = {}
+    if small_funcs.is_empty():
+        return out
+    # Step §3.2 — compute bucket populations.
+    var bucket_pop: Dictionary = {}
+    for f in small_funcs:
+        var b: int = _bucket_id(f.canonical)
+        bucket_pop[b] = bucket_pop.get(b, 0) + 1
+    # Step §3.3 — rank buckets desc by population, tiebreak by bucket_id asc.
+    var ranked: Array = bucket_pop.keys()
+    ranked.sort_custom(func(a, b):
+        if bucket_pop[a] != bucket_pop[b]:
+            return bucket_pop[a] > bucket_pop[b]
+        return a < b
+    )
+    # Step §3.4 — map ranks to priority items.
+    var bucket_to_item: Dictionary = {}
+    for i in range(ranked.size()):
+        if i >= SMALL_TIER_PRIORITY.size():
+            break  # underflow safety; can't happen if bucket count <= priority count.
+        bucket_to_item[ranked[i]] = SMALL_TIER_PRIORITY[i]
+    # Step §3.6 — per-function lookup.
+    for f in small_funcs:
+        var b: int = _bucket_id(f.canonical)
+        if bucket_to_item.has(b):
+            out[f.canonical] = bucket_to_item[b]
+    return out
