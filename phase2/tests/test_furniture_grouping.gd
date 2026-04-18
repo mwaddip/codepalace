@@ -192,3 +192,102 @@ func test_armchair_counts_as_chair_shaped():
 	var bin_map = {dt: 4, ar1: 2, ar2: 2}
 	var groups = FurnitureGrouping.group_room(functions, bin_map)
 	assert_eq(groups[0].tier, "composite")
+
+# -----------------------------------------------------------------------------
+# Overflow + lossless invariant tests (Task 3)
+# -----------------------------------------------------------------------------
+
+func test_overflow_chairs_scatter():
+	# palace-long-table capacity = 10. Feed 12 chairs.
+	var pt = _find_canon_starting_with("src/m.ts::", "Surface", 5, "palace-long-table")
+	assert_ne(pt, "")
+	var chairs: Array = []
+	for skip in range(12):
+		var c = _find_canon_starting_with("src/m.ts::", "Seating", 1, "dining-chair", skip)
+		assert_ne(c, "", "probe #%d failed" % skip)
+		chairs.append(c)
+	assert_eq(chairs.size(), 12)
+
+	var functions = [{"canonical": pt, "bytes": 2000, "called": true}]
+	var bin_map = {pt: 5}
+	for c in chairs:
+		functions.append({"canonical": c, "bytes": 100, "called": true})
+		bin_map[c] = 1
+
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	# 1 composite (10 chairs) + 2 scatter (overflow chairs) = 3 groups.
+	assert_eq(groups.size(), 3)
+	var composite_count = 0
+	var scatter_count = 0
+	for g in groups:
+		if g.tier == "composite":
+			composite_count += 1
+			assert_eq(g.satellites.size(), 10)
+		elif g.tier == "scatter":
+			scatter_count += 1
+			assert_eq(g.satellites.size(), 0)
+	assert_eq(composite_count, 1)
+	assert_eq(scatter_count, 2)
+
+func test_cross_family_kin_clusters_together():
+	# Same file: dresser (Storage) + chair (Seating) + regular-table (Surface bin 2).
+	# No composite eligibility → cluster with all 3.
+	var dr = _find_canon_starting_with("src/n.ts::", "Storage", 3, "dresser")
+	var ch = _find_canon_starting_with("src/n.ts::", "Seating", 1, "dining-chair")
+	var rt = _find_canon_starting_with("src/n.ts::", "Surface", 2, "regular-table")
+	assert_ne(dr, "")
+	assert_ne(ch, "")
+	assert_ne(rt, "")
+
+	var functions = [
+		{"canonical": dr, "bytes": 500, "called": true},
+		{"canonical": ch, "bytes": 200, "called": true},
+		{"canonical": rt, "bytes": 300, "called": true},
+	]
+	var bin_map = {dr: 3, ch: 1, rt: 2}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "cluster")
+	assert_eq(groups[0].satellites.size(), 2)
+
+func test_lossless_roundtrip():
+	var functions: Array = []
+	var bin_map: Dictionary = {}
+	for i in range(20):
+		var c = "src/mix.ts::f_%d" % i
+		functions.append({"canonical": c, "bytes": 100 + i * 10, "called": i % 2 == 0})
+		bin_map[c] = i % 6
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	var total_members = 0
+	var seen: Dictionary = {}
+	for g in groups:
+		total_members += 1 + g.satellites.size()
+		assert_false(seen.has(g.anchor.canonical), "anchor canonical duplicated across groups")
+		seen[g.anchor.canonical] = true
+		for s in g.satellites:
+			assert_false(seen.has(s.canonical), "satellite canonical duplicated")
+			seen[s.canonical] = true
+	assert_eq(total_members, functions.size(), "lossless: sum of members == input size")
+
+func test_composite_invariants():
+	var chair_items = ["dining-chair", "folding-chair", "armchair"]
+	var functions: Array = []
+	var bin_map: Dictionary = {}
+	var pt = _find_canon_starting_with("src/inv.ts::", "Surface", 5, "palace-long-table")
+	functions.append({"canonical": pt, "bytes": 2000, "called": true})
+	bin_map[pt] = 5
+	for skip in range(5):
+		var c = _find_canon_starting_with("src/inv.ts::", "Seating", 1, "dining-chair", skip)
+		assert_ne(c, "")
+		functions.append({"canonical": c, "bytes": 100, "called": true})
+		bin_map[c] = 1
+
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	for g in groups:
+		if g.tier == "composite":
+			assert_eq(g.anchor.family, "Surface")
+			assert_true(g.anchor.bin >= 4)
+			assert_true(g.satellites.size() >= 2)
+			for s in g.satellites:
+				assert_true(chair_items.has(s.item_name),
+					"non-chair %s in composite" % s.item_name)
