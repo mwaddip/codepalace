@@ -149,3 +149,31 @@ func test_assign_small_tier_same_bucket_same_item():
 func test_assign_small_tier_empty():
     var assignment = FurnitureFrequency._assign_small_tier([])
     assert_eq(assignment, {})
+
+func test_assign_big_tier_deterministic():
+    var funcs = [{"canonical": "src/big.ts::a", "bytes": 9999}]
+    var a = FurnitureFrequency._assign_big_tier(funcs)
+    var b = FurnitureFrequency._assign_big_tier(funcs)
+    assert_eq(a["src/big.ts::a"], b["src/big.ts::a"])
+
+func test_assign_big_tier_uses_pool():
+    var funcs = []
+    for i in range(50):
+        funcs.append({"canonical": "big_%d" % i, "bytes": 9999})
+    var assignment = FurnitureFrequency._assign_big_tier(funcs)
+    for f in funcs:
+        assert_true(FurnitureFrequency.BIG_TIER_POOL.has(assignment[f.canonical]),
+            "item '%s' not in BIG_TIER_POOL" % assignment[f.canonical])
+
+func test_assign_big_tier_distribution_spreads():
+    var funcs = []
+    for i in range(200):
+        funcs.append({"canonical": "spread_%d" % i, "bytes": 9999})
+    var assignment = FurnitureFrequency._assign_big_tier(funcs)
+    var seen: Dictionary = {}
+    for f in funcs:
+        seen[assignment[f.canonical]] = true
+    assert_true(seen.size() >= 8, "expected >= 8 distinct big-tier items, got %d" % seen.size())
+
+func test_assign_big_tier_empty():
+    assert_eq(FurnitureFrequency._assign_big_tier([]), {})

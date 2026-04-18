@@ -82,3 +82,31 @@ static func _assign_small_tier(small_funcs: Array) -> Dictionary:
         if bucket_to_item.has(b):
             out[f.canonical] = bucket_to_item[b]
     return out
+
+# Spec §4.2 — big-tier showpiece pool, indexed by slot[2] % 13.
+const BIG_TIER_POOL := [
+    "regular-table",
+    "dinner-table",
+    "palace-long-table",
+    "couch",
+    "single-bed",
+    "twin-bed",
+    "dresser",
+    "chest-of-drawers",
+    "wardrobe",
+    "armoire",
+    "mannequin",
+    "suit-of-armor",
+    "sculpture",
+]
+
+static func _assign_big_tier(big_funcs: Array) -> Dictionary:
+    var out: Dictionary = {}
+    if big_funcs.is_empty():
+        return out
+    var bt := _BoxTraits.new()
+    for f in big_funcs:
+        var slots: Array = bt.traits_slots(f.canonical)
+        var idx: int = int(slots[2]) % BIG_TIER_POOL.size()
+        out[f.canonical] = BIG_TIER_POOL[idx]
+    return out
