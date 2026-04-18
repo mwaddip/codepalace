@@ -12,7 +12,7 @@
 extends Node3D
 
 # --- Scene source ---
-const SCENE_JSON_PATH := "res://data/cardano-scene.json"
+const SCENE_JSON_PATH := "res://data/opnet-scene.json"
 
 # --- Hallway cross-section ---
 # ROOM_W is the hallway corridor width (misnamed historically — left as-is
