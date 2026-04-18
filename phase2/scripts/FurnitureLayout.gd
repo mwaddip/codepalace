@@ -137,18 +137,18 @@ static func _retry_seeds(x_seed: float, z_seed: float, retry_i: int) -> Array:
     var new_z = fposmod(z_seed + 0.53 * (retry_i + 1), 1.0)
     return [new_x, new_z]
 
-# Given a room and its box-reserved Rect2 (position.x, position.y, size.x=depth,
-# size.y=along-wall-extent in room-local coords where x is depth-into-room),
-# lay out furniture on the available floor. Returns an Array of
-# {position: Vector3, yaw: float, dims: Vector3, canonical: String,
-#  traits_input: String, called: bool}. Items that can't be placed within
-# MAX_RETRIES are dropped with a warning.
+# Given a room, its box-reserved Rect2, room_h, and a list of doorway Rect2s
+# (room-local, same x=depth, z=along-wall convention), lay out furniture on
+# the available floor. Returns an Array of {position: Vector3, yaw: float,
+# dims: Vector3, canonical: String, traits_input: String, called: bool}.
+# Items that can't be placed within MAX_RETRIES are dropped with a warning.
 static func layout_room(
     room: Dictionary,
     bpv: float,
     bin_map: Dictionary,
     box_footprint: Rect2,
-    room_h: float
+    room_h: float,
+    doorways: Array = []
 ) -> Array:
     var entries: Array = []
     var funcs = room.get("functions", [])
@@ -202,6 +202,16 @@ static func layout_room(
                 if overlap_x and overlap_z:
                     collides = true
                     break
+            # Doorway clearance — no furniture on the walkable threshold.
+            if not collides:
+                for door_rect in doorways:
+                    var dx1 = door_rect.position.x; var dz1 = door_rect.position.y
+                    var dx2 = dx1 + door_rect.size.x; var dz2 = dz1 + door_rect.size.y
+                    var overlap_dx = (px < dx2) and (dx1 < px + dims.x)
+                    var overlap_dz = (pz < dz2) and (dz1 < pz + dims.z)
+                    if overlap_dx and overlap_dz:
+                        collides = true
+                        break
             if not collides:
                 var yaw = floor(yaw_seed * 4.0) * 90.0
                 entries.append({

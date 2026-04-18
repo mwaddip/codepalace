@@ -29,6 +29,12 @@ const DOOR_W: float = 3.84
 const DOOR_H: float = 6.4
 const DOOR_STAGGER: float = 0.25
 
+# Walkable clearance reserved in front of each door for furniture avoidance.
+# Depth = voxels kept clear from the front wall going back into the room.
+# Margin = extra along-wall slack beyond the literal DOOR_W jamb.
+const DOOR_CLEAR_DEPTH: float = 2.0
+const DOOR_CLEAR_MARGIN: float = 0.3
+
 # --- Sizing: (code_bytes + dep_bytes) → floor side in voxels ---
 # side = LOG_SIDE_K * ln(total / bytes_per_voxel) ^ LOG_SIDE_P
 #
@@ -68,6 +74,9 @@ var _room_label_scale: float = 1.0
 var _box_label_scale: float = 1.0
 var _furniture_label_scale: float = 1.0
 
+# --- Doorway clearance depth (voxels kept clear in front of each door) ---
+var _door_clear_depth: float = DOOR_CLEAR_DEPTH
+
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
 const C_WALL       = Color(0.86, 0.80, 0.72)
@@ -103,6 +112,7 @@ var _size_alpha_value_label: Label
 var _room_lbl_value_label: Label
 var _box_lbl_value_label: Label
 var _furn_lbl_value_label: Label
+var _door_clear_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -296,6 +306,7 @@ func _build_ui() -> void:
 	_room_lbl_value_label = _add_knob_row(vbox, "room label", _room_label_scale, 0.0, 3.0, 0.05, _on_room_lbl_changed)
 	_box_lbl_value_label = _add_knob_row(vbox, "box label", _box_label_scale, 0.0, 3.0, 0.05, _on_box_lbl_changed)
 	_furn_lbl_value_label = _add_knob_row(vbox, "furn label", _furniture_label_scale, 0.0, 3.0, 0.05, _on_furn_lbl_changed)
+	_door_clear_value_label = _add_knob_row(vbox, "door clear", _door_clear_depth, 0.0, 6.0, 0.1, _on_door_clear_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -367,6 +378,11 @@ func _on_box_lbl_changed(v: float) -> void:
 func _on_furn_lbl_changed(v: float) -> void:
 	_furniture_label_scale = v
 	_furn_lbl_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_door_clear_changed(v: float) -> void:
+	_door_clear_depth = v
+	_door_clear_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 # ---------- top-level build ----------
@@ -729,8 +745,22 @@ func _populate_room_furniture(
 	if room.get("functions", []).is_empty():
 		return
 
+	# Doorway clearance in room-local coords. The door sits on the front wall
+	# (x = x_depth). In layout-local z, both sides use z_width * DOOR_STAGGER
+	# because the west side mirrors z before reaching world space.
+	var doorways: Array = []
+	if _door_clear_depth > 0.0:
+		var door_z_local: float = float(room.z_width) * DOOR_STAGGER
+		var door_half: float = DOOR_W / 2.0 + DOOR_CLEAR_MARGIN
+		doorways.append(Rect2(
+			float(room.x_depth) - _door_clear_depth,
+			door_z_local - door_half,
+			_door_clear_depth,
+			door_half * 2.0,
+		))
+
 	var entries: Array = _FurnitureLayout.layout_room(
-		room, _furniture_bpv, _function_bin_map, box_footprint, ROOM_H)
+		room, _furniture_bpv, _function_bin_map, box_footprint, ROOM_H, doorways)
 
 	var x_depth: float = float(room.x_depth)
 	var z_width: float = float(room.z_width)

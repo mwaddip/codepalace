@@ -157,3 +157,21 @@ func test_layout_deterministic():
     for i in range(a.size()):
         assert_eq(a[i]["position"], b[i]["position"])
         assert_eq(a[i]["yaw"], b[i]["yaw"])
+
+func test_layout_respects_doorway_clearance():
+    var funcs = []
+    for i in range(6):
+        funcs.append({"canonical": "f%d" % i, "bytes": 80, "called": true})
+    var room = {"functions": funcs, "z_width": 12.0, "x_depth": 12.0}
+    var bin_map = {}
+    for f in funcs:
+        bin_map[f["canonical"]] = 1
+    # Doorway rect: front-wall strip at high x, centered along z.
+    var door = Rect2(10.0, 4.0, 2.0, 4.0)  # x in [10,12], z in [4,8]
+    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, Rect2(0, 0, 0, 0), 8.0, [door])
+    for e in entries:
+        var ex = e.position.x; var ez = e.position.z
+        var overlap_x = (ex < 12.0) and (10.0 < ex + e.dims.x)
+        var overlap_z = (ez < 8.0) and (4.0 < ez + e.dims.z)
+        assert_false(overlap_x and overlap_z,
+            "entry at (%f, %f) dims (%f, %f) overlaps doorway" % [ex, ez, e.dims.x, e.dims.z])
