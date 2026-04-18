@@ -1,4 +1,4 @@
-# Phase 2.6 handoff — execute furniture redesign plan inline
+# Phase 2.6 handoff — furniture redesign shipped; pick next thread
 
 Paste the prompt below into a fresh session.
 
@@ -8,49 +8,44 @@ Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded), and `phase2/HANDOFF.md
 
 ## Where things stand
 
-Phase 2.5+ natural pairs is shipped (commits up to `5a13d77`). The composability machinery works but visible composites are rare under the random hash → (family, bin) → item rule because the trait distribution doesn't match real-house frequency.
-
-**Phase 2.6 furniture redesign was brainstormed and written up in the previous session.** Spec + plan are committed to the repo. **No source code changed yet.** Ready to execute.
+Phase 2.6 furniture redesign is shipped (commits `64bf067` through `f13caaa`). Two-tier model (above threshold = showpieces, below = scenery via population funnel); per-anchor CAPACITY + per-satellite HOST_WHITELIST composability; generalised tabletop satellite placement. Full state in `project_furniture_redesign_shipped.md` and `SESSION_CONTEXT.md`.
 
 - Spec: `docs/superpowers/specs/2026-04-18-codepalace-furniture-redesign-design.md`
-- Plan: `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md` (14 tasks, ~2,900 lines, TDD)
+- Plan (executed): `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md`
 
-## Resume action
+Test count: 64 analyzer + 120 GUT (550 asserts). Cardano + opnet both render clean; one pre-existing post-retries drop in opnet (not a regression).
 
-Execute the plan inline using the `superpowers:executing-plans` skill:
+## Next: pick a thread
 
-```
-Skill: superpowers:executing-plans
-```
+User directs at session start. Likely candidates:
 
-The skill will load and execute the plan task by task. The plan ships:
-- New `FurnitureFrequency.gd` module (5 tasks: bucket hash → threshold split → small-tier funnel → big-tier hash-pick → orchestrator).
-- Rewrite `FurnitureTraits.gd` for `(canonical, item_name, called)` signature (drops `bin`).
-- `FurnitureLayout.gd` — delete `compute_bin_map`, add 7 new ASPECTS, generalize `_COMPOSITE_SIDE_ALLOC` schema, rename `_composite_chair_positions` → `_composite_satellite_positions`, register Surface satellites for plant-attract.
-- `FurnitureGrouping.gd` — replace `CHAIR_ITEMS` with `HOST_WHITELIST` + `CAPACITY` tables, greedy best-anchor algorithm.
-- `PalaceRenderer.gd` — wire `FurnitureFrequency`, add `large threshold` + `small-tier size var` HUD dials, remove `size α`.
-- Small-tier size variation logic + integration verification + docs update.
+- **Silhouette meshes** (phase 2.5.1) — 26 per-item primitive compositions replacing `FurnitureMesh.build_placeholder`. **The user explicitly mentioned wanting to focus on "actual furniture designs" after this redesign.**
+- **Wall-hugging.** Storage items (dresser, wardrobe, chest-of-drawers, armoire) and beds prefer wall-adjacent placement. Currently scatter is uniform.
+- **Corner preference.** Sculptures, mannequins, suits-of-armor bias toward room corners.
+- **Module clustering.** Beyond pairs, all same-file functions visibly cluster within a room.
+- **Orientation logic.** Couches face open sight lines, beds face walls (outside composites too).
+- **Density feedback.** Visualise dropped items.
+- **Reorderable priority list HUD** — drag-and-drop UI for the user to tune `SMALL_TIER_PRIORITY` order live.
 
 ## Working conventions (unchanged)
 
 - User runs Godot with hot-reload (`-e` then F5); don't ask to restart.
 - HUD dials > commit-and-observe for visual iteration.
 - Preserve camera state on rebuilds.
+- `Array[Rect2]` obstacles concatenate into `forbidden`.
 - Commits follow `phase2: <topic>` or `phase2.6: <topic>`.
 - Decoration must encode a real function (`feedback_data_driven_placement.md`).
 - Test runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
 - Smoke runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 --quit-after 3`
 
-## After the redesign ships
+## Anchor points
 
-User wants to focus on **actual furniture designs** (silhouette meshes — phase 2.5.1). Expect them to direct the next thread that way once the redesign is verified.
+- `phase2/scripts/FurnitureFrequency.gd::assign_for_scene` — per-scene assignment.
+- `phase2/scripts/FurnitureGrouping.gd::_groups_from_partition` — composite eligibility.
+- `phase2/scripts/FurnitureLayout.gd::_place_composite` — composite layout.
+- `phase2/scripts/FurnitureLayout.gd::_COMPOSITE_SIDE_ALLOC` — slot allocations per anchor.
+- `phase2/scripts/FurnitureLayout.gd::_compute_dims_tiered` — tier-aware sizing.
+- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — world-coord transform.
+- Tests: `phase2/tests/test_furniture_frequency.gd`, `test_furniture_grouping.gd`, `test_furniture_layout.gd`, `test_furniture_traits.gd`.
 
-## What gets verified visually after the plan completes
-
-- Both cardano and opnet scenes render without push_warnings under default thresholds.
-- Small-tier scenery dominates rooms; big-tier showpieces sparse and distinct.
-- Composites visibly fire: dinner-table + chairs, desk + chair, side-table + plant-pot, couch + side-table, bed + nightstand.
-- `large threshold` slider produces clear A/B between scenery-heavy (90+) and obstacle-heavy (50-).
-- `composites on` checkbox visibly toggles composite formation.
-
-The user runs the editor with hot-reload — they'll inspect as you commit each task.
+Start by asking which thread to pursue, or propose your own based on what you see in the rendered scenes.

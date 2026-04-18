@@ -1,4 +1,4 @@
-# Session Context (as of 2026-04-18, late evening)
+# Session Context (as of 2026-04-18, late night — redesign shipped)
 
 ## What CodePalace is
 
@@ -81,34 +81,40 @@ See `~/.claude/projects/-home-mwaddip-projects-codepalace/memory/project_furnitu
 
 **Test counts after natural pairs:** 64 analyzer + 110 GUT (473 asserts). All green.
 
-### Phase 2.6 — furniture system redesign (SPEC + PLAN COMMITTED, NOT YET EXECUTED)
+### Phase 2.6 — furniture system redesign (SHIPPED 2026-04-18 late night)
 
-After natural pairs landed and the user inspected the rendered scenes, they noted the composites toggle "did nothing" because the criteria still produced 0 visible composites in cardano (3 in opnet). Diagnosis surfaced a deeper problem: the random hash → (family, bin) → item rule produces unrealistic distributions (50 plant-pots, 50 folding-chairs, only 5 normal tables) — opposite of what real houses contain.
+Executed inline via the `superpowers:executing-plans` skill in 14 TDD tasks.
 
-A full redesign was brainstormed and written up:
+**What landed:**
+- New module `FurnitureFrequency.gd` (~90 lines). Entry: `assign_for_scene(unique_funcs, threshold_percentile)` returns `canonical → {tier: "big"|"small", item_name: String}`. Internally splits by byte percentile, big-tier hash-picks from a 13-item `BIG_TIER_POOL` via `slot[2] % 13`, small-tier walks a bucket-population funnel into a 13-item `SMALL_TIER_PRIORITY` list (buckets via `(slot[0]*16 + slot[1]) % 13`).
+- `FurnitureTraits.traits_for(canonical, item_name, called)` — drops `bin` arg. Family derives from 26-entry `ITEM_TO_FAMILY` lookup. Color/material/wear slots still hash-driven.
+- `FurnitureLayout`:
+  - `compute_bin_map` deleted.
+  - 7 new ASPECTS (vase, lamp, magazine-stack, book-stack, picture-frame, coffee-table, bookshelf).
+  - `PLANT_ITEMS` → `TABLETOP_ITEMS` (just plant-pot + vase; floor-plant standalone; potted-plant gone).
+  - `_COMPOSITE_SIDE_ALLOC` schema: per-anchor `floor_slots` + `tabletop_slots`. Tabletop slots support `max_count` items distributed along the axis.
+  - `_composite_chair_positions` → `_composite_satellite_positions` generalized across satellite types.
+  - `_place_composite` dispatches via the new helper. Tabletop satellites get `y=anchor.dims.y` and `on_host=true`. Surface satellites placed on the floor (e.g., side-table next to couch) join `unclaimed_tables` so subsequent plants/vases attract to them.
+  - `_compute_dims_tiered`: big-tier byte-driven; small-tier `lerp(uniform_stbv, byte_driven, stsv)`.
+- `FurnitureGrouping`:
+  - `HOST_WHITELIST` (per-satellite) + `CAPACITY` (per-anchor+per-satellite-type) + `ANCHOR_PRIORITY` (tiebreak).
+  - `group_room(functions, assignment)` replaces `bin_map` parameter.
+  - `_groups_from_partition` greedy best-anchor: scans every CAPACITY-eligible member, picks (anchor, satellites) combo that maximises consumed satellites; ties broken by `ANCHOR_PRIORITY`.
+- `PalaceRenderer`:
+  - Wires `FurnitureFrequency.assign_for_scene`.
+  - HUD: added `large threshold` (default 90) + `small-tier size var` (default 0). Removed `size α`.
+  - Passes `small_tier_size_variation` through `tuning`.
 
-**Spec:** `docs/superpowers/specs/2026-04-18-codepalace-furniture-redesign-design.md`.
-**Plan:** `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md` (14 tasks, ~2,900 lines, TDD).
+**Post-plan adjustments during execution:**
+- Tabletop helper coord convention: composite-local (`cr + fraction*anchor`), matching the floor-slot convention. Plan's spec tests expected anchor-local but the implementation needed composite-local to interoperate with `_rotate_footprint_local`. Tests updated.
+- `_compute_dims_tiered` uniform branch drops `size_modulation`: `stsv=0` gives truly identical dims across small-tier members (otherwise ~10% hash variance leaks through and breaks the "uniform" label).
+- Corner-reach test (`test_layout_uses_empty_corners_behind_shallow_boxes`) rewritten to use distinct dirs per canonical so the default-dining-chair assignment scatters instead of clustering.
 
-**What the redesign does:**
-- New module `FurnitureFrequency.gd` computes per-scene `canonical → {tier, item_name}`.
-- Above a HUD threshold (default 90 = top 10% by bytes), functions become showpiece "obstacles" via straight hash-pick from a 13-item BIG_TIER_POOL.
-- Below threshold, functions land in 13 hash-driven buckets (`(slot[0]*16 + slot[1]) % 13`), buckets are ranked by population per-scene, then mapped to a real-house-frequency-ordered SMALL_TIER_PRIORITY list (chairs are common, tables less so, etc.).
-- 26 distinct items total (13 small + 13 big tier).
-- Bins disappear entirely. `compute_bin_map` deleted. `traits_for(canonical, item_name, called)` is the new signature.
-- Composability expands to per-anchor CAPACITY tables and per-satellite HOST_WHITELIST. Greedy best-anchor algorithm.
-- Tabletop satellites: vase + plant-pot land on any Surface (composite anchor or satellite). Existing plant-attract logic widens.
-- Two new HUD dials: `large threshold` (default 90), `small-tier size var` (default 0). `size α` removed.
-- `FurnitureMesh.build_placeholder` is item-name-agnostic — no new mesh code; new items render automatically.
+**Tests:** 64 analyzer + 120 GUT (550 asserts). All green.
 
-**Status:** brainstormed, specced, planned, all docs committed (commits `73e8d34` spec, `09b159d` plan). **No source code changed yet.** Next session should execute the plan inline via the `superpowers:executing-plans` skill.
+**Smoke:** cardano + opnet both render clean. Opnet has one pre-existing post-retries drop (`src/fund-manager/types.ts::FundManagerState`) — not a regression.
 
-After the redesign ships, the user wants to focus on "actual furniture designs" — i.e., phase 2.5.1 silhouette meshes (26 per-item primitive compositions replacing `FurnitureMesh.build_placeholder`).
-
-Deferred (still explicit holds):
-- Silhouette meshes for composites → phase 2.5.1 (next thread per user).
-- Reorderable priority list HUD (drag-and-drop list).
-- Wall-hugging, corner preference, module clustering beyond pairs, orientation logic, density feedback → fresh sessions.
+**Commit trail:** `64bf067` → `f13caaa` (13 code commits + this doc commit).
 
 ## Phase 1 state (frozen)
 
@@ -138,9 +144,9 @@ cd analyzers/ts && npm test
 
 ## Next task
 
-**Execute the phase 2.6 furniture redesign plan inline.** See `phase2/HANDOFF.md` for the fresh-session resume prompt. Plan file: `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md`. Use `superpowers:executing-plans` skill.
+**Pick the next thread at session start.** Phase 2.6 redesign shipped; user wanted "actual furniture designs" after — i.e., phase 2.5.1 silhouette meshes (26 per-item primitive compositions replacing `FurnitureMesh.build_placeholder`). See `phase2/HANDOFF.md`.
 
-Long-term deferred (after redesign ships):
+Long-term deferred:
 1. **Phase 2.5.1 silhouette design** — 26 per-item primitive compositions replacing `FurnitureMesh.build_placeholder` (user explicitly wants this next).
 2. **Windows on outside walls** — room-name-hash window pattern, plants attracted to sills as well as tables.
 3. **Paintings** — non-code files on walls (small) / as display furniture (large).
@@ -148,6 +154,7 @@ Long-term deferred (after redesign ships):
 5. **Cross-room doors** — doorways between related rooms (not just room ↔ hallway).
 6. **Shipped-view frontend**.
 7. **Additional language frontends** (Rust, Python, Go).
+8. **Reorderable priority list HUD** (drag-and-drop list for `SMALL_TIER_PRIORITY`).
 
 ## Key files
 
