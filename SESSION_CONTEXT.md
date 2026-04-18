@@ -69,6 +69,22 @@ See `~/.claude/projects/-home-mwaddip-projects-codepalace/memory/project_furnitu
 
 **Tests:** 64 analyzer + ~82 GUT (~311 asserts). All green.
 
+### Phase 2.5+ — natural pairs (SHIPPED 2026-04-18 late)
+
+- `FurnitureGrouping.gd` — new pure-functions module. Emits `Array[Group]` with tiers `composite` / `cluster` / `scatter`. File-kin beats dir-kin; solo items scatter.
+- `FurnitureLayout.layout_room` signature changed to `(groups, bpv, box_obstacles, room_h, doorways, room_dims, tuning)`. Composite placement fuses dinner-table / palace-long-table + chair-shaped satellites into rigid units with shared `composite_id`. Cluster placement biases satellites toward their anchor via linear-blended seeds. Composites that don't fit degrade to clusters — no drops.
+- HUD: `cluster bias`, `cluster radius`, `composites on` (checkbox).
+- Defaults: bias strength 0.7, radius factor 2.5, composite on.
+- Spec: `docs/superpowers/specs/2026-04-18-codepalace-natural-pairs-design.md`.
+- Plan: `docs/superpowers/plans/2026-04-18-codepalace-natural-pairs.md`.
+
+**Test counts after natural pairs:** 64 analyzer + 110 GUT (473 asserts). All green.
+
+Deferred (still explicit holds):
+- Silhouette meshes for composites → phase 2.5.1.
+- Bed + nightstand composites → trivial extension once composite machinery is exercised in the wild.
+- Other threads (wall-hugging, corner preference, module clustering beyond pairs, orientation logic outside composites, density feedback) → fresh sessions.
+
 ## Phase 1 state (frozen)
 
 46/46 GUT tests green. `phase1/scenes/HallwayVariants.tscn` is the polished 4-room demo.

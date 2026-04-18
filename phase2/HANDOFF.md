@@ -1,4 +1,4 @@
-# Phase 2.5+ handoff — continue furniture placement / grouping iteration
+# Phase 2.5+ handoff — natural pairs shipped; pick next thread
 
 Paste the prompt below into a fresh session.
 
@@ -6,40 +6,43 @@ Paste the prompt below into a fresh session.
 
 Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded).
 
-Phase 2.5 furniture pipeline is shipped and iterated. Full triplet (FurnitureTraits / FurnitureLayout / FurnitureMesh) wired into PalaceRenderer with HUD dials, analyzer symbol-index extensions, yaw-aware footprints, per-box obstacle rects, doorway clearance, plant-attract-to-tables (data-driven), dispatcher subroom population, and perspective camera. Paired calibrated defaults: box fill 0.35, furniture fill 0.11, size α 1.0, door clear 2.0, perspective FOV 50. 82 GUT tests / 64 analyzer tests green. Full state in `project_furniture_shipped.md` and `SESSION_CONTEXT.md`.
+Phase 2.5+ natural pairs landed (thread 1 of the prior handoff):
+- `FurnitureGrouping.gd` emits Array[Group] (composite / cluster / scatter tiers).
+- File-kin beats dir-kin; same-file functions cluster or compose.
+- Dinner-table and palace-long-table + chair-shaped satellites form composites with shared `composite_id`. Degrades to cluster on failure.
+- Cluster satellites bias toward anchor (strength 0.7, radius factor 2.5 × anchor footprint).
+- HUD dials: cluster bias, cluster radius, composites on.
+- 110 GUT / 64 analyzer tests green. Spec + plan in `docs/superpowers/{specs,plans}/2026-04-18-codepalace-natural-pairs*.md`. Full state in `project_natural_pairs_shipped.md` and `SESSION_CONTEXT.md`.
 
-**Next: continue iterating on furniture placement / grouping logic.**
+**Next: pick a remaining thread.** The user directs at session start. Candidates carried forward from the pre-natural-pairs handoff, minus thread 1:
 
-The user directs the scope at session start. Possible threads (not committed — ask which to pursue):
+2. **Wall-hugging.** Storage items (armoire, wardrobe, dresser, chest-of-drawers) and beds prefer wall-adjacent placement rather than the room center.
+3. **Corner preference.** Sculptures / mannequins / suits-of-armor bias toward room corners.
+4. **Module clustering.** Beyond natural pairs, all same-file functions visibly cluster together within a room (not just pair-eligible items).
+5. **Orientation logic.** Beds face a wall, couches face an open sight line, chairs face tables — outside composites too.
+6. **Density feedback.** When a room drops items via the retry loop, surface it visually.
 
-1. **Natural pairs.** Seating + Surface together (couch-and-coffee-table clusters). Today every item scatters independently; grouping related items — maybe by shared canonical path prefix, by called-status, or by module — would read as furniture sets.
-2. **Wall-hugging.** Large storage (armoire, wardrobe, dresser, chest-of-drawers) and beds should prefer wall-adjacent placement rather than the room center. Current scatter is uniform over the floor.
-3. **Corner preference.** Sculptures, suit-of-armor, mannequin — statue-y Accent items tend to go in corners in real rooms. Low-effort bias.
-4. **Module clustering.** Functions from the same file or same sub-directory cluster together within a room rather than spreading across the floor. Harder but reads as "these utilities live near each other."
-5. **Orientation logic.** Beds face a wall; couches face a clear sight-line; chairs face tables. Right now yaw is a hash nibble. A semantic yaw choice would transform the read.
-6. **Density feedback.** When a room drops N items via the retry loop, surface that visually (smaller items? ghost items? warning icon?). Currently it logs a push_warning and moves on.
-
-Any of these are data-driven in spirit — they key off the function's canonical / traits / bin / called. Follow the `feedback_data_driven_placement.md` rule: no decoration without a corresponding function.
+Or the separately-deferred:
+- **Bed + nightstand composites.** Trivial extension now that composite machinery exists.
+- **Silhouette meshes** (phase 2.5.1) — 24 per-item compositions replacing `FurnitureMesh.build_placeholder`.
 
 **Working conventions (unchanged):**
 
 - User runs Godot with hot-reload (`-e` then F5 in the editor). Don't ask them to restart.
 - HUD dials > commit-and-observe for visual iteration.
 - Preserve camera state on rebuilds (don't reintroduce `_update_camera_orbit` into `_rebuild_palace`).
-- Keep all layout-obstacle integrations as `Array[Rect2]` parameters on `FurnitureLayout.layout_room` — they concatenate into the forbidden list.
-- Commits follow `phase2: <topic>` convention.
-- `FurnitureMesh.build_placeholder` is the interface; do NOT swap the dispatcher for 24 per-item silhouettes here (that's phase 2.5.1, a separate session).
-- Windows + windowsill plants: deferred to a fresh session after placement/grouping work lands; see the list in SESSION_CONTEXT.md.
+- `Array[Rect2]` obstacles concatenate into `forbidden` inside `_place_*` helpers.
+- Commits follow `phase2: <topic>` or `phase2.5+: <topic>` convention.
+- Any new decoration must encode a real function (`feedback_data_driven_placement.md`).
 
-**Scope reminder — what this phase still does NOT ship:**
+**Anchor points for common changes:**
 
-Paintings. Cross-room doors. Nested hallway visualization. Types/interfaces as furniture. Transitive re-export collapse. Shipped view. Windows (explicit hold). Silhouette design (explicit hold).
-
-**Anchor points to sanity-check before starting:**
-
-- `phase2/scripts/FurnitureLayout.gd::layout_room` — the main placement loop. New placement biases likely touch this function (or post-process its output).
-- `phase2/scripts/FurnitureTraits.gd::traits_for` — if new behavior needs a per-item hash input, slot 7 is currently unused.
-- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — where world-coord transform happens. If you add a new per-item visual (e.g., a corner-anchor pivot) it goes here or into FurnitureMesh.
-- Tests: `phase2/tests/test_furniture_layout.gd` — add a test for any new placement constraint before changing layout_room.
+- `phase2/scripts/FurnitureGrouping.gd::group_room` — grouping decisions.
+- `phase2/scripts/FurnitureLayout.gd::layout_room` — placement dispatcher.
+- `phase2/scripts/FurnitureLayout.gd::_place_composite` — composite layout.
+- `phase2/scripts/FurnitureLayout.gd::_place_cluster` — cluster (biased) layout.
+- `phase2/scripts/FurnitureLayout.gd::_place_scatter` — scatter (independent) layout.
+- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — world-coord transform.
+- Tests: `phase2/tests/test_furniture_grouping.gd` (17 tests), `phase2/tests/test_furniture_layout.gd` (layout + composite + cluster tests).
 
 Start by asking which thread to pursue, or propose your own based on what you see in the current scenes (cardano + opnet are committed).
