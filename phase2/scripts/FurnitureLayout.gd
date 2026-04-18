@@ -37,3 +37,32 @@ static func compute_bin_map(unique_functions: Array, alpha: float) -> Dictionary
         bin_idx = clamp(bin_idx, 0, NUM_BINS - 1)
         result[f["canonical"]] = bin_idx
     return result
+
+# -----------------------------------------------------------------------------
+# Unit B — Furniture calibration (spec §7.1)
+# -----------------------------------------------------------------------------
+
+# Given rooms (each {functions: Array[{bytes}], z_width, x_depth}), a fill_factor
+# in (0, 1), and room_h, return a positive furniture_bytes_per_voxel such that
+# the densest-furniture room fills exactly `fill_factor x room_volume`.
+# Returns 1.0 as a sentinel for a scene with no furniture at all.
+static func compute_calibration(rooms: Array, fill_factor: float, room_h: float) -> float:
+    assert(fill_factor > 0.0 and fill_factor < 1.0)
+    assert(room_h > 0.0)
+    var max_density: float = 0.0
+    for r in rooms:
+        var funcs = r.get("functions", [])
+        if funcs.is_empty():
+            continue
+        var total_bytes: float = 0.0
+        for f in funcs:
+            total_bytes += float(f["bytes"])
+        var vol: float = float(r["z_width"]) * float(r["x_depth"]) * room_h
+        if vol <= 0.0:
+            continue
+        var density = total_bytes / vol
+        if density > max_density:
+            max_density = density
+    if max_density <= 0.0:
+        return 1.0
+    return max_density / fill_factor

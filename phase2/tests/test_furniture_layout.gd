@@ -52,3 +52,49 @@ func test_bin_map_identical_bytes_all_bin_zero():
     var bm = FurnitureLayout.compute_bin_map(funcs, 1.0)
     for k in bm:
         assert_eq(bm[k], 0)
+
+func test_calibration_densest_room_fills_to_fill_factor():
+    var rooms = [
+        {
+            "functions": [{"bytes": 1000}, {"bytes": 500}],
+            "z_width": 10.0, "x_depth": 10.0,
+        },
+        {
+            "functions": [{"bytes": 100}],
+            "z_width": 10.0, "x_depth": 10.0,
+        },
+    ]
+    var ROOM_H = 8.0
+    var fill = 0.25
+    var bpv = FurnitureLayout.compute_calibration(rooms, fill, ROOM_H)
+    # Room 0 densest: bytes=1500, vol=800. density = 1500/800 = 1.875. bpv = 7.5.
+    assert_almost_eq(bpv, 7.5, 0.001)
+    var r0_vol = 0.0
+    for f in rooms[0]["functions"]:
+        r0_vol += f["bytes"] / bpv
+    assert_almost_eq(r0_vol, fill * 800.0, 0.01)
+
+func test_calibration_empty_scene_returns_sentinel():
+    var rooms = [
+        {"functions": [], "z_width": 5.0, "x_depth": 5.0},
+        {"functions": [], "z_width": 3.0, "x_depth": 4.0},
+    ]
+    var bpv = FurnitureLayout.compute_calibration(rooms, 0.25, 8.0)
+    assert_eq(bpv, 1.0, "empty scene should return sentinel 1.0")
+
+func test_calibration_guarantees_no_overflow():
+    var rooms = [
+        {"functions": [{"bytes": 500}, {"bytes": 500}], "z_width": 10.0, "x_depth": 10.0},
+        {"functions": [{"bytes": 200}], "z_width": 10.0, "x_depth": 10.0},
+        {"functions": [{"bytes": 800}, {"bytes": 100}], "z_width": 12.0, "x_depth": 10.0},
+    ]
+    var ROOM_H = 8.0
+    var fill = 0.25
+    var bpv = FurnitureLayout.compute_calibration(rooms, fill, ROOM_H)
+    for r in rooms:
+        var vol = r["z_width"] * r["x_depth"] * ROOM_H
+        var total: float = 0.0
+        for f in r["functions"]:
+            total += f["bytes"] / bpv
+        assert_true(total <= fill * vol + 0.001,
+            "room total_vol %f > fill x room_vol %f" % [total, fill * vol])
