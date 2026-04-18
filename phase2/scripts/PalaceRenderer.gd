@@ -135,6 +135,10 @@ func _ready() -> void:
 	add_child(_palace_root)
 	_build_ui()
 	_rebuild_palace()
+	# Initial camera frame — _rebuild_palace no longer resets the orbit on
+	# each call, so do it once here at startup. After this the user's pan/
+	# zoom/yaw survives every dial tweak.
+	_update_camera_orbit()
 
 # ---------- rebuild pipeline ----------
 
@@ -155,7 +159,6 @@ func _rebuild_palace() -> void:
 		_rooms, _furniture_fill_factor, ROOM_H)
 	_compute_hallway_metrics()
 	_build_hallway_and_rooms()
-	_update_camera_orbit()
 
 func _gather_unique_functions(rooms: Array) -> Array:
 	var seen: Dictionary = {}
