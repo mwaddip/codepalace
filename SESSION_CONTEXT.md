@@ -75,6 +75,7 @@ See `~/.claude/projects/-home-mwaddip-projects-codepalace/memory/project_furnitu
 - `FurnitureLayout.layout_room` signature changed to `(groups, bpv, box_obstacles, room_h, doorways, room_dims, tuning)`. Composite placement fuses dinner-table / palace-long-table + chair-shaped satellites into rigid units with shared `composite_id`. Cluster placement biases satellites toward their anchor via linear-blended seeds. Composites that don't fit degrade to clusters — no drops.
 - HUD: `cluster bias`, `cluster radius`, `composites on` (checkbox).
 - Defaults: bias strength 0.7, radius factor 2.5, composite on.
+- **Post-implementation tweak (same day):** initial thresholds (bin ≥ 4, satellite ≥ 2, only dinner/palace tables) yielded 0 composites in committed scenes — the criteria were too strict for the random trait distribution. Loosened to bin ≥ 3, satellite ≥ 1, desk added as composite anchor (1 chair capacity). Also fixed an anchor-selection bug: was picking the kin-group's overall byte-largest item as anchor, even when that item wasn't a Surface (so composites died if a Storage dresser dominated the file). Now searches for the largest *eligible Surface* item directly. After the fix: a few composites visible in opnet; cardano still produces 0 due to its trait distribution. Further broadening (lower bin threshold, more anchor types) deferred until furniture vocabulary expansion is on the table.
 - Spec: `docs/superpowers/specs/2026-04-18-codepalace-natural-pairs-design.md`.
 - Plan: `docs/superpowers/plans/2026-04-18-codepalace-natural-pairs.md`.
 

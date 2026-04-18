@@ -154,6 +154,7 @@ Input: a list of functions within a room, each already bin-mapped.
 ### 4.1 Key rules captured
 
 - **File-kin beats dir-kin.** An item with a file-kin peer never looks for dir-kin relatives.
+- **Anchor is the largest *eligible Surface* item, not the kin-group's overall top.** *Post-implementation correction:* the spec originally said "Sort members by (bin desc, bytes desc); top = members[0]" and used that top as anchor. That selection rule kills composites whenever the byte-largest kin member happens to be a non-Surface family (e.g., a Storage dresser). The implementation searches eligible Surface anchors directly and picks the largest among them; non-anchor non-satellite members scatter as before.
 - **One anchor per kin-group.** If a file has two Surface items (rare), the bigger claims all chair satellites; the smaller becomes a scatter singleton.
 - **Composite overflow → scatter.** Extras past anchor capacity don't cluster around the composite — they get separate scatter placements. Cleaner separation; the composite's footprint is stable.
 - **Non-chair Seating breaks composite eligibility.** Couches, beds, etc. with a compose-eligible Surface become a cluster, not a composite. Clustering handles them fine; compositing would force awkward tucking.
@@ -208,6 +209,7 @@ For each compose-eligible anchor type, a fixed per-side allocation:
 
 | Anchor             | Nominal dims (x × z) | Long-side cap | Short-end cap | Max chairs |
 |--------------------|----------------------|---------------|---------------|------------|
+| desk               | 1.8 × 1.0            | 1             | 0             | 1          |
 | dinner-table       | 2.5 × 1.1            | 2             | 1             | 6          |
 | palace-long-table  | 4.0 × 1.0            | 4             | 1             | 10         |
 
@@ -257,8 +259,8 @@ Threshold constants (kept in-code, not HUD — they change less often):
 
 | Constant | Value | Purpose |
 |----------|-------|---------|
-| `COMPOSITE_ANCHOR_BIN_MIN` | 4 | Only dinner-table (bin 4) and palace-long-table (bin 5) compose |
-| `COMPOSITE_SATELLITE_MIN` | 2 | Minimum chair satellites to form a composite |
+| `COMPOSITE_ANCHOR_BIN_MIN` | 3 | Desk (bin 3), dinner-table (bin 4) and palace-long-table (bin 5) compose. *Tightened from 4 → 3 post-implementation when the original threshold produced 0 visible composites in committed scenes.* |
+| `COMPOSITE_SATELLITE_MIN` | 1 | Minimum chair satellites to form a composite. *Lowered from 2 → 1 post-implementation; desk-with-1-chair is a valid composite.* |
 | `CHAIR_MARGIN` | 0.15 | Extra buffer added to `max(chair.dims.x, chair.dims.z)` for composite perimeter reservation |
 
 ---

@@ -7,12 +7,13 @@ const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 # Chair-shaped Seating items eligible as composite satellites.
 const CHAIR_ITEMS := ["dining-chair", "folding-chair", "armchair"]
 
-# Minimum anchor bin for composite eligibility. Bin 4 = dinner-table, bin 5 = palace-long-table.
-const COMPOSITE_ANCHOR_BIN_MIN: int = 4
-const COMPOSITE_SATELLITE_MIN: int = 2
+# Minimum anchor bin for composite eligibility. Bin 3 = desk, 4 = dinner-table, 5 = palace-long-table.
+const COMPOSITE_ANCHOR_BIN_MIN: int = 3
+const COMPOSITE_SATELLITE_MIN: int = 1
 
 # Max chairs keyed by anchor item_name; unlisted items → 0 (never a composite anchor).
 const COMPOSITE_CAPACITY := {
+	"desk": 1,
 	"dinner-table": 6,
 	"palace-long-table": 10,
 }
@@ -107,9 +108,13 @@ static func _scatter_group(m: Dictionary) -> Dictionary:
 		"satellites": [],
 	}
 
-# Partition is a kin-group with size >= 2. Decides tier based on spec §4:
-# composite if anchor is bin ≥ 4 Surface + ≥2 chair-shaped Seating satellites;
-# otherwise cluster with all non-anchor members as satellites.
+# Partition is a kin-group with size >= 2. Decides tier:
+# composite if there's any eligible Surface item (bin ≥ MIN, in CAPACITY) AND
+# enough chair-shaped Seating satellites — anchor is the LARGEST eligible
+# Surface item, not necessarily the kin-group's overall-top item. This matters
+# in mixed-family files where the byte-largest item is e.g. a Storage dresser
+# but a smaller desk + chair could still form a meaningful composite.
+# Falls back to plain cluster when no composite is possible.
 static func _groups_from_partition(partition: Array, kinship: String) -> Array:
 	var part = partition.duplicate()
 	part.sort_custom(func(a, b):
@@ -117,44 +122,43 @@ static func _groups_from_partition(partition: Array, kinship: String) -> Array:
 			return a.bin > b.bin
 		return a.bytes > b.bytes
 	)
-	var top: Dictionary = part[0]
 
-	# Chair-shaped Seating satellites (excluding top).
-	var chair_satellites: Array = []
+	var chair_members: Array = []
 	for m in part:
-		if m == top:
-			continue
 		if m.family == "Seating" and CHAIR_ITEMS.has(m.item_name):
-			chair_satellites.append(m)
+			chair_members.append(m)
 
-	var composite_eligible: bool = (
-		top.family == "Surface"
-		and top.bin >= COMPOSITE_ANCHOR_BIN_MIN
-		and chair_satellites.size() >= COMPOSITE_SATELLITE_MIN
-		and COMPOSITE_CAPACITY.has(top.item_name)
-	)
+	var eligible_anchors: Array = []
+	for m in part:
+		if (m.family == "Surface"
+			and m.bin >= COMPOSITE_ANCHOR_BIN_MIN
+			and COMPOSITE_CAPACITY.has(m.item_name)):
+			eligible_anchors.append(m)
 
 	var out: Array = []
-	if composite_eligible:
-		var capacity: int = int(COMPOSITE_CAPACITY[top.item_name])
-		var taken: Array = chair_satellites.slice(0, capacity)
+	if not eligible_anchors.is_empty() and chair_members.size() >= COMPOSITE_SATELLITE_MIN:
+		# eligible_anchors is in part-order = sorted by (bin desc, bytes desc) → first is best.
+		var anchor: Dictionary = eligible_anchors[0]
+		var capacity: int = int(COMPOSITE_CAPACITY[anchor.item_name])
+		var taken: Array = chair_members.slice(0, capacity)
 		out.append({
 			"tier": "composite",
 			"kinship": kinship,
-			"anchor": top,
+			"anchor": anchor,
 			"satellites": taken,
 		})
 		# Overflow chairs become scatter singletons.
-		for m in chair_satellites.slice(capacity):
+		for m in chair_members.slice(capacity):
 			out.append(_scatter_group(m))
-		# Non-chair kin (Storage/Accent/Surface siblings) also scatter.
+		# Non-chair non-anchor members also scatter.
 		for m in part:
-			if m == top:
+			if m == anchor:
 				continue
-			if chair_satellites.has(m):
+			if chair_members.has(m):
 				continue
 			out.append(_scatter_group(m))
 	else:
+		var top: Dictionary = part[0]
 		var satellites: Array = []
 		for m in part:
 			if m == top:

@@ -105,7 +105,8 @@ func test_composite_requires_bin4_plus_2_chairs():
 	assert_eq(groups[0].anchor.canonical, dt)
 	assert_eq(groups[0].satellites.size(), 2)
 
-func test_one_chair_plus_table_is_cluster_not_composite():
+func test_one_chair_plus_table_is_composite_with_min1():
+	# After lowering COMPOSITE_SATELLITE_MIN to 1, even a single chair pairs.
 	var dt = _find_canon_starting_with("src/g.ts::", "Surface", 4, "dinner-table")
 	var ch1 = _find_canon_starting_with("src/g.ts::", "Seating", 1, "dining-chair")
 	assert_ne(dt, "")
@@ -118,8 +119,57 @@ func test_one_chair_plus_table_is_cluster_not_composite():
 	var bin_map = {dt: 4, ch1: 1}
 	var groups = FurnitureGrouping.group_room(functions, bin_map)
 	assert_eq(groups.size(), 1)
-	assert_eq(groups[0].tier, "cluster")
+	assert_eq(groups[0].tier, "composite")
 	assert_eq(groups[0].satellites.size(), 1)
+
+func test_desk_plus_one_chair_is_composite():
+	# Desk is bin 3 — newly eligible after threshold drop.
+	var desk = _find_canon_starting_with("src/dk.ts::", "Surface", 3, "desk")
+	var ch = _find_canon_starting_with("src/dk.ts::", "Seating", 1, "dining-chair")
+	assert_ne(desk, "")
+	assert_ne(ch, "")
+
+	var functions = [
+		{"canonical": desk, "bytes": 800, "called": true},
+		{"canonical": ch, "bytes": 200, "called": true},
+	]
+	var bin_map = {desk: 3, ch: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	assert_eq(groups.size(), 1)
+	assert_eq(groups[0].tier, "composite")
+	assert_eq(groups[0].anchor.item_name, "desk")
+	assert_eq(groups[0].satellites.size(), 1)
+
+func test_largest_surface_chosen_when_storage_is_overall_top():
+	# File: dresser (Storage, bin 5, biggest) + desk (Surface, bin 3) + chair (Seating, bin 1).
+	# Old algorithm picked dresser as anchor → cluster, no composite.
+	# New algorithm: scans for eligible Surface anchor (desk) → composite(desk, chair) + scatter(dresser).
+	var dr = _find_canon_starting_with("src/lp.ts::", "Storage", 5, "wardrobe")
+	var desk = _find_canon_starting_with("src/lp.ts::", "Surface", 3, "desk")
+	var ch = _find_canon_starting_with("src/lp.ts::", "Seating", 1, "dining-chair")
+	assert_ne(dr, "")
+	assert_ne(desk, "")
+	assert_ne(ch, "")
+
+	var functions = [
+		{"canonical": dr, "bytes": 5000, "called": true},
+		{"canonical": desk, "bytes": 800, "called": true},
+		{"canonical": ch, "bytes": 200, "called": true},
+	]
+	var bin_map = {dr: 5, desk: 3, ch: 1}
+	var groups = FurnitureGrouping.group_room(functions, bin_map)
+	# Expect 2 groups: composite(desk, ch) + scatter(dresser).
+	assert_eq(groups.size(), 2)
+	var composite_g: Dictionary
+	var scatter_g: Dictionary
+	for g in groups:
+		if g.tier == "composite":
+			composite_g = g
+		elif g.tier == "scatter":
+			scatter_g = g
+	assert_eq(composite_g.anchor.item_name, "desk")
+	assert_eq(composite_g.satellites.size(), 1)
+	assert_eq(scatter_g.anchor.canonical, dr)
 
 func test_regular_table_bin2_plus_chairs_is_cluster():
 	var rt = _find_canon_starting_with("src/h.ts::", "Surface", 2, "regular-table")

@@ -277,9 +277,12 @@ func test_composite_capacity_dinner_table():
 func test_composite_capacity_palace_long_table():
     assert_eq(FurnitureLayout._composite_capacity("palace-long-table"), 10)
 
+func test_composite_capacity_desk_returns_one():
+    assert_eq(FurnitureLayout._composite_capacity("desk"), 1)
+
 func test_composite_capacity_non_eligible_returns_zero():
-    assert_eq(FurnitureLayout._composite_capacity("desk"), 0)
     assert_eq(FurnitureLayout._composite_capacity("armchair"), 0)
+    assert_eq(FurnitureLayout._composite_capacity("regular-table"), 0)
 
 func test_chair_reserve_derives_from_max_satellite_dim():
     var satellites = [

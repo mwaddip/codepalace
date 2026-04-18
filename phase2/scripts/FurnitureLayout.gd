@@ -82,7 +82,9 @@ const MAX_RETRIES: int = 32
 const CHAIR_MARGIN: float = 0.15
 
 # Per-anchor composite allocation. Fill order: long_A, long_B, short_end_1, short_end_2.
+# Desk seats one chair on its long-A side (typical desk/chair arrangement).
 const _COMPOSITE_SIDE_ALLOC := {
+    "desk":              {"long_side": 1, "short_end": 0, "total": 1},
     "dinner-table":      {"long_side": 2, "short_end": 1, "total": 6},
     "palace-long-table": {"long_side": 4, "short_end": 1, "total": 10},
 }
