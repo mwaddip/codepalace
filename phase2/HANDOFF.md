@@ -1,48 +1,56 @@
-# Phase 2.5+ handoff — natural pairs shipped; pick next thread
+# Phase 2.6 handoff — execute furniture redesign plan inline
 
 Paste the prompt below into a fresh session.
 
 ---
 
-Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded).
+Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded), and `phase2/HANDOFF.md` (this file).
 
-Phase 2.5+ natural pairs landed (thread 1 of the prior handoff):
-- `FurnitureGrouping.gd` emits Array[Group] (composite / cluster / scatter tiers).
-- File-kin beats dir-kin; same-file functions cluster or compose.
-- Dinner-table and palace-long-table + chair-shaped satellites form composites with shared `composite_id`. Degrades to cluster on failure.
-- Cluster satellites bias toward anchor (strength 0.7, radius factor 2.5 × anchor footprint).
-- HUD dials: cluster bias, cluster radius, composites on.
-- 110 GUT / 64 analyzer tests green. Spec + plan in `docs/superpowers/{specs,plans}/2026-04-18-codepalace-natural-pairs*.md`. Full state in `project_natural_pairs_shipped.md` and `SESSION_CONTEXT.md`.
+## Where things stand
 
-**Next: pick a remaining thread.** The user directs at session start. Candidates carried forward from the pre-natural-pairs handoff, minus thread 1:
+Phase 2.5+ natural pairs is shipped (commits up to `5a13d77`). The composability machinery works but visible composites are rare under the random hash → (family, bin) → item rule because the trait distribution doesn't match real-house frequency.
 
-2. **Wall-hugging.** Storage items (armoire, wardrobe, dresser, chest-of-drawers) and beds prefer wall-adjacent placement rather than the room center.
-3. **Corner preference.** Sculptures / mannequins / suits-of-armor bias toward room corners.
-4. **Module clustering.** Beyond natural pairs, all same-file functions visibly cluster together within a room (not just pair-eligible items).
-5. **Orientation logic.** Beds face a wall, couches face an open sight line, chairs face tables — outside composites too.
-6. **Density feedback.** When a room drops items via the retry loop, surface it visually.
+**Phase 2.6 furniture redesign was brainstormed and written up in the previous session.** Spec + plan are committed to the repo. **No source code changed yet.** Ready to execute.
 
-Or the separately-deferred:
-- **Bed + nightstand composites.** Trivial extension now that composite machinery exists.
-- **Silhouette meshes** (phase 2.5.1) — 24 per-item compositions replacing `FurnitureMesh.build_placeholder`.
+- Spec: `docs/superpowers/specs/2026-04-18-codepalace-furniture-redesign-design.md`
+- Plan: `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md` (14 tasks, ~2,900 lines, TDD)
 
-**Working conventions (unchanged):**
+## Resume action
 
-- User runs Godot with hot-reload (`-e` then F5 in the editor). Don't ask them to restart.
+Execute the plan inline using the `superpowers:executing-plans` skill:
+
+```
+Skill: superpowers:executing-plans
+```
+
+The skill will load and execute the plan task by task. The plan ships:
+- New `FurnitureFrequency.gd` module (5 tasks: bucket hash → threshold split → small-tier funnel → big-tier hash-pick → orchestrator).
+- Rewrite `FurnitureTraits.gd` for `(canonical, item_name, called)` signature (drops `bin`).
+- `FurnitureLayout.gd` — delete `compute_bin_map`, add 7 new ASPECTS, generalize `_COMPOSITE_SIDE_ALLOC` schema, rename `_composite_chair_positions` → `_composite_satellite_positions`, register Surface satellites for plant-attract.
+- `FurnitureGrouping.gd` — replace `CHAIR_ITEMS` with `HOST_WHITELIST` + `CAPACITY` tables, greedy best-anchor algorithm.
+- `PalaceRenderer.gd` — wire `FurnitureFrequency`, add `large threshold` + `small-tier size var` HUD dials, remove `size α`.
+- Small-tier size variation logic + integration verification + docs update.
+
+## Working conventions (unchanged)
+
+- User runs Godot with hot-reload (`-e` then F5); don't ask to restart.
 - HUD dials > commit-and-observe for visual iteration.
-- Preserve camera state on rebuilds (don't reintroduce `_update_camera_orbit` into `_rebuild_palace`).
-- `Array[Rect2]` obstacles concatenate into `forbidden` inside `_place_*` helpers.
-- Commits follow `phase2: <topic>` or `phase2.5+: <topic>` convention.
-- Any new decoration must encode a real function (`feedback_data_driven_placement.md`).
+- Preserve camera state on rebuilds.
+- Commits follow `phase2: <topic>` or `phase2.6: <topic>`.
+- Decoration must encode a real function (`feedback_data_driven_placement.md`).
+- Test runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+- Smoke runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 --quit-after 3`
 
-**Anchor points for common changes:**
+## After the redesign ships
 
-- `phase2/scripts/FurnitureGrouping.gd::group_room` — grouping decisions.
-- `phase2/scripts/FurnitureLayout.gd::layout_room` — placement dispatcher.
-- `phase2/scripts/FurnitureLayout.gd::_place_composite` — composite layout.
-- `phase2/scripts/FurnitureLayout.gd::_place_cluster` — cluster (biased) layout.
-- `phase2/scripts/FurnitureLayout.gd::_place_scatter` — scatter (independent) layout.
-- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — world-coord transform.
-- Tests: `phase2/tests/test_furniture_grouping.gd` (17 tests), `phase2/tests/test_furniture_layout.gd` (layout + composite + cluster tests).
+User wants to focus on **actual furniture designs** (silhouette meshes — phase 2.5.1). Expect them to direct the next thread that way once the redesign is verified.
 
-Start by asking which thread to pursue, or propose your own based on what you see in the current scenes (cardano + opnet are committed).
+## What gets verified visually after the plan completes
+
+- Both cardano and opnet scenes render without push_warnings under default thresholds.
+- Small-tier scenery dominates rooms; big-tier showpieces sparse and distinct.
+- Composites visibly fire: dinner-table + chairs, desk + chair, side-table + plant-pot, couch + side-table, bed + nightstand.
+- `large threshold` slider produces clear A/B between scenery-heavy (90+) and obstacle-heavy (50-).
+- `composites on` checkbox visibly toggles composite formation.
+
+The user runs the editor with hot-reload — they'll inspect as you commit each task.
