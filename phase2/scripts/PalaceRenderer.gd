@@ -790,11 +790,13 @@ func _populate_room_furniture(
 			world_z = z_start + z_width - e["position"].z - fp_z
 
 		# Pivot at the rotated footprint's centre so yaw rotates cleanly.
+		# entry.position.y is 0 for floor items, tabletop Y for plant-on-host
+		# entries — the layout already encoded the vertical offset there.
 		var pivot := Node3D.new()
 		pivot.name = "FurniturePivot"
 		pivot.position = Vector3(
 			world_x + fp_x / 2.0,
-			0.005,
+			float(e["position"].y) + 0.005,
 			world_z + fp_z / 2.0,
 		)
 		pivot.rotation_degrees = Vector3(0, float(e["yaw"]), 0)

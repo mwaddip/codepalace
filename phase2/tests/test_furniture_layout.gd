@@ -185,6 +185,62 @@ func test_layout_uses_empty_corners_behind_shallow_boxes():
     assert_true(saw_in_corner,
         "at least one furniture item should land in the corner behind the shallow box")
 
+func test_plants_attract_to_tables():
+    # Pick bytes such that binning + family/item resolution yields at least
+    # one Surface item and at least one plant-pot. The four canonicals f0..f3
+    # with distinct slot-0 values spread across families; iterate bins to
+    # find a setup that produces both.
+    var funcs = [
+        {"canonical": "surface_like::a", "bytes": 500, "called": true},
+        {"canonical": "plant_like::b",   "bytes": 200, "called": true},
+    ]
+    var bin_map: Dictionary = {}
+    # Use traits to determine bin needed to produce desired item names.
+    const FT = preload("res://scripts/FurnitureTraits.gd")
+    var found_surface_canon := ""
+    var found_plant_canon := ""
+    for trial in range(400):
+        var c_surface = "sct_%d" % trial
+        var bin_s = trial % 6
+        var t_s = FT.traits_for(c_surface, bin_s, true)
+        if t_s.family == "Surface" and found_surface_canon == "":
+            found_surface_canon = c_surface
+            bin_map[c_surface] = bin_s
+        var c_plant = "pct_%d" % trial
+        for bin_p in range(3):  # bins 0,1,2 can be plant-pot / potted-plant / floor-plant
+            var t_p = FT.traits_for(c_plant, bin_p, true)
+            if t_p.family == "Accent" and ["plant-pot", "potted-plant", "floor-plant"].has(t_p.item_name):
+                if found_plant_canon == "":
+                    found_plant_canon = c_plant
+                    bin_map[c_plant] = bin_p
+                break
+        if found_surface_canon != "" and found_plant_canon != "":
+            break
+    assert_ne(found_surface_canon, "")
+    assert_ne(found_plant_canon, "")
+
+    var room = {
+        "functions": [
+            {"canonical": found_surface_canon, "bytes": 500, "called": true},
+            {"canonical": found_plant_canon,   "bytes": 200, "called": true},
+        ],
+        "z_width": 12.0, "x_depth": 12.0,
+    }
+    var entries = FurnitureLayout.layout_room(room, 10.0, bin_map, [], 8.0)
+    assert_eq(entries.size(), 2)
+    var plant_entry: Dictionary
+    var table_entry: Dictionary
+    for e in entries:
+        if e.canonical == found_plant_canon:
+            plant_entry = e
+        else:
+            table_entry = e
+    assert_true(plant_entry.get("on_host", false),
+        "plant should be marked on_host when a table is available")
+    # Plant's Y (in room-local) should equal table's top (table.dims.y).
+    assert_almost_eq(float(plant_entry.position.y), float(table_entry.dims.y), 0.001,
+        "plant y should rest on table top")
+
 func test_layout_respects_doorway_clearance():
     var funcs = []
     for i in range(6):

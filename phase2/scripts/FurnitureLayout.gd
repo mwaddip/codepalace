@@ -109,6 +109,12 @@ const ASPECTS := {
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 const _BoxTraits = preload("res://scripts/BoxTraits.gd")
 
+# Items that should attract toward tabletops rather than scatter on the floor.
+const PLANT_ITEMS := ["plant-pot", "potted-plant", "floor-plant"]
+
+static func _is_plant_item(item_name: String) -> bool:
+    return PLANT_ITEMS.has(item_name)
+
 # Deterministic [0,1) seeds for position/yaw derived from canonical via SHA-256.
 # Uses a "#pos"-suffixed hash so the seed is independent of the trait slots.
 static func _seeds_from_canonical(canonical: String) -> Array:
@@ -178,10 +184,66 @@ static func layout_room(
     var sorted_funcs = funcs.duplicate()
     sorted_funcs.sort_custom(func(a, b): return a["bytes"] > b["bytes"])
 
+    # Split plants off so they process after all non-plants — we want to
+    # know which tables (Surface family) exist before deciding which
+    # plants can be hosted on them.
+    var plants: Array = []
+    var non_plants: Array = []
     for f in sorted_funcs:
+        var bin = bin_map.get(f["canonical"], 0)
+        var traits = _FurnitureTraits.traits_for(f["canonical"], bin, f["called"])
+        if _is_plant_item(traits.item_name):
+            plants.append(f)
+        else:
+            non_plants.append(f)
+    var processing: Array = []
+    processing.append_array(non_plants)
+    processing.append_array(plants)
+
+    # Indices into entries[] of already-placed Surface items that still
+    # have no plant hosted on top.
+    var unclaimed_tables: Array = []
+
+    for f in processing:
         var canonical = f["canonical"]
         var bin = bin_map.get(canonical, 0)
         var traits = _FurnitureTraits.traits_for(canonical, bin, f["called"])
+
+        # Plant-attract-to-tables: if this is a plant function and any
+        # Surface entry is still unclaimed, host the plant on top of it
+        # instead of scattering on the floor. Scale the plant down to fit
+        # the tabletop. Plants that arrive after all tables are claimed
+        # (or when no tables exist at all) fall through to floor placement.
+        if _is_plant_item(traits.item_name) and not unclaimed_tables.is_empty():
+            var table_idx: int = unclaimed_tables.pop_front()
+            var table: Dictionary = entries[table_idx]
+            var raw_dims: Vector3 = _compute_dims(float(f["bytes"]), traits.item_name, bpv, traits.size_modulation)
+            var max_w: float = table.footprint.x * 0.45
+            var max_d: float = table.footprint.y * 0.45
+            var max_h: float = clamp(min(table.footprint.x, table.footprint.y) * 0.8, 0.3, 1.2)
+            var sx: float = min(1.0, max_w / max(raw_dims.x, 0.001))
+            var sy: float = min(1.0, max_h / max(raw_dims.y, 0.001))
+            var sz: float = min(1.0, max_d / max(raw_dims.z, 0.001))
+            var s: float = min(sx, min(sy, sz))
+            var plant_dims: Vector3 = raw_dims * s
+            var table_cx: float = table.position.x + table.footprint.x / 2.0
+            var table_cz: float = table.position.z + table.footprint.y / 2.0
+            entries.append({
+                "position": Vector3(
+                    table_cx - plant_dims.x / 2.0,
+                    table.dims.y,
+                    table_cz - plant_dims.z / 2.0,
+                ),
+                "yaw": 0.0,
+                "dims": plant_dims,
+                "footprint": Vector2(plant_dims.x, plant_dims.z),
+                "canonical": canonical,
+                "traits_input": canonical,
+                "called": f["called"],
+                "on_host": true,
+            })
+            continue
+
         var dims = _compute_dims(float(f["bytes"]), traits.item_name, bpv, traits.size_modulation)
         # Clamp height to fit under the ceiling; redistribute volume to width/depth.
         if dims.y > room_h - 0.4:
@@ -238,7 +300,10 @@ static func layout_room(
                     "canonical": canonical,
                     "traits_input": canonical,
                     "called": f["called"],
+                    "on_host": false,
                 })
+                if traits.family == "Surface":
+                    unclaimed_tables.append(entries.size() - 1)
                 placed = true
                 break
             var r = _retry_seeds(x_seed, z_seed, retry)
