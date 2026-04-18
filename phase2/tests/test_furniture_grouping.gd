@@ -103,8 +103,10 @@ func test_couch_plus_side_table_plus_magazine_composites():
     assert_eq(groups[0].anchor.item_name, "couch")
     assert_eq(groups[0].satellites.size(), 2)
 
-func test_overflow_chairs_scatter():
-    # palace-long-table capacity = 10. Feed 12 chairs.
+func test_overflow_chairs_kin_cluster():
+    # palace-long-table capacity = 10. Feed 12 same-file chairs.
+    # Post-redistribution: 10 at palace, 2 overflow stay in a same-file
+    # kin-cluster (improvement — file-mates highlight together later).
     var funcs = [{"canonical": "src/o.ts::tbl", "bytes": 5000, "called": true}]
     var overrides = {"src/o.ts::tbl": {"tier": "big", "item_name": "palace-long-table"}}
     for i in range(12):
@@ -113,16 +115,21 @@ func test_overflow_chairs_scatter():
         overrides[c] = {"tier": "small", "item_name": "dining-chair"}
     var assignment = _build_assignment(funcs, overrides)
     var groups = FurnitureGrouping.group_room(funcs, assignment)
-    var composite_count = 0
-    var scatter_count = 0
+    var composite_chairs = 0
+    var leftover_chairs = 0
     for g in groups:
-        if g.tier == "composite":
-            composite_count += 1
+        if g.tier == "composite" and g.anchor.item_name == "palace-long-table":
             assert_eq(g.satellites.size(), 10)
-        elif g.tier == "scatter":
-            scatter_count += 1
-    assert_eq(composite_count, 1)
-    assert_eq(scatter_count, 2)
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    composite_chairs += 1
+        elif g.anchor.item_name == "dining-chair":
+            leftover_chairs += 1  # anchor
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    leftover_chairs += 1
+    assert_eq(composite_chairs, 10)
+    assert_eq(leftover_chairs, 2, "2 overflow chairs in a leftover kin-group")
 
 func test_dual_role_side_table_picks_couch_over_own_satellites():
     # File has couch + side-table + vase.
@@ -157,6 +164,137 @@ func test_dual_role_side_table_picks_couch_over_own_satellites():
             assert_eq(g.anchor.item_name, "vase")
     assert_eq(composite_count, 1)
     assert_eq(scatter_count, 1)
+
+func test_kin_key_set_in_enrich():
+    var funcs = [{"canonical": "src/foo/bar.ts::baz", "bytes": 100, "called": true}]
+    var assignment = _build_assignment(funcs)
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    assert_eq(groups.size(), 1)
+    assert_eq(groups[0].anchor.kin_key, "src/foo/bar.ts")
+
+func test_cross_kin_chair_joins_dinner_table():
+    # File A: dinner-table alone. File B: 3 chairs. Expect composite(table, 3 chairs).
+    var funcs = [
+        {"canonical": "src/a.ts::tbl", "bytes": 5000, "called": true},
+        {"canonical": "src/b.ts::ch1", "bytes": 100, "called": true},
+        {"canonical": "src/b.ts::ch2", "bytes": 100, "called": true},
+        {"canonical": "src/b.ts::ch3", "bytes": 100, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "src/a.ts::tbl": {"tier": "big", "item_name": "dinner-table"},
+        "src/b.ts::ch1": {"tier": "small", "item_name": "dining-chair"},
+        "src/b.ts::ch2": {"tier": "small", "item_name": "dining-chair"},
+        "src/b.ts::ch3": {"tier": "small", "item_name": "dining-chair"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var composite_count = 0
+    var total_chair_sats = 0
+    for g in groups:
+        if g.tier == "composite" and g.anchor.item_name == "dinner-table":
+            composite_count += 1
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    total_chair_sats += 1
+    assert_eq(composite_count, 1)
+    assert_eq(total_chair_sats, 3)
+
+func test_cross_kin_chair_prefers_palace_over_desk():
+    # Palace (priority 6, cap 10) + desk (priority 1, cap 1) + 5 chairs elsewhere.
+    # All 5 chairs should go to palace; desk stays scatter.
+    var funcs = [
+        {"canonical": "src/p.ts::pt", "bytes": 8000, "called": true},
+        {"canonical": "src/d.ts::dk", "bytes": 600, "called": true},
+    ]
+    var overrides = {
+        "src/p.ts::pt": {"tier": "big", "item_name": "palace-long-table"},
+        "src/d.ts::dk": {"tier": "small", "item_name": "desk"},
+    }
+    for i in range(5):
+        var c = "src/c.ts::ch_%d" % i
+        funcs.append({"canonical": c, "bytes": 100, "called": true})
+        overrides[c] = {"tier": "small", "item_name": "dining-chair"}
+    var assignment = _build_assignment(funcs, overrides)
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var palace_sats = 0
+    var desk_is_scatter = false
+    for g in groups:
+        if g.anchor.item_name == "palace-long-table":
+            palace_sats = g.satellites.size()
+        if g.anchor.item_name == "desk":
+            desk_is_scatter = g.tier == "scatter"
+    assert_eq(palace_sats, 5, "all 5 chairs should land at palace")
+    assert_true(desk_is_scatter, "desk unused, stays scatter")
+
+func test_cross_kin_chair_overflow_leftover_kin_groups():
+    # Dinner-table (cap 6) + 10 chairs from file B. 6 seated, 4 leftover
+    # cluster together (file-kin).
+    var funcs = [{"canonical": "src/a.ts::tbl", "bytes": 5000, "called": true}]
+    var overrides = {"src/a.ts::tbl": {"tier": "big", "item_name": "dinner-table"}}
+    for i in range(10):
+        var c = "src/b.ts::ch_%d" % i
+        funcs.append({"canonical": c, "bytes": 100, "called": true})
+        overrides[c] = {"tier": "small", "item_name": "dining-chair"}
+    var assignment = _build_assignment(funcs, overrides)
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var composite_chairs = 0
+    var leftover_chairs = 0
+    for g in groups:
+        if g.tier == "composite" and g.anchor.item_name == "dinner-table":
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    composite_chairs += 1
+        elif g.anchor.item_name == "dining-chair":
+            leftover_chairs += 1  # anchor
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    leftover_chairs += 1
+    assert_eq(composite_chairs, 6)
+    assert_eq(leftover_chairs, 4)
+
+func test_cross_kin_preserves_chair_kin_key():
+    # Chair migrated to cross-file table retains its original kin_key.
+    var funcs = [
+        {"canonical": "src/a.ts::tbl", "bytes": 5000, "called": true},
+        {"canonical": "src/b.ts::ch1", "bytes": 100, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "src/a.ts::tbl": {"tier": "big", "item_name": "dinner-table"},
+        "src/b.ts::ch1": {"tier": "small", "item_name": "dining-chair"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    for g in groups:
+        if g.tier == "composite":
+            assert_eq(g.anchor.kin_key, "src/a.ts")
+            for s in g.satellites:
+                if s.canonical == "src/b.ts::ch1":
+                    assert_eq(s.kin_key, "src/b.ts",
+                        "migrated chair keeps its file-B kin_key")
+
+func test_cross_kin_augments_existing_same_file_composite():
+    # File A already has dinner-table + 2 same-file chairs (in-kin composite).
+    # File B has 3 more chairs. Expect augmented composite with all 5 chairs.
+    var funcs = [
+        {"canonical": "src/a.ts::tbl", "bytes": 5000, "called": true},
+        {"canonical": "src/a.ts::aa", "bytes": 100, "called": true},
+        {"canonical": "src/a.ts::ab", "bytes": 100, "called": true},
+        {"canonical": "src/b.ts::bc1", "bytes": 100, "called": true},
+        {"canonical": "src/b.ts::bc2", "bytes": 100, "called": true},
+        {"canonical": "src/b.ts::bc3", "bytes": 100, "called": true},
+    ]
+    var overrides = {
+        "src/a.ts::tbl": {"tier": "big", "item_name": "dinner-table"},
+    }
+    for c in ["src/a.ts::aa", "src/a.ts::ab", "src/b.ts::bc1", "src/b.ts::bc2", "src/b.ts::bc3"]:
+        overrides[c] = {"tier": "small", "item_name": "dining-chair"}
+    var assignment = _build_assignment(funcs, overrides)
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var chair_sats = 0
+    for g in groups:
+        if g.tier == "composite" and g.anchor.item_name == "dinner-table":
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    chair_sats += 1
+    assert_eq(chair_sats, 5, "all 5 chairs seated")
 
 func test_lossless_roundtrip_after_composite():
     var funcs = []

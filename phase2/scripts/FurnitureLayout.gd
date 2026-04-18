@@ -547,6 +547,7 @@ static func _place_cluster_satellite(
                 "traits_input": canonical,
                 "called": m.called,
                 "on_host": false,
+                "kin_key": m.get("kin_key", ""),
             })
             if m.family == "Surface":
                 unclaimed_tables.append(entries.size() - 1)
@@ -605,6 +606,7 @@ static func _place_scatter(
             "traits_input": canonical,
             "called": m.called,
             "on_host": false,
+            "kin_key": m.get("kin_key", ""),
         })
         if m.family == "Surface":
             unclaimed_tables.append(entries.size() - 1)
@@ -724,6 +726,7 @@ static func _place_composite(
         "called": anchor.called,
         "on_host": false,
         "composite_id": composite_id,
+        "kin_key": anchor.get("kin_key", ""),
     })
     if anchor.get("family", "") == "Surface":
         unclaimed_tables.append(entries.size() - 1)
@@ -796,6 +799,7 @@ static func _place_composite(
             "called": sat.called,
             "on_host": cp.vertical == "tabletop",
             "composite_id": composite_id,
+            "kin_key": sat.get("kin_key", ""),
         })
         if sat.get("family", "") == "Surface" and cp.vertical == "floor":
             # Surface satellites placed on floor (e.g. side-table next to couch)
@@ -863,4 +867,5 @@ static func _place_plant(
         "traits_input": m.canonical,
         "called": m.called,
         "on_host": true,
+        "kin_key": m.get("kin_key", ""),
     })

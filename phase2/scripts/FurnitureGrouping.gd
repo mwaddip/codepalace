@@ -88,6 +88,11 @@ static func group_room(functions: Array, assignment: Dictionary) -> Array:
     for m in still_unassigned:
         groups.append(_scatter_group(m))
 
+    # Pass 4 — room-level chair redistribution. Pulls dining-chairs from groups
+    # without a chair-host anchor and feeds them to chair-host anchors (palace
+    # > dinner > regular > desk). Cross-kin chairs retain their original kin_key.
+    groups = _redistribute_chairs(groups)
+
     return groups
 
 # -----------------------------------------------------------------------------
@@ -110,6 +115,11 @@ static func _enrich(functions: Array, assignment: Dictionary) -> Array:
             "item_name": item_name,
             "tier": tier,
             "size_modulation": float(traits.size_modulation),
+            # kin_key preserves the member's original file-level kin identity
+            # across cross-kin composite migration. Used for future highlight
+            # logic (chair migrated to a cross-file table still belongs to its
+            # file-mates, not the table's kin).
+            "kin_key": _file_key(canonical),
         })
     return out
 
@@ -208,3 +218,208 @@ static func _groups_from_partition(partition: Array, kinship: String) -> Array:
             "satellites": sats,
         })
     return out
+
+# Shared entry for re-grouping a leftover member list by file/dir/scatter.
+# Used by _redistribute_chairs for the tail of chairs that didn't find tables.
+static func _kin_group_members(members: Array) -> Array:
+    var groups: Array = []
+    if members.is_empty():
+        return groups
+    var by_file: Dictionary = {}
+    for m in members:
+        var key = _file_key(m.canonical)
+        if not by_file.has(key): by_file[key] = []
+        by_file[key].append(m)
+    var singletons: Array = []
+    for key in by_file:
+        var part: Array = by_file[key]
+        if part.size() >= 2:
+            groups.append_array(_groups_from_partition(part, "file"))
+        else:
+            singletons.append_array(part)
+    var by_dir: Dictionary = {}
+    for m in singletons:
+        var key = _dir_key(m.canonical)
+        if not by_dir.has(key): by_dir[key] = []
+        by_dir[key].append(m)
+    var still: Array = []
+    for key in by_dir:
+        var part: Array = by_dir[key]
+        if part.size() >= 2:
+            groups.append_array(_groups_from_partition(part, "dir"))
+        else:
+            still.append_array(part)
+    for m in still:
+        groups.append(_scatter_group(m))
+    return groups
+
+# Room-level dining-chair redistribution. After kin-grouping, chairs scattered
+# in non-chair-host groups migrate to chair-host anchors with spare capacity
+# (palace > dinner > regular > desk). Chair-host anchors in scatter/cluster
+# mode upgrade to composite when they absorb chairs; their non-chair leftover
+# satellites fall into a residual cluster so nothing is lost.
+static func _redistribute_chairs(groups: Array) -> Array:
+    # Step 1 — extract free chairs; rebuild surviving groups without them.
+    var free_chairs: Array = []
+    var working: Array = []
+    for g in groups:
+        var anchor_is_chair_host: bool = (
+            CAPACITY.has(g.anchor.item_name)
+            and CAPACITY[g.anchor.item_name].has("dining-chair")
+        )
+
+        if g.tier == "composite":
+            # Keep composites intact regardless of anchor type. Chairs already
+            # seated stay seated; chair-host composites will accept more below.
+            working.append(g)
+            continue
+
+        if g.anchor.item_name == "dining-chair":
+            # Chair-anchored scatter/cluster: pull every chair out.
+            free_chairs.append(g.anchor)
+            var non_chair: Array = []
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    free_chairs.append(s)
+                else:
+                    non_chair.append(s)
+            if non_chair.is_empty():
+                continue  # group fully dissolved
+            elif non_chair.size() == 1:
+                working.append(_scatter_group(non_chair[0]))
+            else:
+                var top: Dictionary = non_chair[0]
+                for s in non_chair:
+                    if s.bytes > top.bytes:
+                        top = s
+                var rest: Array = []
+                for s in non_chair:
+                    if s.canonical != top.canonical:
+                        rest.append(s)
+                working.append({
+                    "tier": "cluster",
+                    "kinship": g.kinship,
+                    "anchor": top,
+                    "satellites": rest,
+                })
+            continue
+
+        if anchor_is_chair_host:
+            # Chair-host anchor in scatter/cluster (no same-kin composite
+            # formed because kin had no vase/plant-pot/chair). Keep anchor in
+            # place; chairs will be added below. Extract any chair satellites
+            # (shouldn't happen since greedy would have composited them, but
+            # defensive).
+            var non_chair_sats: Array = []
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    free_chairs.append(s)
+                else:
+                    non_chair_sats.append(s)
+            working.append({
+                "tier": g.tier,
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": non_chair_sats,
+            })
+            continue
+
+        # Non-chair anchor, non-chair-host: extract chair satellites.
+        var keep_sats: Array = []
+        for s in g.satellites:
+            if s.item_name == "dining-chair":
+                free_chairs.append(s)
+            else:
+                keep_sats.append(s)
+        if keep_sats.size() == g.satellites.size():
+            working.append(g)
+        elif keep_sats.is_empty():
+            working.append(_scatter_group(g.anchor))
+        else:
+            working.append({
+                "tier": g.tier,
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": keep_sats,
+            })
+
+    if free_chairs.is_empty():
+        return working
+
+    # Step 2 — enumerate chair-host anchors with spare capacity.
+    var host_indices: Array = []
+    for i in range(working.size()):
+        var g = working[i]
+        if not CAPACITY.has(g.anchor.item_name): continue
+        if not CAPACITY[g.anchor.item_name].has("dining-chair"): continue
+        var total: int = int(CAPACITY[g.anchor.item_name]["dining-chair"])
+        var existing: int = 0
+        if g.tier == "composite":
+            for s in g.satellites:
+                if s.item_name == "dining-chair":
+                    existing += 1
+        var spare: int = total - existing
+        if spare > 0:
+            host_indices.append({"gi": i, "spare": spare})
+
+    host_indices.sort_custom(func(a, b):
+        var pa = int(ANCHOR_PRIORITY.get(working[a.gi].anchor.item_name, 0))
+        var pb = int(ANCHOR_PRIORITY.get(working[b.gi].anchor.item_name, 0))
+        if pa != pb: return pa > pb
+        return a.spare > b.spare
+    )
+
+    # Step 3 — greedy distribute free chairs into hosts.
+    var chair_queue: Array = free_chairs.duplicate()
+    for h in host_indices:
+        if chair_queue.is_empty(): break
+        var g = working[h.gi]
+        var take: int = min(h.spare, chair_queue.size())
+        if take <= 0: continue
+        var taken: Array = chair_queue.slice(0, take)
+        chair_queue = chair_queue.slice(take)
+
+        if g.tier == "composite":
+            var new_sats: Array = []
+            new_sats.append_array(g.satellites)
+            new_sats.append_array(taken)
+            working[h.gi] = {
+                "tier": "composite",
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": new_sats,
+            }
+        else:
+            # scatter/cluster → composite(anchor, chairs). Non-chair satellites
+            # (if any) fall into a residual cluster appended at the end.
+            var residual_sats: Array = g.satellites
+            working[h.gi] = {
+                "tier": "composite",
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": taken,
+            }
+            if not residual_sats.is_empty():
+                if residual_sats.size() == 1:
+                    working.append(_scatter_group(residual_sats[0]))
+                else:
+                    var top: Dictionary = residual_sats[0]
+                    for s in residual_sats:
+                        if s.bytes > top.bytes:
+                            top = s
+                    var rest: Array = []
+                    for s in residual_sats:
+                        if s.canonical != top.canonical:
+                            rest.append(s)
+                    working.append({
+                        "tier": "cluster",
+                        "kinship": g.kinship,
+                        "anchor": top,
+                        "satellites": rest,
+                    })
+
+    # Step 4 — kin-group leftover chairs (tables were full).
+    if not chair_queue.is_empty():
+        working.append_array(_kin_group_members(chair_queue))
+
+    return working
