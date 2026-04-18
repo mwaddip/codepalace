@@ -110,3 +110,20 @@ static func _assign_big_tier(big_funcs: Array) -> Dictionary:
         var idx: int = int(slots[2]) % BIG_TIER_POOL.size()
         out[f.canonical] = BIG_TIER_POOL[idx]
     return out
+
+# Public entry: assign_for_scene(unique_funcs, threshold_percentile)
+# Returns Dictionary[canonical: String] → {tier: "big"|"small", item_name: String}.
+# Spec §3, §4.
+static func assign_for_scene(unique_funcs: Array, threshold_percentile: float) -> Dictionary:
+    var out: Dictionary = {}
+    if unique_funcs.is_empty():
+        return out
+    var split: Dictionary = _split_by_threshold(unique_funcs, threshold_percentile)
+    var big_assignment: Dictionary = _assign_big_tier(split.big)
+    var small_assignment: Dictionary = _assign_small_tier(split.small)
+    for f in split.big:
+        out[f.canonical] = {"tier": "big", "item_name": big_assignment[f.canonical]}
+    for f in split.small:
+        if small_assignment.has(f.canonical):
+            out[f.canonical] = {"tier": "small", "item_name": small_assignment[f.canonical]}
+    return out

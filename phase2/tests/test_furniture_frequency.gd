@@ -177,3 +177,44 @@ func test_assign_big_tier_distribution_spreads():
 
 func test_assign_big_tier_empty():
     assert_eq(FurnitureFrequency._assign_big_tier([]), {})
+
+func test_assign_for_scene_combines_tiers():
+    var funcs = []
+    for i in range(20):
+        funcs.append({"canonical": "f_%d" % i, "bytes": i})
+    # Threshold 90% → top 10% (2 functions) big-tier.
+    var assignment = FurnitureFrequency.assign_for_scene(funcs, 90.0)
+    var big_count = 0; var small_count = 0
+    for c in assignment:
+        if assignment[c].tier == "big":
+            big_count += 1
+        elif assignment[c].tier == "small":
+            small_count += 1
+    assert_eq(big_count, 2)
+    assert_eq(small_count, 18)
+    # Big-tier items come from BIG_TIER_POOL.
+    for c in assignment:
+        if assignment[c].tier == "big":
+            assert_true(FurnitureFrequency.BIG_TIER_POOL.has(assignment[c].item_name))
+        else:
+            assert_true(FurnitureFrequency.SMALL_TIER_PRIORITY.has(assignment[c].item_name))
+
+func test_assign_for_scene_per_scene_independence():
+    # Same canonical may get different items in different scenes — bucket
+    # population determines rank, which differs per scene.
+    var scene_a = []
+    var scene_b = []
+    for i in range(50):
+        var c = "shared_%d" % i
+        scene_a.append({"canonical": c, "bytes": 100})
+    for i in range(10):  # different population → potentially different ranks
+        var c = "shared_%d" % i
+        scene_b.append({"canonical": c, "bytes": 100})
+    var ass_a = FurnitureFrequency.assign_for_scene(scene_a, 100.0)  # all small-tier
+    var ass_b = FurnitureFrequency.assign_for_scene(scene_b, 100.0)
+    # Both should have all 50 / 10 functions assigned.
+    assert_eq(ass_a.size(), 50)
+    assert_eq(ass_b.size(), 10)
+
+func test_assign_for_scene_empty():
+    assert_eq(FurnitureFrequency.assign_for_scene([], 90.0), {})
