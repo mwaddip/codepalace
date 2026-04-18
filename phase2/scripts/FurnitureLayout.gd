@@ -75,6 +75,89 @@ const WALL_PADDING: float = 0.2
 const ITEM_GAP: float = 0.3
 const MAX_RETRIES: int = 32
 
+# -----------------------------------------------------------------------------
+# Unit D — Composite helpers (spec §5.4)
+# -----------------------------------------------------------------------------
+
+const CHAIR_MARGIN: float = 0.15
+
+# Per-anchor composite allocation. Fill order: long_A, long_B, short_end_1, short_end_2.
+const _COMPOSITE_SIDE_ALLOC := {
+    "dinner-table":      {"long_side": 2, "short_end": 1, "total": 6},
+    "palace-long-table": {"long_side": 4, "short_end": 1, "total": 10},
+}
+
+static func _composite_capacity(item_name: String) -> int:
+    if _COMPOSITE_SIDE_ALLOC.has(item_name):
+        return int(_COMPOSITE_SIDE_ALLOC[item_name]["total"])
+    return 0
+
+# Derived uniform perimeter reservation: max chair x/z dim + CHAIR_MARGIN.
+# Satellites must each have a `dims` Vector3 field.
+static func _composite_chair_reserve(satellites: Array) -> float:
+    var max_dim: float = 0.0
+    for s in satellites:
+        var d: Vector3 = s.dims
+        max_dim = max(max_dim, max(d.x, d.z))
+    return max_dim + CHAIR_MARGIN
+
+# Chair positions in composite-unrotated-local coords (anchor top-left at (cr, cr)).
+# Returns Array[{position: Vector2, yaw: float}] where position is the chair SLOT
+# top-left corner (slot is cr × cr) and yaw is relative to the composite frame.
+static func _composite_chair_positions(item_name: String, anchor_dims: Vector2,
+                                        chair_reserve: float, n: int) -> Array:
+    var out: Array = []
+    if not _COMPOSITE_SIDE_ALLOC.has(item_name) or n <= 0:
+        return out
+
+    var alloc: Dictionary = _COMPOSITE_SIDE_ALLOC[item_name]
+    var long_cap: int = int(alloc["long_side"])
+    var short_cap: int = int(alloc["short_end"])
+
+    var anchor_x: float = anchor_dims.x
+    var anchor_z: float = anchor_dims.y
+    var cr: float = chair_reserve
+
+    # Long side A (+z edge of anchor). Chair slot sits at z = cr + anchor_z.
+    var long_a_count: int = min(n, long_cap)
+    for i in range(1, long_a_count + 1):
+        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
+        var px: float = cx - cr / 2.0
+        var pz: float = cr + anchor_z
+        out.append({"position": Vector2(px, pz), "yaw": 270.0})
+
+    if out.size() >= n: return out
+
+    # Long side B (-z edge). Chair slot sits at z = 0.
+    var long_b_count: int = min(n - out.size(), long_cap)
+    for i in range(1, long_b_count + 1):
+        var cx: float = cr + float(i) / float(long_cap + 1) * anchor_x
+        var px: float = cx - cr / 2.0
+        var pz: float = 0.0
+        out.append({"position": Vector2(px, pz), "yaw": 90.0})
+
+    if out.size() >= n: return out
+
+    # Short end 1 (+x edge). Chair slot sits at x = cr + anchor_x.
+    var short_1_count: int = min(n - out.size(), short_cap)
+    for i in range(1, short_1_count + 1):
+        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
+        var px: float = cr + anchor_x
+        var pz: float = cz - cr / 2.0
+        out.append({"position": Vector2(px, pz), "yaw": 180.0})
+
+    if out.size() >= n: return out
+
+    # Short end 2 (-x edge). Chair slot sits at x = 0.
+    var short_2_count: int = min(n - out.size(), short_cap)
+    for i in range(1, short_2_count + 1):
+        var cz: float = cr + float(i) / float(short_cap + 1) * anchor_z
+        var px: float = 0.0
+        var pz: float = cz - cr / 2.0
+        out.append({"position": Vector2(px, pz), "yaw": 0.0})
+
+    return out
+
 # Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
 # Product is normalised at build time so actual volume tracks `bytes / bpv`
 # regardless of how elongated the silhouette is. Heights in middle slot so

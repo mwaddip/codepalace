@@ -265,3 +265,62 @@ func test_layout_respects_doorway_clearance():
         var overlap_z = (ez < 8.0) and (4.0 < ez + e.footprint.y)
         assert_false(overlap_x and overlap_z,
             "entry at (%f, %f) fp (%f, %f) overlaps doorway" % [ex, ez, e.footprint.x, e.footprint.y])
+
+# -----------------------------------------------------------------------------
+# Composite helpers (Task 5)
+# -----------------------------------------------------------------------------
+
+func test_composite_capacity_dinner_table():
+    assert_eq(FurnitureLayout._composite_capacity("dinner-table"), 6)
+
+func test_composite_capacity_palace_long_table():
+    assert_eq(FurnitureLayout._composite_capacity("palace-long-table"), 10)
+
+func test_composite_capacity_non_eligible_returns_zero():
+    assert_eq(FurnitureLayout._composite_capacity("desk"), 0)
+    assert_eq(FurnitureLayout._composite_capacity("armchair"), 0)
+
+func test_chair_reserve_derives_from_max_satellite_dim():
+    var satellites = [
+        {"dims": Vector3(0.6, 2.0, 0.7)},
+        {"dims": Vector3(1.1, 1.3, 0.9)},
+    ]
+    var reserve = FurnitureLayout._composite_chair_reserve(satellites)
+    assert_almost_eq(reserve, 1.25, 0.001)
+
+func test_chair_positions_dinner_table_6_chairs_local_offsets():
+    var positions = FurnitureLayout._composite_chair_positions(
+        "dinner-table",
+        Vector2(2.5, 1.1),
+        0.85,
+        6
+    )
+    assert_eq(positions.size(), 6)
+    for p in positions:
+        assert_true(p.has("position"))
+        assert_true(p.has("yaw"))
+    assert_eq(positions[0].yaw, 270.0)
+
+func test_chair_positions_palace_long_table_10_chairs():
+    var positions = FurnitureLayout._composite_chair_positions(
+        "palace-long-table",
+        Vector2(4.0, 1.0),
+        0.85,
+        10
+    )
+    assert_eq(positions.size(), 10)
+    for i in range(4):
+        assert_eq(positions[i].yaw, 270.0, "long side A slot %d yaw" % i)
+    for i in range(4, 8):
+        assert_eq(positions[i].yaw, 90.0, "long side B slot %d yaw" % i)
+    assert_eq(positions[8].yaw, 180.0)
+    assert_eq(positions[9].yaw, 0.0)
+
+func test_chair_positions_fewer_than_capacity_fills_long_sides_first():
+    var positions = FurnitureLayout._composite_chair_positions(
+        "dinner-table", Vector2(2.5, 1.1), 0.85, 3
+    )
+    assert_eq(positions.size(), 3)
+    assert_eq(positions[0].yaw, 270.0)
+    assert_eq(positions[1].yaw, 270.0)
+    assert_eq(positions[2].yaw, 90.0)
