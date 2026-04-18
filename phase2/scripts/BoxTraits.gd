@@ -98,14 +98,24 @@ func traits_slots(input: String) -> Array:
         slots.append(int(bytes[i]) >> 4)
     return slots
 
+# Small hash-driven Y-axis rotation per dep, so a row of boxes never
+# reads as a perfectly axis-aligned grid. Range: ±3° from the orient slot.
+func rotation_y_deg_for(dep_id: String) -> float:
+    var slots := traits_slots(dep_id)
+    return (float(slots[4]) - 7.5) * 6.0 / 15.0
+
 # Returns a dictionary of palette-resolved trait values for a dep.
 # Slot 7 (seal) is overridden to "sealed-WASM" when sealed is true,
 # regardless of the hash. All other slots are hash-driven.
 func traits_for(dep_id: String, sealed: bool) -> Dictionary:
     var slots := traits_slots(dep_id)
     var seal_value: Variant = "sealed-WASM" if sealed else PALETTE_SEAL[slots[6]]
+    # Open boxes always draw their grain from the first 4 palette entries
+    # (cardboard variants only — it's a moving carton, not a wooden crate).
+    # Sealed crates use the full grain palette so wood/metal variants can show.
+    var grain_idx: int = slots[0] if sealed else slots[0] % 4
     return {
-        "grain":  PALETTE_GRAIN[slots[0]],
+        "grain":  PALETTE_GRAIN[grain_idx],
         "strap":  PALETTE_STRAP[slots[1]],
         "label":  PALETTE_LABEL[slots[2]],
         "shape":  PALETTE_SHAPE[slots[3]],

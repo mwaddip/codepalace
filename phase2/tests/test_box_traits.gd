@@ -105,15 +105,22 @@ func test_traits_for_returns_dictionary_with_all_slots():
 
 func test_traits_for_resolves_via_palette():
     # Slots for "@noble/curves" are [8, 3, 7, 0, 3, 13, 12, 7].
-    # Slot 0 (grain, idx 8) → PALETTE_GRAIN[8] == "mahogany"
+    # Open boxes constrain grain to cardboard (slots[0] % 4 == 0 → "cardboard-light").
     var t = T.traits_for("@noble/curves", false)
-    assert_eq(t.grain, T.PALETTE_GRAIN[8])
+    assert_eq(t.grain, T.PALETTE_GRAIN[0])
     assert_eq(t.strap, T.PALETTE_STRAP[3])
     assert_eq(t.label, T.PALETTE_LABEL[7])
     assert_eq(t.shape, T.PALETTE_SHAPE[0])
     assert_eq(t.orient, T.PALETTE_ORIENT[3])
     assert_eq(t.wear, T.PALETTE_WEAR[13])
     assert_eq(t.seal, T.PALETTE_SEAL[12])
+
+func test_open_box_grain_is_always_cardboard():
+    # Every non-sealed dep should land on a cardboard variant regardless of hash.
+    for dep_id in ["foo", "bar", "example", "@noble/curves", "cmttk", "js-yaml", "react"]:
+        var t = T.traits_for(dep_id, false)
+        assert_true(String(t.grain).begins_with("cardboard") or t.grain == "kraft",
+            "open box '%s' grain should be cardboard/kraft; got: %s" % [dep_id, t.grain])
 
 func test_traits_for_is_deterministic():
     var a = T.traits_for("cmttk", false)
@@ -125,8 +132,9 @@ func test_sealed_true_forces_seal_to_sealed_wasm():
     assert_eq(t.seal, "sealed-WASM")
 
 func test_sealed_true_leaves_other_slots_hash_driven():
+    # Sealed crates use the full 16-entry grain palette so wood tones can show.
     var t = T.traits_for("@noble/curves", true)
-    assert_eq(t.grain, T.PALETTE_GRAIN[8])
+    assert_eq(t.grain, T.PALETTE_GRAIN[8])  # slots[0] == 8 → "mahogany"
     assert_eq(t.shape, T.PALETTE_SHAPE[0])
 
 func test_sealed_false_seal_comes_from_palette():

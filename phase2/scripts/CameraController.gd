@@ -1,6 +1,7 @@
 # Orbital orthographic isometric camera.
 #   Left-drag : pan (moves the orbit target in the ground plane)
 #   Wheel     : zoom
+#   W A S D   : pan the orbit target (W=forward, S=back, A=left, D=right — relative to current yaw)
 #   Q / E     : orbit around the target (yaw) — hold to rotate continuously
 extends Camera3D
 
@@ -8,6 +9,7 @@ extends Camera3D
 @export var zoom_max: float = 1000.0
 @export var zoom_step: float = 1.2
 @export var pan_speed: float = 1.0
+@export var key_pan_speed: float = 30.0  # world-units per second at size == 1
 @export var rotate_speed_deg: float = 90.0
 @export var tween_duration: float = 0.45
 
@@ -38,6 +40,27 @@ func _process(delta: float) -> void:
 		yaw_delta -= deg_to_rad(rotate_speed_deg) * delta
 	if yaw_delta != 0.0:
 		_yaw += yaw_delta
+		_apply_orbit()
+
+	# WASD: pan the orbit target in the ground plane relative to yaw.
+	# Scale by orthographic size so pan speed feels consistent across zoom levels.
+	var move_fwd := 0.0
+	var move_right := 0.0
+	# `forward` points from target → camera, so pressing W (move camera's view
+	# forward = target away from the camera) subtracts it.
+	if Input.is_key_pressed(KEY_W):
+		move_fwd -= 1.0
+	if Input.is_key_pressed(KEY_S):
+		move_fwd += 1.0
+	if Input.is_key_pressed(KEY_D):
+		move_right += 1.0
+	if Input.is_key_pressed(KEY_A):
+		move_right -= 1.0
+	if move_fwd != 0.0 or move_right != 0.0:
+		var forward := Vector3(sin(_yaw), 0, cos(_yaw))
+		var right := Vector3(cos(_yaw), 0, -sin(_yaw))
+		var step: float = key_pan_speed * size * 0.02 * delta
+		_target += forward * move_fwd * step + right * move_right * step
 		_apply_orbit()
 
 func _unhandled_input(event: InputEvent) -> void:

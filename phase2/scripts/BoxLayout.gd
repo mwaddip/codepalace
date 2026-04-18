@@ -106,7 +106,8 @@ func layout_room(
     box_bpv: float,
     room_h: float,
     ceiling_clearance: float,
-    wall_padding: float
+    wall_padding: float,
+    inter_box_gap: float = 0.4
 ) -> Array:
     var traits = _BoxTraits.new()
     var deps: Array = room.get("deps", [])
@@ -143,9 +144,10 @@ func layout_room(
         )
 
         # If adding this box would exceed the row's wall length, advance to a new row.
+        # Inter-row gap mirrors inter_box_gap so spacing reads uniformly on all sides.
         var row_remaining: float = wall_len - wall_padding - row_z_cursor
         if dims.x > row_remaining and row_z_cursor > wall_padding:
-            row_back_offset += row_max_depth + 0.3  # inter_row_gap = 0.3
+            row_back_offset += row_max_depth + inter_box_gap
             row_z_cursor = wall_padding
             row_max_depth = 0.0
             # Recompute dims with the fresh row's full wall length.
@@ -165,7 +167,10 @@ func layout_room(
             "dep":      dep,
         })
 
-        row_z_cursor += dims.x
+        # Advance the cursor past the placed box plus an inter-box gap,
+        # so adjacent crates have natural breathing space rather than
+        # being shrink-wrapped flush against each other.
+        row_z_cursor += dims.x + inter_box_gap
         if dims.y > row_max_depth:
             row_max_depth = dims.y
 

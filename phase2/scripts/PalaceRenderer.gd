@@ -42,8 +42,9 @@ const _BoxMesh   = preload("res://scripts/BoxMesh.gd")
 const BOX_CEILING_CLEARANCE: float = 0.4
 const BOX_WALL_PADDING:      float = 0.2
 
-var _fill_factor: float = 0.75
-var _box_bpv:     float = 1.0
+var _fill_factor:    float = 0.45
+var _box_bpv:        float = 1.0
+var _inter_box_gap:  float = 2.0
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
@@ -72,6 +73,7 @@ var _k_value_label: Label
 var _p_value_label: Label
 var _bpv_value_label: Label
 var _ff_value_label: Label
+var _gap_value_label: Label
 
 func _ready() -> void:
 	_scene_data = _load_scene_json(SCENE_JSON_PATH)
@@ -242,6 +244,7 @@ func _build_ui() -> void:
 	_p_value_label  = _add_knob_row(vbox, "LOG_SIDE_P", LOG_SIDE_P, 0.5, 4.0, 0.05, _on_p_changed)
 	_bpv_value_label = _add_knob_row(vbox, "bytes/voxel", _bytes_per_voxel, 10.0, 1000.0, 10.0, _on_bpv_changed)
 	_ff_value_label = _add_knob_row(vbox, "fill_factor", _fill_factor, 0.05, 0.95, 0.05, _on_ff_changed)
+	_gap_value_label = _add_knob_row(vbox, "box gap", _inter_box_gap, 0.05, 3.0, 0.05, _on_gap_changed)
 
 func _add_knob_row(parent: Node, name: String, value: float, vmin: float, vmax: float, step: float, cb: Callable) -> Label:
 	var row = HBoxContainer.new()
@@ -283,6 +286,11 @@ func _on_bpv_changed(v: float) -> void:
 func _on_ff_changed(v: float) -> void:
 	_fill_factor = v
 	_ff_value_label.text = "%.2f" % v
+	_rebuild_palace()
+
+func _on_gap_changed(v: float) -> void:
+	_inter_box_gap = v
+	_gap_value_label.text = "%.2f" % v
 	_rebuild_palace()
 
 # ---------- top-level build ----------
@@ -526,12 +534,16 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 	var box_layout := _BoxLayout.new()
 	var traits := _BoxTraits.new()
 	var box_mesh := _BoxMesh.new()
+	# Wall clearance scales as half the inter-box gap so every box side has
+	# a comparable breath: box↔box = gap, box↔wall = gap/2 on each box (total gap between adjacent boxes with a wall between them).
+	var wall_pad: float = max(BOX_WALL_PADDING, _inter_box_gap / 2.0)
 	var layouts: Array = box_layout.layout_room(
-		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, BOX_WALL_PADDING
+		room, _box_bpv, ROOM_H, BOX_CEILING_CLEARANCE, wall_pad, _inter_box_gap
 	)
 	for l in layouts:
-		var t: Dictionary = traits.traits_for(String(l.dep.get("id", "")), bool(l.dep.get("sealed", false)))
-		var node: Node3D = box_mesh.build(l.dims, t, String(l.dep.get("label", l.dep.get("id", ""))))
+		var dep_id: String = String(l.dep.get("id", ""))
+		var t: Dictionary = traits.traits_for(dep_id, bool(l.dep.get("sealed", false)))
+		var inner: Node3D = box_mesh.build(l.dims, t, String(l.dep.get("label", dep_id)))
 
 		# Local layout coords: position.x = back-wall offset (back→front),
 		#                     position.z = wall-axis offset (left→right as you walk in).
@@ -548,5 +560,17 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 		else:
 			world_x = hall_edge_x - x_depth + l.position.x
 			world_z = z_start + z_width - l.position.z - l.dims.x
-		node.position = Vector3(world_x, 0.0, world_z)
-		_palace_root.add_child(node)
+
+		# Wrap the box in a pivot node positioned at the box's footprint centre so
+		# the hash-driven Y rotation pivots around the centre, not a corner.
+		# (BoxMesh's own local origin is still the near-left-bottom corner.)
+		var pivot := Node3D.new()
+		pivot.position = Vector3(
+			world_x + l.dims.y / 2.0,
+			0.005,  # lift 5 mm above the floor to dodge Z-fight
+			world_z + l.dims.x / 2.0,
+		)
+		pivot.rotation_degrees = Vector3(0, traits.rotation_y_deg_for(dep_id), 0)
+		inner.position = Vector3(-l.dims.y / 2.0, 0.0, -l.dims.x / 2.0)
+		pivot.add_child(inner)
+		_palace_root.add_child(pivot)

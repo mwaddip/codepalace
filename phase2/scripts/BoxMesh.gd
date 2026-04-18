@@ -44,55 +44,59 @@ func build(dims: Vector3, traits: Dictionary, label: String) -> Node3D:
     return _build_open(root, dims, traits, label)
 
 func _build_open(root: Node3D, dims: Vector3, traits: Dictionary, label: String) -> Node3D:
+    # Convention:
+    #   dims.x = width along the back wall (maps to Godot Z)
+    #   dims.y = depth into the room        (maps to Godot X)
+    #   dims.z = height                     (maps to Godot Y, up)
+    # Local origin is at the box's near-left-bottom corner.
+    # All meshes/labels positioned in Godot's (X=depth, Y=height, Z=along-wall).
+    #
     # Body — single colored box mesh.
     var body := MeshInstance3D.new()
     var bm := BoxMesh.new()
-    bm.size = dims
+    bm.size = Vector3(dims.y, dims.z, dims.x)
     body.mesh = bm
-    body.position = Vector3(dims.y / 2.0, dims.z / 2.0, dims.x / 2.0)  # center within local frame
+    body.position = Vector3(dims.y / 2.0, dims.z / 2.0, dims.x / 2.0)
     var color: Color = GRAIN_COLORS.get(traits.grain, Color(0.78, 0.62, 0.40))
     body.material_override = _mat(color, 0.85)
     root.add_child(body)
 
-    # Open-top interior cap: a darker rectangle slightly inset from the top face.
-    var interior := MeshInstance3D.new()
-    var inset := 0.10
-    var ibm := BoxMesh.new()
-    ibm.size = Vector3(max(dims.y - 2.0 * inset, 0.01), 0.04, max(dims.x - 2.0 * inset, 0.01))
-    interior.mesh = ibm
-    interior.position = Vector3(dims.y / 2.0, dims.z - 0.02, dims.x / 2.0)
-    interior.material_override = _mat(Color(0.16, 0.11, 0.07), 0.95)
-    root.add_child(interior)
+    # Tape cross — packing-tape pattern that wraps from the top down both
+    # sides it crosses. "along" runs along the wall direction (Godot Z),
+    # wrapping over the two wall-perpendicular faces (z=0 and z=dims.x).
+    # "across" runs into the depth direction (Godot X), wrapping over the
+    # front and back faces (x=0 and x=dims.y).
+    var tape_mat := _mat(TAPE_COLOR, 0.7)
 
-    # Tape strip across the front face when traits.seal == "taped".
-    if traits.seal == "taped":
-        var tape := MeshInstance3D.new()
-        var tbm := BoxMesh.new()
-        tbm.size = Vector3(0.02, dims.z * 0.18, dims.x)
-        tape.mesh = tbm
-        tape.position = Vector3(0.0, dims.z * 0.55, dims.x / 2.0)
-        tape.material_override = _mat(TAPE_COLOR, 0.7)
-        root.add_child(tape)
+    # Tape "along" — top run + wraps on the two wall-end faces.
+    _add_mesh(root, Vector3(dims.y * 0.18, 0.03, dims.x * 0.98),
+        Vector3(dims.y / 2.0, dims.z + 0.005, dims.x / 2.0), tape_mat)
+    _add_mesh(root, Vector3(dims.y * 0.18, dims.z, 0.03),
+        Vector3(dims.y / 2.0, dims.z / 2.0, -0.005), tape_mat)
+    _add_mesh(root, Vector3(dims.y * 0.18, dims.z, 0.03),
+        Vector3(dims.y / 2.0, dims.z / 2.0, dims.x + 0.005), tape_mat)
 
-    # Label3D on the front face (the face at local x = 0, facing -X).
+    # Tape "across" — top run + wraps on the front and back faces.
+    _add_mesh(root, Vector3(dims.y * 0.98, 0.03, dims.x * 0.18),
+        Vector3(dims.y / 2.0, dims.z + 0.005, dims.x / 2.0), tape_mat)
+    _add_mesh(root, Vector3(0.03, dims.z, dims.x * 0.18),
+        Vector3(-0.005, dims.z / 2.0, dims.x / 2.0), tape_mat)
+    _add_mesh(root, Vector3(0.03, dims.z, dims.x * 0.18),
+        Vector3(dims.y + 0.005, dims.z / 2.0, dims.x / 2.0), tape_mat)
+
+    # Label3D flat on the top face, rotated to the iso-diagonal so it reads
+    # consistently with the room floor labels in PalaceRenderer.
     if label != "":
-        var l := Label3D.new()
-        l.text = label
-        l.position = Vector3(-0.01, dims.z / 2.0, dims.x / 2.0)
-        # Face -X (front of box).
-        l.basis = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
-        l.pixel_size = clamp(dims.z / 200.0, 0.01, 0.06)
-        l.modulate = Color(0.18, 0.13, 0.08)
-        l.no_depth_test = false
-        root.add_child(l)
+        _place_top_label(root, dims, label, Color(0.18, 0.13, 0.08))
 
     return root
 
 func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: String) -> Node3D:
+    # Same axis convention as _build_open.
     # Body — wooden box, darker than cardboard.
     var body := MeshInstance3D.new()
     var bm := BoxMesh.new()
-    bm.size = dims
+    bm.size = Vector3(dims.y, dims.z, dims.x)
     body.mesh = bm
     body.position = Vector3(dims.y / 2.0, dims.z / 2.0, dims.x / 2.0)
     var wood: Color = GRAIN_COLORS.get(traits.grain, Color(0.40, 0.26, 0.16))
@@ -124,29 +128,48 @@ func _build_sealed(root: Node3D, dims: Vector3, traits: Dictionary, label: Strin
         strap.material_override = _mat(Color(0.10, 0.08, 0.06), 0.55)
         root.add_child(strap)
 
-    # Hazard-stencil label panel — yellow border rectangle with the text.
+    # Hazard-stencil label on the top face — yellow "WASM / <dep>" reading
+    # along the iso-diagonal like the room floor labels.
     if label != "":
-        var panel := MeshInstance3D.new()
-        var pbm := BoxMesh.new()
-        var panel_w: float = min(dims.z * 0.55, dims.x * 0.6)
-        var panel_h: float = dims.z * 0.22
-        pbm.size = Vector3(0.005, panel_h, panel_w)
-        panel.mesh = pbm
-        panel.position = Vector3(-0.01, dims.z * 0.45, dims.x / 2.0)
-        var hazard := _mat(Color(0.05, 0.04, 0.03), 1.0)
-        panel.material_override = hazard
-        root.add_child(panel)
-
-        var l := Label3D.new()
-        l.text = "WASM\n" + label
-        l.position = Vector3(-0.02, dims.z * 0.45, dims.x / 2.0)
-        l.basis = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
-        l.pixel_size = clamp(dims.z / 220.0, 0.01, 0.05)
-        l.modulate = Color(0.92, 0.74, 0.18)
-        l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        root.add_child(l)
+        _place_top_label(root, dims, "WASM\n" + label, Color(0.92, 0.74, 0.18))
 
     return root
+
+# Places a Label3D flat on the top face of the box, rotated to the iso-diagonal
+# so it reads consistently with PalaceRenderer's room floor labels.
+func _place_top_label(root: Node3D, dims: Vector3, text: String, modulate: Color) -> void:
+    var l := Label3D.new()
+    l.text = text
+    # Above the top tape (which sits at dims.z + 0.005 with thickness 0.03),
+    # so the label is never hidden behind the tape cross.
+    l.position = Vector3(dims.y / 2.0, dims.z + 0.05, dims.x / 2.0)
+    # Lay flat on top, reading along iso-diagonal (matches room floor labels).
+    var reading := Vector3(0.7071, 0, -0.7071)
+    var normal := Vector3.UP
+    var up_on_top := normal.cross(reading)
+    l.basis = Basis(reading, up_on_top, normal)
+    # Scale label with the top face's shorter axis so it fits without
+    # overflowing. pixel_size of 1 voxel / 40 px reads legibly from walking-height
+    # zoom-outs and stays readable at zoom-in without being cartoonish.
+    var top_side: float = min(dims.x, dims.y)
+    l.pixel_size = clamp(top_side / 40.0, 0.02, 0.18)
+    l.modulate = modulate
+    # White outline contrasts against any box grain colour.
+    l.outline_size = 12
+    l.outline_modulate = Color(1.0, 1.0, 1.0, 0.85)
+    l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+    root.add_child(l)
+
+func _add_mesh(parent: Node3D, size: Vector3, position: Vector3, mat: StandardMaterial3D) -> void:
+    var node := MeshInstance3D.new()
+    var bm := BoxMesh.new()
+    bm.size = size
+    node.mesh = bm
+    node.position = position
+    node.material_override = mat
+    parent.add_child(node)
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
