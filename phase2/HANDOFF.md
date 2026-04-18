@@ -1,42 +1,45 @@
-# Phase 2.5 handoff — execute the furniture plan
+# Phase 2.5+ handoff — continue furniture placement / grouping iteration
 
 Paste the prompt below into a fresh session.
 
 ---
 
-Load CLAUDE.md, SESSION_CONTEXT.md, memory, `docs/superpowers/specs/2026-04-18-codepalace-furniture-design.md`, and `docs/superpowers/plans/2026-04-18-codepalace-furniture.md`.
+Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded).
 
-The furniture design spec + implementation plan both landed on 2026-04-18 (commits `9dcf18d`, `7502565`, `1bed8c4`). Spec is 636 lines; plan is 2779 lines, 15 TDD tasks. v1 ships the *full furniture pipeline* (FurnitureTraits / FurnitureLayout / FurnitureMesh triplet, analyzer symbol-index extension, box partial-unpacked upgrade, HUD sliders) using **placeholder meshes** (family-colored labeled prisms). The 24 per-item silhouette builders are a separate downstream session (phase 2.5.1) — the `FurnitureMesh.build(item_name, dims, traits)` interface is deliberately stable so that swap is additive.
+Phase 2.5 furniture pipeline is shipped and iterated. Full triplet (FurnitureTraits / FurnitureLayout / FurnitureMesh) wired into PalaceRenderer with HUD dials, analyzer symbol-index extensions, yaw-aware footprints, per-box obstacle rects, doorway clearance, plant-attract-to-tables (data-driven), dispatcher subroom population, and perspective camera. Paired calibrated defaults: box fill 0.35, furniture fill 0.11, size α 1.0, door clear 2.0, perspective FOV 50. 82 GUT tests / 64 analyzer tests green. Full state in `project_furniture_shipped.md` and `SESSION_CONTEXT.md`.
 
-**Next: execute the plan inline.**
+**Next: continue iterating on furniture placement / grouping logic.**
 
-Invoke `superpowers:executing-plans`. Proceed task-by-task, running tests after each step, committing per the plan's task boundaries. The plan is self-contained — every task has exact file paths, complete code blocks, commands with expected output.
+The user directs the scope at session start. Possible threads (not committed — ask which to pursue):
 
-**Anchor points before starting Task 1:**
+1. **Natural pairs.** Seating + Surface together (couch-and-coffee-table clusters). Today every item scatters independently; grouping related items — maybe by shared canonical path prefix, by called-status, or by module — would read as furniture sets.
+2. **Wall-hugging.** Large storage (armoire, wardrobe, dresser, chest-of-drawers) and beds should prefer wall-adjacent placement rather than the room center. Current scatter is uniform over the floor.
+3. **Corner preference.** Sculptures, suit-of-armor, mannequin — statue-y Accent items tend to go in corners in real rooms. Low-effort bias.
+4. **Module clustering.** Functions from the same file or same sub-directory cluster together within a room rather than spreading across the floor. Harder but reads as "these utilities live near each other."
+5. **Orientation logic.** Beds face a wall; couches face a clear sight-line; chairs face tables. Right now yaw is a hash nibble. A semantic yaw choice would transform the read.
+6. **Density feedback.** When a room drops N items via the retry loop, surface that visually (smaller items? ghost items? warning icon?). Currently it logs a push_warning and moves on.
 
-- `phase2/scripts/BoxTraits.gd` — `FurnitureTraits.gd` calls `BoxTraits.compute_slots(canonical)` for hash parity. Re-read it to confirm the static method exists and its return shape matches the plan's assumption (`Array` of 8 ints in 0–15).
-- `phase2/scripts/PalaceRenderer.gd` — Task 12 assumes `_populate_room_boxes` either already returns a `Rect2` box footprint or needs a small signature change. Read the current function body before editing; the plan's Step 12.5 describes the required return shape.
-- `phase2/scripts/BoxMesh.gd` — Task 14 changes `build`'s signature to add a `dep` parameter. Check current callers (only `PalaceRenderer`) and update in lockstep.
-- `analyzers/ts/src/imports.ts` — Task 3 adds a `names: string[]` field to `ImportSpec`. Any existing consumers of `ImportSpec` (currently only `scene.ts`) must still compile; if TypeScript complains about untouched consumers, add a trivial `.names` reference or ignore-destructure.
+Any of these are data-driven in spirit — they key off the function's canonical / traits / bin / called. Follow the `feedback_data_driven_placement.md` rule: no decoration without a corresponding function.
 
-**What NOT to regress:**
+**Working conventions (unchanged):**
 
-- Don't change `LOG_SIDE_K = 1.45`, `LOG_SIDE_P = 1.45`, `bytes_per_voxel = 10`, `fill_factor = 0.45`, `box_gap = 2.0`, `DOOR_H = 6.4`, `DOOR_W = 3.84`, `ROOM_W = 12`. Those are the sizing-sweet-spot values locked in project memory.
-- Don't break phase 1 (`phase1/` is frozen; 46/46 GUT tests must still pass there if anyone runs them).
-- Don't design the 24 mesh silhouettes — v1 is **one placeholder builder only**. That's phase 2.5.1's job.
-- Don't regenerate `cardano-scene.json` or `opnet-scene.json` in a way that loses the new fields (`used_exports`, `total_exports`, imported canonicals in `functions[]`). Run the analyzer only *after* the scene.ts changes land in Task 5.
+- User runs Godot with hot-reload (`-e` then F5 in the editor). Don't ask them to restart.
+- HUD dials > commit-and-observe for visual iteration.
+- Preserve camera state on rebuilds (don't reintroduce `_update_camera_orbit` into `_rebuild_palace`).
+- Keep all layout-obstacle integrations as `Array[Rect2]` parameters on `FurnitureLayout.layout_room` — they concatenate into the forbidden list.
+- Commits follow `phase2: <topic>` convention.
+- `FurnitureMesh.build_placeholder` is the interface; do NOT swap the dispatcher for 24 per-item silhouettes here (that's phase 2.5.1, a separate session).
+- Windows + windowsill plants: deferred to a fresh session after placement/grouping work lands; see the list in SESSION_CONTEXT.md.
 
-**Calibration expectation:**
+**Scope reminder — what this phase still does NOT ship:**
 
-After Task 15 completes, the HUD defaults (`furniture_fill_factor = 0.25`, `size_alpha = 1.0`) should be verified against both cardano and opnet corpora. If either scene reads wrong, tune live via the HUD and lock the new defaults in code + commit per Step 15.5. Then update memory per Step 15.6.
+Paintings. Cross-room doors. Nested hallway visualization. Types/interfaces as furniture. Transitive re-export collapse. Shipped view. Windows (explicit hold). Silhouette design (explicit hold).
 
-**Working conventions (from project memory):**
+**Anchor points to sanity-check before starting:**
 
-- User runs Godot with hot-reload (`godot -r` style). Don't ask them to restart between edits. They verify visuals by reloading the already-open window.
-- User prefers conversational chat over AskUserQuestion multi-choice.
-- DbC contracts are at the architecture/unit boundary, not function-level. The spec already captures them for Units A–G.
-- Commits: follow the `phase2: <topic>` convention from recent history. The plan's commit messages already match this style.
+- `phase2/scripts/FurnitureLayout.gd::layout_room` — the main placement loop. New placement biases likely touch this function (or post-process its output).
+- `phase2/scripts/FurnitureTraits.gd::traits_for` — if new behavior needs a per-item hash input, slot 7 is currently unused.
+- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — where world-coord transform happens. If you add a new per-item visual (e.g., a corner-anchor pivot) it goes here or into FurnitureMesh.
+- Tests: `phase2/tests/test_furniture_layout.gd` — add a test for any new placement constraint before changing layout_room.
 
-**Scope reminder — what this phase DOES NOT ship:**
-
-Paintings (non-code files rendered as wall-hangings or display furniture — posters, frames, trinket-shelves, bookshelves, vitrines, gallery-cabinets — the vocabulary is reserved, not implemented here). Cross-room doors. Nested hallway visualization. Natural furniture sets. Types/interfaces as furniture. Transitive re-export collapse. Shipped view.
+Start by asking which thread to pursue, or propose your own based on what you see in the current scenes (cardano + opnet are committed).
