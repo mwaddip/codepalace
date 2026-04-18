@@ -1,6 +1,7 @@
 // analyzers/ts/src/deps.ts
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { countPackageExports } from "./package-exports.js";
 import type { DepEntry } from "./types.js";
 
 interface PackageJson {
@@ -57,7 +58,7 @@ export function inspectDeps(projectRoot: string): DepEntry[] {
       bytes: dirBytes(installed),
       sealed: isSealed(installed),
       used_exports: null,
-      total_exports: null,
+      total_exports: countPackageExports(installed),
     });
   }
   return out;

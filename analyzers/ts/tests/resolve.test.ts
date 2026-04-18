@@ -59,3 +59,20 @@ test("resolveLocalSpecifier: returns null for non-local specifier (external)", (
   assert.equal(resolveLocalSpecifier(from, "react"), null);
   assert.equal(resolveLocalSpecifier(from, "@noble/curves"), null);
 });
+
+test("resolveLocalSpecifier: strips .js suffix to find .ts source", () => {
+  const root = scratch();
+  const from = writeFile(root, "src/a.ts");
+  writeFile(root, "src/b.ts");
+  assert.equal(resolveLocalSpecifier(from, "./b.js"), join(root, "src/b.ts"));
+});
+
+test("resolveLocalSpecifier: strips .js suffix for nested directory index.ts", () => {
+  const root = scratch();
+  const from = writeFile(root, "src/app.ts");
+  writeFile(root, "src/nft/reference.ts");
+  assert.equal(
+    resolveLocalSpecifier(from, "./nft/reference.js"),
+    join(root, "src/nft/reference.ts")
+  );
+});

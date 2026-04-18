@@ -7,6 +7,7 @@ import { shouldAbsorb } from "./threshold.js";
 import { inspectDeps } from "./deps.js";
 import { detectProjectKind } from "./submodules.js";
 import { parseImports } from "./imports.js";
+import { buildSymbolIndex, type SymbolIndex } from "./symbol-index.js";
 import type {
   Scene,
   HallwayNode,
@@ -23,6 +24,58 @@ export interface BuildOptions {
   minRoomBytes?: number;
 }
 
+/**
+ * Walk the directory tree once (mirroring collectNodes' room-id logic)
+ * to produce file-path → room-id. Used as the roomMap input to the symbol
+ * index pass.
+ */
+function buildRoomMap(
+  dir: DirNode,
+  rootPath: string,
+  minRoomBytes: number
+): Map<string, string> {
+  const map = new Map<string, string>();
+
+  function visitDir(d: DirNode): void {
+    const dispatcher = detectDispatcher(d.path);
+    if (dispatcher) {
+      for (const c of d.children) {
+        if (c.kind !== "dir") continue;
+        if (c.path !== dispatcher.subdir) continue;
+        for (const f of c.children) {
+          if (f.kind !== "file") continue;
+          if (classify(f.name).kind !== "code") continue;
+          map.set(f.path, relativeId(rootPath, f.path));
+        }
+      }
+      return;
+    }
+
+    const ownCodeFiles: FileNode[] = [];
+    for (const c of d.children) {
+      if (c.kind === "file" && classify(c.name).kind === "code") ownCodeFiles.push(c);
+    }
+    const ownBytes = ownCodeFiles.reduce((s, f) => s + f.bytes, 0);
+    const nonTrivial = ownCodeFiles.filter((f) => f.bytes > 80).length;
+    const thisIsRoom = !shouldAbsorb(
+      { codeBytes: ownBytes, nonTrivialFiles: nonTrivial, hasSubHallway: false },
+      minRoomBytes
+    );
+    if (thisIsRoom) {
+      const roomId = relativeId(rootPath, d.path);
+      for (const f of ownCodeFiles) map.set(f.path, roomId);
+    }
+
+    for (const c of d.children) {
+      if (c.kind !== "dir") continue;
+      visitDir(c);
+    }
+  }
+
+  visitDir(dir);
+  return map;
+}
+
 export function buildScene(rootPath: string, view: View, opts: BuildOptions): Scene {
   if (view !== "source") {
     throw new Error(`This frontend only supports view="source"; got "${view}"`);
@@ -31,8 +84,10 @@ export function buildScene(rootPath: string, view: View, opts: BuildOptions): Sc
   const tree = walk(rootPath);
   const deps = inspectDeps(rootPath);
   const kind = detectProjectKind(rootPath);
+  const roomMap = buildRoomMap(tree, rootPath, minRoomBytes);
+  const symIndex = buildSymbolIndex(rootPath, roomMap);
 
-  const rootHallway = buildHallway(tree, rootPath, deps, minRoomBytes);
+  const rootHallway = buildHallway(tree, rootPath, deps, minRoomBytes, symIndex);
 
   return {
     version: "1.0",
@@ -58,12 +113,13 @@ function buildHallway(
   dir: DirNode,
   rootPath: string,
   sharedDeps: ReturnType<typeof inspectDeps>,
-  minRoomBytes: number
+  minRoomBytes: number,
+  symIndex: SymbolIndex
 ): HallwayNode {
   const children: (RoomNode | SubHallwayNode)[] = [];
   for (const child of dir.children) {
     if (child.kind !== "dir") continue;
-    children.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes));
+    children.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes, symIndex));
   }
   return {
     kind: "hallway",
@@ -74,24 +130,16 @@ function buildHallway(
   };
 }
 
-/**
- * Recursively classify a directory and its descendants into a flat list of
- * rooms and sub-hallways (§5.1: "each subdirectory is independently classified";
- * §6.2 example shows descendants flattened into root hallway children).
- *
- * - Dispatcher dirs emit one sub-hallway and stop recursing into subdirs.
- * - Non-dispatcher dirs may emit a room for their own loose code (§5.1 step 3)
- *   AND recurse into their subdirs to collect deeper rooms/sub-hallways.
- */
 function collectNodes(
   dir: DirNode,
   rootPath: string,
   sharedDeps: ReturnType<typeof inspectDeps>,
-  minRoomBytes: number
+  minRoomBytes: number,
+  symIndex: SymbolIndex
 ): (RoomNode | SubHallwayNode)[] {
   const dispatcher = detectDispatcher(dir.path);
   if (dispatcher) {
-    return [buildSubHallway(dir, dispatcher, rootPath, sharedDeps, minRoomBytes)];
+    return [buildSubHallway(dir, dispatcher, rootPath, sharedDeps, minRoomBytes, symIndex)];
   }
 
   const out: (RoomNode | SubHallwayNode)[] = [];
@@ -101,12 +149,12 @@ function collectNodes(
   const nonTrivial = codeFiles.filter((f) => f.bytes > 80).length;
 
   if (!shouldAbsorb({ codeBytes, nonTrivialFiles: nonTrivial, hasSubHallway: false }, minRoomBytes)) {
-    out.push(buildRoom(dir, rootPath, sharedDeps));
+    out.push(buildRoom(dir, rootPath, sharedDeps, symIndex));
   }
 
   for (const child of dir.children) {
     if (child.kind !== "dir") continue;
-    out.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes));
+    out.push(...collectNodes(child, rootPath, sharedDeps, minRoomBytes, symIndex));
   }
 
   return out;
@@ -117,7 +165,8 @@ function buildSubHallway(
   dispatcher: NonNullable<ReturnType<typeof detectDispatcher>>,
   rootPath: string,
   sharedDeps: ReturnType<typeof inspectDeps>,
-  minRoomBytes: number
+  minRoomBytes: number,
+  symIndex: SymbolIndex
 ): SubHallwayNode {
   const rooms: RoomNode[] = [];
   for (const subdir of dir.children) {
@@ -150,7 +199,8 @@ function buildSubHallway(
 function buildRoom(
   dir: DirNode,
   rootPath: string,
-  sharedDeps: ReturnType<typeof inspectDeps>
+  sharedDeps: ReturnType<typeof inspectDeps>,
+  symIndex: SymbolIndex
 ): RoomNode {
   const codeFiles = collectCodeFiles(dir);
   const paintings: PaintingEntry[] = [];
@@ -161,9 +211,14 @@ function buildRoom(
       paintings.push({ id: c.name, category: klass.category, bytes: c.bytes });
     }
   }
+
   const functions: FunctionEntry[] = [];
+  const seenCanonicals = new Set<string>();
   const usedDepNames = new Set<string>();
+  const roomId = relativeId(rootPath, dir.path);
   const parsed = parseImports(codeFiles.map((f) => f.path));
+
+  // Native functions: this room's own exports.
   for (const p of parsed) {
     for (const imp of p.imports) {
       if (imp.kind !== "external") continue;
@@ -171,21 +226,57 @@ function buildRoom(
       if (pkg) usedDepNames.add(pkg);
     }
     for (const name of p.exports) {
+      const c = `${relativeId(rootPath, p.file)}::${name}`;
+      if (seenCanonicals.has(c)) continue;
+      seenCanonicals.add(c);
+      const consumers = symIndex.canonicalToConsumers.get(c);
+      const called =
+        (consumers !== undefined && consumers.size > 0) ||
+        symIndex.entryPoints.has(c);
       functions.push({
         id: name,
-        canonical: `${relativeId(rootPath, p.file)}::${name}`,
-        bytes: Math.ceil(
-          (codeFiles.find((f) => f.path === p.file)?.bytes ?? 0) /
-            Math.max(1, p.exports.length)
-        ),
-        called: true,
+        canonical: c,
+        bytes: symIndex.canonicalToBytes.get(c) ?? 0,
+        called,
       });
     }
   }
-  const roomDeps = sharedDeps.filter((d) => usedDepNames.has(d.id));
+
+  // Imported functions: shared-utility duplication (§3.4/§5.6).
+  // For every local import, find any canonical matching `<file>::<name>` whose
+  // consumer set includes this room, and emit it as a FunctionEntry here too.
+  for (const p of parsed) {
+    for (const imp of p.imports) {
+      if (imp.kind !== "local") continue;
+      for (const name of imp.names) {
+        if (name === "*" || name === "default") continue;
+        for (const [c, consumers] of symIndex.canonicalToConsumers) {
+          if (!c.endsWith(`::${name}`)) continue;
+          if (!consumers.has(roomId)) continue;
+          if (seenCanonicals.has(c)) continue;
+          seenCanonicals.add(c);
+          functions.push({
+            id: name,
+            canonical: c,
+            bytes: symIndex.canonicalToBytes.get(c) ?? 0,
+            called: true,
+          });
+        }
+      }
+    }
+  }
+
+  // Per-room DepEntry: used_exports comes from the symbol index.
+  const roomDeps = sharedDeps
+    .filter((d) => usedDepNames.has(d.id))
+    .map((d) => ({
+      ...d,
+      used_exports: symIndex.packageUsedSymbols.get(roomId)?.get(d.id)?.size ?? null,
+    }));
+
   return {
     kind: "room",
-    id: relativeId(rootPath, dir.path),
+    id: roomId,
     label: dir.name,
     traits_hash_input: dir.name,
     code_bytes: codeFiles.reduce((s, f) => s + f.bytes, 0),
@@ -195,11 +286,6 @@ function buildRoom(
   };
 }
 
-/**
- * Map an external import specifier to the package name used as key in
- * package.json. Scoped packages keep `@scope/name`; unscoped keep the
- * first path segment. `node:*` and local paths return null.
- */
 function externalSpecifierToPackageName(specifier: string): string | null {
   if (specifier.startsWith("node:")) return null;
   if (specifier.startsWith(".") || specifier.startsWith("/")) return null;
