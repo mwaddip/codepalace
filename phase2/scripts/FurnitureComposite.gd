@@ -149,6 +149,7 @@ const CHAIR_UNDER_TABLE_HEIGHT_FACTOR: float = 1.33
 const CHAIR_HOST_ITEMS := [
     "desk", "regular-table", "dinner-table", "palace-long-table"
 ]
+const DEFAULT_FRONT_U_GAP: float = 0.5
 
 # Composite unit. Anchor at origin; satellites positioned per ALLOC slot
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
@@ -230,7 +231,7 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
             var si: int = sat_indices[i]
             var slot: Dictionary = slots_arr[i]
             var offset_yaw: Array = _floor_slot_offset_yaw(
-                slot.side, i, to_place, anchor_dims, sat_dims[si], sat_type)
+                slot.side, i, to_place, anchor_dims, sat_dims[si], sat_type, tuning)
             var local_offset: Vector3 = offset_yaw[0]
             var local_yaw: float = offset_yaw[1]
             members.append(_member_dict(
@@ -279,7 +280,8 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
 # center_u. front_u / center_u implemented in later tasks.
 static func _floor_slot_offset_yaw(
     side: String, slot_index: int, total_slots: int,
-    anchor_dims: Vector3, satellite_dims: Vector3, satellite_type: String
+    anchor_dims: Vector3, satellite_dims: Vector3, satellite_type: String,
+    tuning: Dictionary
 ) -> Array:
     var offset: Vector3 = Vector3.ZERO
     var yaw: float = 0.0
@@ -318,7 +320,22 @@ static func _floor_slot_offset_yaw(
             if satellite_type != "dining-chair":
                 cx2 -= sat_fp_x / 2.0
             offset = Vector3(cx2, 0.0, fz2)
+        "front_u":
+            # Armchair flanking couch on the +Z side, at ±anchor_x/2.
+            # slot 0 = left (-X), yaw 90 (faces +X toward centerline).
+            # slot 1 = right (+X), yaw 270 (faces -X toward centerline).
+            var front_u_gap: float = float(tuning.get("front_u_gap", DEFAULT_FRONT_U_GAP))
+            var sat_depth_after_rotation: float = satellite_dims.x  # yaw 90/270 → depth was x
+            var ofz: float = anchor_z / 2.0 + front_u_gap + sat_depth_after_rotation / 2.0
+            var ofx: float
+            if slot_index == 0:
+                ofx = -anchor_x / 2.0
+                yaw = 90.0
+            else:
+                ofx = anchor_x / 2.0
+                yaw = 270.0
+            offset = Vector3(ofx, 0.0, ofz)
         _:
-            # front_u, center_u — implemented in later tasks.
+            # center_u — implemented in later task.
             pass
     return [offset, yaw]

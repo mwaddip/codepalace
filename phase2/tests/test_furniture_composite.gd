@@ -176,6 +176,36 @@ func test_compose_composite_single_bed_nightstand_flush_and_rescale():
     assert_almost_eq(ns_m.dims.y, target_ns_y, 0.01,
         "nightstand y rescaled so its top meets bed mattress top")
 
+func test_compose_composite_couch_u_set_two_armchairs():
+    var couch := _member("kin::sofa", "couch", 5000, true, "Seating", "big")
+    var a1 := _member("kin::a1", "armchair", 400, true, "Seating", "small")
+    var a2 := _member("kin::a2", "armchair", 400, true, "Seating", "small")
+    var group := _composite_group(couch, [a1, a2])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 3)
+    var couch_m: Dictionary = unit.members[0]
+    # Both armchairs should sit on the +Z side of the couch (front_u),
+    # flanking on ±X near the couch's short ends, facing inward.
+    var arm_members := [unit.members[1], unit.members[2]]
+    var left_found := false
+    var right_found := false
+    for a in arm_members:
+        assert_eq(a.item_name, "armchair")
+        assert_true(a.local_offset.z > 0.0, "armchair in front of couch (+Z)")
+        if a.local_offset.x < 0.0:
+            left_found = true
+            assert_almost_eq(a.local_yaw, 90.0, 0.01,
+                "left armchair faces +X toward U centerline")
+        if a.local_offset.x > 0.0:
+            right_found = true
+            assert_almost_eq(a.local_yaw, 270.0, 0.01,
+                "right armchair faces -X toward U centerline")
+    assert_true(left_found and right_found,
+        "couch U-set has one left armchair and one right armchair")
+    # Bbox extends on +Z side to cover armchairs.
+    assert_true(unit.bbox.y > couch_m.dims.z,
+        "composite bbox extends beyond couch depth on Z axis")
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
