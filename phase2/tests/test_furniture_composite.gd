@@ -91,6 +91,51 @@ func test_compose_composite_anchor_only_baseline():
     assert_eq(unit.members[0].composite_id, "composite:kin::tbl")
     assert_false(unit.dropped)
 
+func test_compose_composite_dinner_table_with_long_side_chairs():
+    var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
+    var c1 := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
+    var c2 := _member("kin::ch2", "dining-chair", 100, true, "Seating", "small")
+    var c3 := _member("kin::ch3", "dining-chair", 100, true, "Seating", "small")
+    var c4 := _member("kin::ch4", "dining-chair", 100, true, "Seating", "small")
+    var group := _composite_group(anchor, [c1, c2, c3, c4])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    # Dinner-table ALLOC has 4 long-side chair slots (2 long_a, 2 long_b) +
+    # 2 short-end chair slots; short slots handled in next task. With 4
+    # chairs available, long slots fill first — all 4 chairs should be
+    # placed on long_a/long_b.
+    assert_eq(unit.members.size(), 5)
+    # Anchor at origin.
+    assert_eq(unit.members[0].role, "anchor")
+    assert_eq(unit.members[0].local_offset, Vector3.ZERO)
+    # All 4 chairs satellites.
+    var chair_yaws: Array = []
+    for i in range(1, 5):
+        assert_eq(unit.members[i].role, "satellite")
+        assert_eq(unit.members[i].item_name, "dining-chair")
+        chair_yaws.append(unit.members[i].local_yaw)
+        # Chair Z offset is at ±anchor.dims.z/2 (long_a or long_b side).
+        var off_z: float = unit.members[i].local_offset.z
+        assert_true(abs(abs(off_z) - unit.members[0].dims.z / 2.0) < 0.5,
+            "chair %d local z offset %f is on long side of anchor" % [i, off_z])
+    # long_a yaw = 180, long_b yaw = 0. Exactly 2 of each expected.
+    var n_long_a := 0; var n_long_b := 0
+    for y in chair_yaws:
+        if abs(y - 180.0) < 0.01: n_long_a += 1
+        if abs(y - 0.0) < 0.01: n_long_b += 1
+    assert_eq(n_long_a, 2, "2 chairs on long_a (yaw 180)")
+    assert_eq(n_long_b, 2, "2 chairs on long_b (yaw 0)")
+
+func test_compose_composite_chair_rescales_to_anchor_height():
+    var anchor := _member("kin::desk", "desk", 5000, true, "Surface", "big")
+    var chair := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
+    var group := _composite_group(anchor, [chair])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 2)
+    var anchor_m: Dictionary = unit.members[0]
+    var chair_m: Dictionary = unit.members[1]
+    assert_almost_eq(chair_m.dims.y, 1.33 * anchor_m.dims.y, 0.001,
+        "chair y rescaled to 1.33x anchor y per spec §5.2")
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")

@@ -144,6 +144,12 @@ static func compose_cluster(group: Dictionary, bpv: float, tuning: Dictionary) -
         "dropped":          false,
     }
 
+const CHAIR_MARGIN: float = 0.15
+const CHAIR_UNDER_TABLE_HEIGHT_FACTOR: float = 1.33
+const CHAIR_HOST_ITEMS := [
+    "desk", "regular-table", "dinner-table", "palace-long-table"
+]
+
 # Composite unit. Anchor at origin; satellites positioned per ALLOC slot
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
 # and chair-to-anchor rescales applied to member dims.
@@ -152,7 +158,6 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
     var satellites: Array = group.satellites
     var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
 
-    # Small-tier reference volume — mirrors FurnitureLayout.layout_room.
     var small_byte_total: float = 0.0
     var small_byte_count: int = 0
     if anchor.get("tier", "big") == "small":
@@ -162,16 +167,93 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
             small_byte_total += float(s.bytes); small_byte_count += 1
     var stbv: float = (small_byte_total / float(max(small_byte_count, 1))) * 0.5 / bpv
 
-    # Anchor dims.
     var anchor_dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
         float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
         anchor.get("tier", "big"), stsv, stbv)
 
+    # Per-satellite dims.
+    var sat_dims: Array = []
+    for s in satellites:
+        var d: Vector3 = _FurnitureLayout.compute_dims_tiered(
+            float(s.bytes), s.item_name, bpv, float(s.size_modulation),
+            s.get("tier", "big"), stsv, stbv)
+        sat_dims.append(d)
+
+    # Chair-under-table rescale: chair dims.y = 1.33 * anchor.dims.y.
+    if anchor.item_name in CHAIR_HOST_ITEMS:
+        for si in range(satellites.size()):
+            if satellites[si].item_name != "dining-chair":
+                continue
+            var target_y: float = CHAIR_UNDER_TABLE_HEIGHT_FACTOR * anchor_dims.y
+            var scale: float = target_y / max(sat_dims[si].y, 0.001)
+            sat_dims[si] = sat_dims[si] * scale
+
     var composite_id: String = "composite:" + anchor.canonical
     var members: Array = [_member_dict(anchor, anchor_dims, Vector3.ZERO, 0.0, "anchor", "floor", composite_id)]
 
-    # Satellite slots handled in subsequent tasks; for now return anchor-only.
-    var bbox := Vector2(anchor_dims.x, anchor_dims.z)
+    var alloc: Dictionary = _FurnitureLayout._COMPOSITE_SIDE_ALLOC.get(anchor.item_name, {})
+    var floor_slots: Array = alloc.get("floor_slots", [])
+
+    # Group floor slots by (side, satellite_type) for even distribution along a side.
+    var slots_by_side_type: Dictionary = {}
+    for slot in floor_slots:
+        var key: String = "%s|%s" % [slot.side, slot.satellite_type]
+        if not slots_by_side_type.has(key):
+            slots_by_side_type[key] = []
+        slots_by_side_type[key].append(slot)
+
+    # Assign satellites to slots greedily.
+    var emitted_satellite_indices: Dictionary = {}
+    for key in slots_by_side_type:
+        var slots_arr: Array = slots_by_side_type[key]
+        var first: Dictionary = slots_arr[0]
+        var sat_type: String = first.satellite_type
+
+        # Collect unemitted satellite indices of matching type.
+        var sat_indices: Array = []
+        for si in range(satellites.size()):
+            if emitted_satellite_indices.has(si): continue
+            if satellites[si].item_name != sat_type: continue
+            sat_indices.append(si)
+        if sat_indices.is_empty(): continue
+
+        var to_place: int = min(slots_arr.size(), sat_indices.size())
+        for i in range(to_place):
+            var si: int = sat_indices[i]
+            var slot: Dictionary = slots_arr[i]
+            var offset_yaw: Array = _floor_slot_offset_yaw(
+                slot.side, i, to_place, anchor_dims, sat_dims[si], sat_type)
+            var local_offset: Vector3 = offset_yaw[0]
+            var local_yaw: float = offset_yaw[1]
+            members.append(_member_dict(
+                satellites[si], sat_dims[si], local_offset, local_yaw,
+                "satellite", "floor", composite_id))
+            emitted_satellite_indices[si] = true
+
+    # Compute bbox covering all floor members.
+    var bbox_min_x: float = -anchor_dims.x / 2.0
+    var bbox_max_x: float =  anchor_dims.x / 2.0
+    var bbox_min_z: float = -anchor_dims.z / 2.0
+    var bbox_max_z: float =  anchor_dims.z / 2.0
+    for m in members:
+        if m.role == "anchor": continue
+        var mx: float = m.local_offset.x
+        var mz: float = m.local_offset.z
+        var mdx: float = m.dims.x
+        var mdz: float = m.dims.z
+        # Axis-aligned footprint depends on local_yaw (0/90/180/270).
+        var fp_x: float
+        var fp_z: float
+        if int(m.local_yaw) % 180 == 0:
+            fp_x = mdx; fp_z = mdz
+        else:
+            fp_x = mdz; fp_z = mdx
+        bbox_min_x = min(bbox_min_x, mx - fp_x / 2.0)
+        bbox_max_x = max(bbox_max_x, mx + fp_x / 2.0)
+        bbox_min_z = min(bbox_min_z, mz - fp_z / 2.0)
+        bbox_max_z = max(bbox_max_z, mz + fp_z / 2.0)
+
+    var bbox := Vector2(bbox_max_x - bbox_min_x, bbox_max_z - bbox_min_z)
 
     return {
         "root_position":    Vector3.ZERO,
@@ -182,3 +264,34 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
         "strategy":         "",
         "dropped":          false,
     }
+
+# Computes (local_offset, local_yaw) for a floor-slot satellite in
+# composite-local frame (anchor centre at origin, anchor aligned with +Z front).
+# Side enum: long_a (+Z), long_b (-Z), short_1 (+X), short_2 (-X), front_u,
+# center_u. front_u / center_u implemented in later tasks.
+static func _floor_slot_offset_yaw(
+    side: String, slot_index: int, total_slots: int,
+    anchor_dims: Vector3, satellite_dims: Vector3, satellite_type: String
+) -> Array:
+    # For long_a / long_b, chairs straddle the anchor edge (chair-back under table).
+    # For other satellite types (nightstand, side-table, etc.), non-chair flush is
+    # applied in later tasks. This task handles chairs on long sides only.
+    var offset: Vector3 = Vector3.ZERO
+    var yaw: float = 0.0
+    var anchor_x: float = anchor_dims.x
+    var anchor_z: float = anchor_dims.z
+    match side:
+        "long_a":
+            # +Z side of anchor. Chair faces -Z (yaw = 180).
+            var fx: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_x - anchor_x / 2.0
+            offset = Vector3(fx, 0.0, anchor_z / 2.0)
+            yaw = 180.0
+        "long_b":
+            # -Z side of anchor. Chair faces +Z (yaw = 0).
+            var fx2: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_x - anchor_x / 2.0
+            offset = Vector3(fx2, 0.0, -anchor_z / 2.0)
+            yaw = 0.0
+        _:
+            # short_1, short_2, front_u, center_u — implemented in later tasks.
+            pass
+    return [offset, yaw]
