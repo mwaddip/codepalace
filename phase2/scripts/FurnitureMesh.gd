@@ -26,6 +26,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "dining-chair": return _build_dining_chair(dims, traits)
         "couch": return _build_couch(dims, traits)
         "single-bed": return _build_single_bed(dims, traits)
+        "twin-bed": return _build_twin_bed(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
@@ -176,6 +177,10 @@ static func _build_single_bed(dims: Vector3, traits: Dictionary) -> Node3D:
         accent, mat))
 
     return root
+
+static func _build_twin_bed(dims: Vector3, traits: Dictionary) -> Node3D:
+    # Same composition as single-bed; aspect differs via FurnitureLayout.ASPECTS.
+    return _build_single_bed(dims, traits)
 
 # === Builders: Surface ===
 
