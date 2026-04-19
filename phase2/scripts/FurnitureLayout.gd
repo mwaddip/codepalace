@@ -317,7 +317,7 @@ const _WALL_AFFINITY := {
 
 # Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
 # Values expressed in real-world metres; only ratios matter since
-# `_compute_dims_tiered` normalises the product at build time. Doorway
+# `compute_dims_tiered` normalises the product at build time. Doorway
 # reference: DOOR_H=6.4 scene units = 2.40 m, so 1 scene unit ≈ 0.375 m.
 # Heights are real — e.g. dining-chair y=1.00 means a 1 m tall chair; chair
 # seat (0.53 × y) lands below dining-table top (0.75) with legroom between.
@@ -381,7 +381,7 @@ static func _seeds_from_canonical(canonical: String) -> Array:
 # Tier-aware dims. Big-tier sizes remain byte-driven (legacy behavior).
 # Small-tier sizes lerp between a uniform scene-wide base volume and byte-driven
 # via stsv ∈ [0, 1]. stsv=0 → all small items same size; stsv=1 → byte-driven.
-static func _compute_dims_tiered(
+static func compute_dims_tiered(
     bytes: float, item_name: String, bpv: float, size_modulation: float,
     tier: String, stsv: float, stbv: float
 ) -> Vector3:
@@ -553,7 +553,7 @@ static func _place_cluster_satellite(
     room_h: float, room_dims: Vector2, stsv: float, stbv: float
 ) -> void:
     var canonical: String = m.canonical
-    var dims = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+    var dims = compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
         m.get("tier", "big"), stsv, stbv)
     if dims.y > room_h - 0.4:
         var new_h = room_h - 0.4
@@ -614,7 +614,7 @@ static func _place_scatter(
     forbidden: Array, room_h: float, room_dims: Vector2, stsv: float, stbv: float
 ) -> void:
     var canonical: String = m.canonical
-    var dims = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+    var dims = compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
         m.get("tier", "big"), stsv, stbv)
     if dims.y > room_h - 0.4:
         var new_h = room_h - 0.4
@@ -696,7 +696,7 @@ static func _place_composite(
     var anchor: Dictionary = g.anchor
     var satellites: Array = g.satellites
 
-    var anchor_dims: Vector3 = _compute_dims_tiered(
+    var anchor_dims: Vector3 = compute_dims_tiered(
         float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
         anchor.get("tier", "big"), stsv, stbv
     )
@@ -706,7 +706,7 @@ static func _place_composite(
     # Per-satellite dims (before yaw).
     var sat_dims: Array = []
     for s in satellites:
-        var d: Vector3 = _compute_dims_tiered(float(s.bytes), s.item_name, bpv, float(s.size_modulation),
+        var d: Vector3 = compute_dims_tiered(float(s.bytes), s.item_name, bpv, float(s.size_modulation),
             s.get("tier", "big"), stsv, stbv)
         if d.y > room_h - 0.4:
             d.y = room_h - 0.4
@@ -937,7 +937,7 @@ static func _place_plant(
         return
     var table_idx: int = unclaimed_tables.pop_front()
     var table: Dictionary = entries[table_idx]
-    var raw_dims: Vector3 = _compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
+    var raw_dims: Vector3 = compute_dims_tiered(float(m.bytes), m.item_name, bpv, float(m.size_modulation),
         m.get("tier", "big"), stsv, stbv)
     var max_w: float = table.footprint.x * 0.45
     var max_d: float = table.footprint.y * 0.45
