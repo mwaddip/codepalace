@@ -36,6 +36,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "bookshelf": return _build_bookshelf(dims, traits)
         "book-stack": return _build_book_stack(dims, traits)
         "magazine-stack": return _build_magazine_stack(dims, traits)
+        "nightstand": return _build_nightstand(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
@@ -384,6 +385,46 @@ static func _build_magazine_stack(dims: Vector3, traits: Dictionary) -> Node3D:
             Vector3(mag_w, mag_h, mag_d),
             Vector3(dims.x / 2.0, i * mag_h + mag_h / 2.0, dims.z / 2.0),
             colors[i], mat))
+
+    return root
+
+static func _build_nightstand(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # 4 legs (accent) — taller than dining-chair legs, carry the top
+    var leg_w := 0.1 * dims.x
+    var leg_d := 0.1 * dims.z
+    var leg_h := 0.9 * dims.y
+    var inset_x := 0.05 * dims.x
+    var inset_z := 0.05 * dims.z
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    # Top (primary) — slab resting on legs
+    var top_w := 0.95 * dims.x
+    var top_h := 0.08 * dims.y
+    var top_d := 0.95 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(top_w, top_h, top_d),
+        Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Drawer face (primary) — thin panel between the front legs
+    var drawer_w := 0.85 * dims.x
+    var drawer_h := 0.5 * dims.y
+    var drawer_d := 0.08 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(drawer_w, drawer_h, drawer_d),
+        Vector3(dims.x / 2.0, 0.35 * dims.y, dims.z - drawer_d / 2.0),
+        primary, mat))
 
     return root
 
