@@ -27,6 +27,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "dinner-table": return _build_dinner_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
+        "mannequin": return _build_mannequin(dims, traits)
         _:
             return _build_placeholder(dims, traits)
 
@@ -184,6 +185,57 @@ static func _build_lamp(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_box_primitive(
         Vector3(shade_w, shade_h, shade_d),
         Vector3(dims.x / 2.0, base_h + stem_height + shade_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_mannequin(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Base plate (accent) — short wide slab
+    var base_w := 0.6 * dims.x
+    var base_h := 0.03 * dims.y
+    var base_d := 0.6 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(base_w, base_h, base_d),
+        Vector3(dims.x / 2.0, base_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Two legs (primary)
+    var leg_w := 0.15 * dims.x
+    var leg_h := 0.42 * dims.y
+    var leg_d := 0.15 * dims.z
+    var leg_y := base_h + leg_h / 2.0
+    var leg_left_x := dims.x / 2.0 - 0.1 * dims.x
+    var leg_right_x := dims.x / 2.0 + 0.1 * dims.x
+    root.add_child(_make_box_primitive(
+        Vector3(leg_w, leg_h, leg_d),
+        Vector3(leg_left_x, leg_y, dims.z / 2.0),
+        primary, mat))
+    root.add_child(_make_box_primitive(
+        Vector3(leg_w, leg_h, leg_d),
+        Vector3(leg_right_x, leg_y, dims.z / 2.0),
+        primary, mat))
+
+    # Torso (primary)
+    var torso_w := 0.4 * dims.x
+    var torso_h := 0.3 * dims.y
+    var torso_d := 0.2 * dims.z
+    var torso_y := base_h + leg_h + torso_h / 2.0
+    root.add_child(_make_box_primitive(
+        Vector3(torso_w, torso_h, torso_d),
+        Vector3(dims.x / 2.0, torso_y, dims.z / 2.0),
+        primary, mat))
+
+    # Head (primary) — sphere, radius clamped to fit shoulders
+    var head_radius: float = min(0.08 * dims.y, 0.4 * min(dims.x, dims.z))
+    var head_y := base_h + leg_h + torso_h + head_radius
+    root.add_child(_make_sphere_primitive(
+        head_radius,
+        Vector3(dims.x / 2.0, head_y, dims.z / 2.0),
         primary, mat))
 
     return root

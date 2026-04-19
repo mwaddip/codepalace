@@ -176,6 +176,23 @@ func test_build_lamp_root_name():
     assert_eq(n.name, "Furniture_lamp")
     n.queue_free()
 
+func test_build_mannequin_primitive_count():
+    var dims = Vector3(0.5, 4.0, 0.5)
+    var n = FurnitureMesh.build("mannequin", dims, _traits("Accent", "pristine", "mannequin"))
+    assert_eq(_primitive_count(n), 5, "mannequin should emit 5 primitives (base + 2 legs + torso + head)")
+    n.queue_free()
+
+func test_build_mannequin_fits_dims():
+    var dims = Vector3(0.5, 4.0, 0.5)
+    var n = FurnitureMesh.build("mannequin", dims, _traits("Accent", "pristine", "mannequin"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_mannequin_root_name():
+    var n = FurnitureMesh.build("mannequin", Vector3(0.5, 4.0, 0.5), _traits("Accent", "pristine", "mannequin"))
+    assert_eq(n.name, "Furniture_mannequin")
+    n.queue_free()
+
 func test_build_dims_match_bounding_prism():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
