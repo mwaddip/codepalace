@@ -125,6 +125,23 @@ func test_build_dining_chair_root_name():
     assert_eq(n.name, "Furniture_dining-chair")
     n.queue_free()
 
+func test_build_dinner_table_primitive_count():
+    var dims = Vector3(2.5, 0.4, 1.1)
+    var n = FurnitureMesh.build("dinner-table", dims, _traits("Surface", "pristine", "dinner-table"))
+    assert_eq(_primitive_count(n), 5, "dinner-table should emit 5 primitives (4 legs + top)")
+    n.queue_free()
+
+func test_build_dinner_table_fits_dims():
+    var dims = Vector3(2.5, 0.4, 1.1)
+    var n = FurnitureMesh.build("dinner-table", dims, _traits("Surface", "pristine", "dinner-table"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_dinner_table_root_name():
+    var n = FurnitureMesh.build("dinner-table", Vector3(2.5, 0.4, 1.1), _traits("Surface", "pristine", "dinner-table"))
+    assert_eq(n.name, "Furniture_dinner-table")
+    n.queue_free()
+
 func test_build_dims_match_bounding_prism():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))

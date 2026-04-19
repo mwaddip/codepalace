@@ -24,6 +24,7 @@ static func build_placeholder(item_name: String, dims: Vector3, traits: Dictiona
 static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
     match item_name:
         "dining-chair": return _build_dining_chair(dims, traits)
+        "dinner-table": return _build_dinner_table(dims, traits)
         _:
             return _build_placeholder(dims, traits)
 
@@ -67,6 +68,40 @@ static func _build_dining_chair(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_box_primitive(
         Vector3(back_w, back_h, back_d),
         Vector3(dims.x / 2.0, leg_h + seat_h + back_h / 2.0, back_d / 2.0),
+        primary, mat))
+
+    return root
+
+# === Builders: Surface ===
+
+static func _build_dinner_table(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    var leg_w := 0.07 * dims.x
+    var leg_d := 0.07 * dims.z
+    var leg_h := 0.92 * dims.y
+    var inset_x := 0.05 * dims.x
+    var inset_z := 0.05 * dims.z
+
+    # 4 legs (accent)
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    # Top (primary)
+    var top_w := 0.95 * dims.x
+    var top_h := 0.08 * dims.y
+    var top_d := 0.95 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(top_w, top_h, top_d),
+        Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
         primary, mat))
 
     return root
