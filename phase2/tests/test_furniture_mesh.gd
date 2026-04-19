@@ -227,14 +227,23 @@ func test_build_couch_root_name():
     assert_eq(n.name, "Furniture_couch")
     n.queue_free()
 
-func test_build_dims_match_bounding_prism():
+func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
+    assert_true(_all_aabbs_fit_dims(n, dims), "all couch primitives must fit within dims envelope")
+    n.queue_free()
+
+func test_build_unknown_item_falls_through_to_placeholder():
+    # Items not registered in the dispatcher hit _build_placeholder, which emits
+    # a single Body-named MeshInstance3D matching dims exactly.
+    var dims = Vector3(1.0, 1.3, 1.1)
+    var n = FurnitureMesh.build("armchair", dims, _traits("Seating", "pristine", "armchair"))
     var body: MeshInstance3D = null
     for c in n.get_children():
         if c is MeshInstance3D and c.name == "Body":
-            body = c; break
-    assert_not_null(body, "expected MeshInstance3D named Body")
+            body = c
+            break
+    assert_not_null(body, "placeholder fallback should produce a MeshInstance3D named Body")
     var bm := body.mesh as BoxMesh
     assert_not_null(bm)
     assert_almost_eq(bm.size.x, dims.x, 0.01)
