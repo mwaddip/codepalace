@@ -71,4 +71,4 @@ Two separate tools:
 
 The scene path is a `const` in `phase2/scripts/PalaceRenderer.gd`. The `CODEPALACE_SCENE` environment variable overrides it — this is how `bin/codepalace` points the renderer at a user scene without editing code.
 
-Design and architecture docs live under `docs/superpowers/specs/` and `docs/superpowers/plans/`. See also [CLAUDE.md](CLAUDE.md) for the project's vision and constraints, and [SESSION_CONTEXT.md](SESSION_CONTEXT.md) for the current state of work.
+See [CLAUDE.md](CLAUDE.md) for the project's vision, metaphor, and constraints (notably: no WASM in shipped artifacts — it would defeat the point).

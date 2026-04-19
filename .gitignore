@@ -1,3 +1,11 @@
 .superpowers/
 node_modules/
 phase2/data/user-scene.json
+
+# Local-only session notes / process documents.
+# Project source of truth lives in README.md, CLAUDE.md, and module READMEs.
+docs/superpowers/
+HANDOFF.md
+SESSION_CONTEXT.md
+OVERNIGHT_REPORT.md
+phase1/PHASE1_VERIFICATION.md
