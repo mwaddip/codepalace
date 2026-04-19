@@ -508,6 +508,15 @@ static func _place_cluster(
             s, bpv, anchor_cx, anchor_cz, bias_radius, bias_strength,
             entries, unclaimed_tables, forbidden, room_h, room_dims, stsv, stbv
         )
+        # Height alignment for nightstands paired with beds — applies when the
+        # group was composited but fell back to cluster (composite bbox
+        # couldn't fit the room), or when grouping itself chose cluster tier.
+        if (g.anchor.item_name == "single-bed" or g.anchor.item_name == "twin-bed") \
+                and s.item_name == "nightstand":
+            if not entries.is_empty() and entries[-1].get("canonical", "") == s.canonical:
+                var target_y: float = 0.8 * anchor_entry.dims.y / 0.98
+                entries[-1]["dims"] = Vector3(
+                    entries[-1].dims.x, target_y, entries[-1].dims.z)
 
 static func _place_cluster_satellite(
     m: Dictionary, bpv: float, anchor_cx: float, anchor_cz: float,

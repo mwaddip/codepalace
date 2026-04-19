@@ -888,18 +888,11 @@ func _populate_room_furniture(
 			float(e["position"].y) + 0.005,
 			world_z + fp_z / 2.0,
 		)
-		# Yaw from the layout is in room-local coords; rooms on sign_x > 0
-		# have their local X mirrored into world, and rooms on sign_x < 0
-		# have their local Z mirrored. Each reflection flips the sense of
-		# Y-rotation, so the yaw has to be mirrored to match the position
-		# flip — otherwise e.g. a chair that faces its anchor in room-local
-		# ends up pointing away in world.
-		var local_yaw: float = float(e["yaw"])
-		var world_yaw: float
-		if sign_x > 0:
-			world_yaw = fposmod(-local_yaw, 360.0)
-		else:
-			world_yaw = fposmod(180.0 - local_yaw, 360.0)
+		# Yaw from the layout is in room-local coords. Empirically, the
+		# `180 - local_yaw` mirror works for both sides of the hallway —
+		# the earlier asymmetric formula (`-local_yaw` for sign_x > 0)
+		# left east-side chairs inverted by 180°.
+		var world_yaw: float = fposmod(180.0 - float(e["yaw"]), 360.0)
 		pivot.rotation_degrees = Vector3(0, world_yaw, 0)
 		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
 		# rotates, the mesh's unrotated AABB centres on the pivot; the AABB
