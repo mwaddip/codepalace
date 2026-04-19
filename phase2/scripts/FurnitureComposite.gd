@@ -264,6 +264,45 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
                 "satellite", "tabletop", composite_id))
             emitted_satellite_indices[si] = true
 
+    # Nested tabletop filling — Surface-family floor satellites with their
+    # own tabletop_slots in ALLOC get their tabletop slots filled one level deep.
+    # We walk members collected so far; new members appended during iteration
+    # don't recurse (depth 1).
+    var frozen_members_count: int = members.size()
+    for mi in range(1, frozen_members_count):  # skip anchor at 0
+        var sat_member: Dictionary = members[mi]
+        if sat_member.vertical != "floor": continue
+        if sat_member.family != "Surface": continue
+        if not _FurnitureLayout._COMPOSITE_SIDE_ALLOC.has(sat_member.item_name): continue
+        var sat_alloc: Dictionary = _FurnitureLayout._COMPOSITE_SIDE_ALLOC[sat_member.item_name]
+        var sat_tabletop_slots: Array = sat_alloc.get("tabletop_slots", [])
+        for ts in sat_tabletop_slots:
+            var pool_type: String = ts.satellite_type
+            var max_n: int = int(ts.max_count)
+            var candidates: Array = []
+            for si in range(satellites.size()):
+                if emitted_satellite_indices.has(si): continue
+                if pool_type != "any" and satellites[si].item_name != pool_type: continue
+                candidates.append(si)
+            if candidates.is_empty(): continue
+            var n_to_place: int = min(candidates.size(), max_n)
+            for i in range(n_to_place):
+                var si: int = candidates[i]
+                var sub_off: Vector3 = _tabletop_slot_offset(
+                    ts.axis, i, n_to_place,
+                    sat_member.dims, sat_dims[si])
+                # Compose-local position = satellite's composite-local offset
+                # + sub_off relative to satellite's own origin.
+                var nested_offset := Vector3(
+                    sat_member.local_offset.x + sub_off.x,
+                    sub_off.y,     # tabletop y is satellite.dims.y (absolute)
+                    sat_member.local_offset.z + sub_off.z,
+                )
+                members.append(_member_dict(
+                    satellites[si], sat_dims[si], nested_offset, 0.0,
+                    "satellite", "tabletop", composite_id))
+                emitted_satellite_indices[si] = true
+
     # Compute bbox covering all floor members.
     var bbox_min_x: float = -anchor_dims.x / 2.0
     var bbox_max_x: float =  anchor_dims.x / 2.0

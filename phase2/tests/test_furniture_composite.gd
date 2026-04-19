@@ -253,6 +253,32 @@ func test_compose_composite_palace_table_with_tabletop_plants():
         # Centered on Z.
         assert_almost_eq(p.local_offset.z, 0.0, 0.01)
 
+func test_compose_composite_plant_on_coffee_table_in_couch_u_set():
+    # Couch U-set includes a coffee-table; plant file-kin with the couch also
+    # lands on the coffee-table's tabletop_slot via nested filling.
+    var couch := _member("kin::sofa", "couch", 5000, true, "Seating", "big")
+    var a1 := _member("kin::a1", "armchair", 400, true, "Seating", "small")
+    var a2 := _member("kin::a2", "armchair", 400, true, "Seating", "small")
+    var ct := _member("kin::ct", "coffee-table", 1500, true, "Surface", "big")
+    var plant := _member("kin::p", "plant-pot", 100, true, "Accent", "small")
+    var group := _composite_group(couch, [a1, a2, ct, plant])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 5, "couch + 2 armchairs + coffee-table + plant on coffee-table")
+    # Find the plant.
+    var plant_m: Dictionary = {}
+    var ct_m: Dictionary = {}
+    for m in unit.members:
+        if m.item_name == "plant-pot": plant_m = m
+        if m.item_name == "coffee-table": ct_m = m
+    assert_false(plant_m.is_empty())
+    assert_false(ct_m.is_empty())
+    assert_eq(plant_m.vertical, "tabletop")
+    # Plant Y is coffee-table.dims.y (not couch.dims.y).
+    assert_almost_eq(plant_m.local_offset.y, ct_m.dims.y, 0.001)
+    # Plant XZ centered on coffee-table XZ.
+    assert_almost_eq(plant_m.local_offset.x, ct_m.local_offset.x, 0.01)
+    assert_almost_eq(plant_m.local_offset.z, ct_m.local_offset.z, 0.01)
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
