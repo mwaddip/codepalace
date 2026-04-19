@@ -337,3 +337,55 @@ func test_coffee_table_is_satellite_of_couch():
     assert_true(FurnitureGrouping.HOST_WHITELIST.has("coffee-table"))
     assert_true(FurnitureGrouping.HOST_WHITELIST["coffee-table"].has("couch"))
     assert_eq(FurnitureGrouping.CAPACITY["couch"]["coffee-table"], 1)
+
+func test_cross_kin_plant_pulled_into_empty_tabletop_slot():
+    # File A has a dining-table (chairs kin-composites into place).
+    # File B has a plant-pot (no surface kin, scatters by default).
+    # Cross-kin redistribution pulls the plant into the table's tabletop.
+    var funcs = [
+        {"canonical": "A.ts::tbl", "bytes": 5000, "called": true},
+        {"canonical": "A.ts::ch1", "bytes": 100, "called": true},
+        {"canonical": "A.ts::ch2", "bytes": 100, "called": true},
+        {"canonical": "B.ts::plant", "bytes": 150, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "A.ts::tbl":   {"tier": "big",   "item_name": "dinner-table"},
+        "A.ts::ch1":   {"tier": "small", "item_name": "dining-chair"},
+        "A.ts::ch2":   {"tier": "small", "item_name": "dining-chair"},
+        "B.ts::plant": {"tier": "small", "item_name": "plant-pot"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    # Expect 1 composite (table + chairs + plant). Plant pulled across kin.
+    var composites := []
+    for g in groups:
+        if g.tier == "composite": composites.append(g)
+    assert_eq(composites.size(), 1)
+    var composite = composites[0]
+    var plant_found := false
+    for s in composite.satellites:
+        if s.item_name == "plant-pot":
+            plant_found = true
+            assert_eq(s.kin_key, "B.ts", "cross-kin plant retains original kin_key")
+    assert_true(plant_found)
+
+func test_cross_kin_book_stack_pulled_into_bookshelf_tabletop():
+    var funcs = [
+        {"canonical": "A.ts::shelf", "bytes": 5000, "called": true},
+        {"canonical": "B.ts::bs",    "bytes": 200, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "A.ts::shelf": {"tier": "big",   "item_name": "bookshelf"},
+        "B.ts::bs":    {"tier": "small", "item_name": "book-stack"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    # Shelf alone can't composite (needs ≥ 2 file-kin); becomes scatter or
+    # cluster. But cross-kin pulls book-stack into its tabletop_slots,
+    # upgrading it to composite.
+    var composites := []
+    for g in groups:
+        if g.tier == "composite": composites.append(g)
+    assert_eq(composites.size(), 1)
+    var found_bs := false
+    for s in composites[0].satellites:
+        if s.item_name == "book-stack": found_bs = true
+    assert_true(found_bs, "book-stack cross-kin pulled to bookshelf")

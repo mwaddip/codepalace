@@ -4,6 +4,7 @@
 extends RefCounted
 
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
+const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 
 # Spec §5.2 — per-satellite host whitelist. Lamp removed (now floor-standalone).
 # Armchair + coffee-table added as couch satellites for U-set composites.
@@ -94,8 +95,124 @@ static func group_room(functions: Array, assignment: Dictionary) -> Array:
     # without a chair-host anchor and feeds them to chair-host anchors (palace
     # > dinner > regular > desk). Cross-kin chairs retain their original kin_key.
     groups = _redistribute_chairs(groups)
-
+    # Pass 5 — generalised tabletop / armchair / coffee-table redistribution.
+    groups = _redistribute_tabletop_items(groups)
     return groups
+
+# Items eligible for cross-kin pull into composite anchor slots beyond chairs.
+# Must match a slot's satellite_type (either exact or "any" tabletop).
+const CROSS_KIN_REDISTRIBUTION_ITEMS := [
+    "plant-pot", "vase", "book-stack", "magazine-stack",
+    "armchair", "coffee-table",
+]
+
+# Generalised cross-kin redistribution. Runs after _redistribute_chairs.
+# Pulls standalone items (scatter / cluster non-anchor) of the listed types
+# into composite anchors' available slots in the same room.
+# Retains each item's original kin_key.
+static func _redistribute_tabletop_items(groups: Array) -> Array:
+    # Step 1 — extract free items from non-composite groups.
+    var free_items_by_type: Dictionary = {}
+    var working: Array = []
+    for g in groups:
+        if g.tier == "composite":
+            working.append(g)
+            continue
+        # Non-composite group: pull standalone items of eligible types.
+        if CROSS_KIN_REDISTRIBUTION_ITEMS.has(g.anchor.item_name) and g.satellites.is_empty():
+            # Lone anchor that's a cross-kin candidate — pull it.
+            var key: String = g.anchor.item_name
+            if not free_items_by_type.has(key): free_items_by_type[key] = []
+            free_items_by_type[key].append(g.anchor)
+            continue
+        # Otherwise: keep group as-is; extract eligible satellites.
+        var kept_sats: Array = []
+        for s in g.satellites:
+            if CROSS_KIN_REDISTRIBUTION_ITEMS.has(s.item_name):
+                var key2: String = s.item_name
+                if not free_items_by_type.has(key2): free_items_by_type[key2] = []
+                free_items_by_type[key2].append(s)
+            else:
+                kept_sats.append(s)
+        if kept_sats.size() == g.satellites.size():
+            working.append(g)
+        elif kept_sats.is_empty():
+            working.append(_scatter_group(g.anchor))
+        else:
+            working.append({
+                "tier": g.tier,
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": kept_sats,
+            })
+
+    if free_items_by_type.is_empty():
+        return working
+
+    # Step 2 — for each composite in working, fill empty slots from free_items.
+    for gi in range(working.size()):
+        var g = working[gi]
+        if g.tier != "composite": continue
+        var alloc: Dictionary = _FurnitureLayout._COMPOSITE_SIDE_ALLOC.get(g.anchor.item_name, {})
+
+        # Collect this composite's current per-type satellite counts.
+        var current_by_type: Dictionary = {}
+        for s in g.satellites:
+            current_by_type[s.item_name] = current_by_type.get(s.item_name, 0) + 1
+
+        # Walk floor + tabletop slots. For each, determine spare capacity by type.
+        var updated_sats: Array = g.satellites.duplicate()
+        var slots := []
+        slots.append_array(alloc.get("floor_slots", []))
+        # tabletop slots handled with pool_type = "any" too.
+        for ts in alloc.get("tabletop_slots", []):
+            slots.append({
+                "side": "centre_tabletop",
+                "satellite_type": ts.satellite_type,
+                "max_count": int(ts.max_count),
+            })
+
+        # Aggregate spare per satellite_type (or per "any" tabletop).
+        for slot in slots:
+            var req_type: String = slot.satellite_type
+            if req_type == "any":
+                # "any" tabletop: fill up to max_n with any eligible cross-kin item.
+                var max_n: int = int(slot.get("max_count", 1))
+                var placed: int = 0
+                while placed < max_n:
+                    var picked: Dictionary = {}
+                    for t in ["plant-pot", "vase", "book-stack", "magazine-stack"]:
+                        if free_items_by_type.has(t) and not free_items_by_type[t].is_empty():
+                            picked = free_items_by_type[t].pop_front()
+                            break
+                    if picked.is_empty(): break
+                    updated_sats.append(picked)
+                    placed += 1
+            else:
+                # Specific type slot. Check if already filled.
+                var existing: int = int(current_by_type.get(req_type, 0))
+                var slot_capacity: int = 1  # floor slots are singletons
+                if existing >= slot_capacity: continue
+                # Fill from free pool if available.
+                if free_items_by_type.has(req_type) and not free_items_by_type[req_type].is_empty():
+                    var pick: Dictionary = free_items_by_type[req_type].pop_front()
+                    updated_sats.append(pick)
+                    current_by_type[req_type] = existing + 1
+
+        if updated_sats.size() != g.satellites.size():
+            working[gi] = {
+                "tier": "composite",
+                "kinship": g.kinship,
+                "anchor": g.anchor,
+                "satellites": updated_sats,
+            }
+
+    # Step 3 — re-absorb any remaining free items back as scatter groups.
+    for type_key in free_items_by_type:
+        for m in free_items_by_type[type_key]:
+            working.append(_scatter_group(m))
+
+    return working
 
 # -----------------------------------------------------------------------------
 # Helpers
