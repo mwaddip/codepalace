@@ -1,4 +1,4 @@
-# Phase 2.6 handoff — furniture redesign shipped; pick next thread
+# Phase 2.5.1 handoff — silhouette meshes shipped; pick next thread
 
 Paste the prompt below into a fresh session.
 
@@ -8,27 +8,37 @@ Load CLAUDE.md, SESSION_CONTEXT.md, memory (auto-loaded), and `phase2/HANDOFF.md
 
 ## Where things stand
 
-Phase 2.6 furniture redesign + cross-kin chair redistribution are shipped (commits `64bf067` → `0b87f22`). Two-tier model (above threshold = showpieces, below = scenery via population funnel); per-anchor CAPACITY + per-satellite HOST_WHITELIST composability; generalised tabletop satellite placement. Cross-kin dining-chair migration (palace > dinner > regular > desk) with `kin_key` tag preserved on Entry for future highlight logic. Full state in `project_furniture_redesign_shipped.md` and `SESSION_CONTEXT.md`.
+Phase 2.5.1 furniture silhouette meshes shipped 2026-04-19 (commits `6b97a4b` → `5011ff6`, 32 commits total). `FurnitureMesh.gd` now dispatches to 26 per-item `_build_<item>` silhouette builders — one per `FurnitureFrequency.SMALL_TIER_PRIORITY`/`BIG_TIER_POOL` entry — each composing 2-7 Godot primitives (BoxMesh + CylinderMesh + SphereMesh) with primary/accent color split across body vs structural primitives. Style B ("honest"): boxes pretending to be furniture; legs visible, primitive count honest. Public API unchanged — `PalaceRenderer` untouched.
 
-- Spec: `docs/superpowers/specs/2026-04-18-codepalace-furniture-redesign-design.md`
-- Plan (executed): `docs/superpowers/plans/2026-04-18-codepalace-furniture-redesign.md`
+Full state in `project_silhouettes_shipped.md` and `SESSION_CONTEXT.md`.
 
-Test count: 64 analyzer + 126 GUT (561 asserts). Cardano + opnet both render clean.
+- Spec: `docs/superpowers/specs/2026-04-19-codepalace-silhouettes-design.md`
+- Plan (executed): `docs/superpowers/plans/2026-04-19-codepalace-silhouettes.md`
 
-**Known funny-feature:** coffee-table can stack 3 tabletop items (vase + plant-pot + magazine-stack) on a 1.4m tabletop — they overlap visually. Deferred until silhouette meshes land.
+Test count: 64 analyzer + 209 GUT (699 asserts). Cardano + opnet both render clean headless, no unknown-item warnings.
 
-## Next: silhouette meshes (phase 2.5.1)
+## Next: pick one of the deferred threads
 
-User confirmed at end of 2026-04-19 session: **next thread is designing actual furniture pieces — per-item silhouette meshes replacing `FurnitureMesh.build_placeholder`.** They want to see real shapes before judging remaining tuning (coffee-table stacking, wall-hugging, corner preference, etc.).
+With real silhouettes in place, the user can now judge remaining tuning knobs against actual shapes. Priority candidates, loosely ordered:
 
-Other deferred threads (do not start without user direction):
-- **Coffee-table stacking tightening.** Reduce `max_count` to 2 or add inter-item ITEM_GAP to tabletop slots when silhouettes expose the overlap more clearly.
-- **Wall-hugging.** Storage items (dresser, wardrobe, chest-of-drawers, armoire) and beds prefer wall-adjacent placement. Currently scatter is uniform.
-- **Corner preference.** Sculptures, mannequins, suits-of-armor bias toward room corners.
-- **Module clustering.** Beyond pairs, all same-file functions visibly cluster within a room.
-- **Orientation logic.** Couches face open sight lines, beds face walls (outside composites too).
-- **Density feedback.** Visualise dropped items.
-- **Reorderable priority list HUD** — drag-and-drop UI for the user to tune `SMALL_TIER_PRIORITY` order live.
+1. **Coffee-table stacking tightening.** Known funny-feature since 2.6: `coffee-table.tabletop_slots.max_count = 3` + CAPACITY (vase + plant-pot + magazine-stack + book-stack) stacks 3 items on a 1.4m tabletop. With silhouettes visible, assess whether to reduce `max_count` to 2 or add inter-item `ITEM_GAP`.
+2. **Wall-hugging.** Storage items (dresser, wardrobe, chest-of-drawers, armoire) and beds prefer wall-adjacent placement. Currently scatter is uniform.
+3. **Corner preference.** Sculptures, mannequins, suits-of-armor bias toward room corners.
+4. **Silhouette polish / Style C.** Some builders may read under-scaled or bare. User can flag specific items for cushion/rail/apron details.
+5. **Per-wear-type visuals.** Currently only `abandoned` has visual treatment; 15 other `PALETTE_WEAR` values are dead trait slots.
+6. **Subtype variation.** `FurnitureTraits.subtype_index` is unused visually; could drive sub-shape variation per item (e.g., 4-leg vs sled vs pedestal chair).
+7. **Module clustering.** Beyond pairs, all same-file functions visibly cluster within a room.
+8. **Orientation logic.** Couches face open sight lines, beds face walls (outside composites too).
+9. **Density feedback.** Visualise dropped items.
+10. **Reorderable priority list HUD** — drag-and-drop UI for `SMALL_TIER_PRIORITY` order.
+
+Longer-term (each its own session):
+- Windows on outside walls.
+- Paintings — non-code files on walls or as display furniture.
+- Nested hallway visualisation.
+- Cross-room doors.
+- Shipped-view frontend.
+- Additional language frontends (Rust, Python, Go).
 
 ## Working conventions (unchanged)
 
@@ -36,19 +46,19 @@ Other deferred threads (do not start without user direction):
 - HUD dials > commit-and-observe for visual iteration.
 - Preserve camera state on rebuilds.
 - `Array[Rect2]` obstacles concatenate into `forbidden`.
-- Commits follow `phase2: <topic>` or `phase2.6: <topic>`.
+- Commits follow `phase2: <topic>` or `phase2.6: <topic>` or `phase2.5.1: <topic>`.
 - Decoration must encode a real function (`feedback_data_driven_placement.md`).
 - Test runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
 - Smoke runner: `~/.local/bin/godot --headless --path /home/mwaddip/projects/codepalace/phase2 --quit-after 3`
+- **GDScript type inference note:** `var x := min(a, b)` fails to compile — `min()` returns Variant. Use explicit `var x: float = min(a, b)`.
 
 ## Anchor points
 
-- `phase2/scripts/FurnitureFrequency.gd::assign_for_scene` — per-scene assignment.
-- `phase2/scripts/FurnitureGrouping.gd::_groups_from_partition` — composite eligibility.
-- `phase2/scripts/FurnitureLayout.gd::_place_composite` — composite layout.
-- `phase2/scripts/FurnitureLayout.gd::_COMPOSITE_SIDE_ALLOC` — slot allocations per anchor.
-- `phase2/scripts/FurnitureLayout.gd::_compute_dims_tiered` — tier-aware sizing.
-- `phase2/scripts/PalaceRenderer.gd::_populate_room_furniture` — world-coord transform.
-- Tests: `phase2/tests/test_furniture_frequency.gd`, `test_furniture_grouping.gd`, `test_furniture_layout.gd`, `test_furniture_traits.gd`.
+- `phase2/scripts/FurnitureMesh.gd::build` — public entry (unchanged signature).
+- `phase2/scripts/FurnitureMesh.gd::_build_by_item_name` — `match`-based dispatcher; falls through to `_build_placeholder` for unknown items.
+- `phase2/scripts/FurnitureMesh.gd::_make_{box,cylinder,sphere}_primitive` — shared primitive helpers.
+- `phase2/scripts/FurnitureMesh.gd::_attach_label / _apply_wear` — hoisted from old placeholder.
+- 26 `_build_<item>` builders, sectioned by family (Seating / Surface / Storage / Accent).
+- Tests: `phase2/tests/test_furniture_mesh.gd` (45 test cases, covers all 26 items + color role smoke + all-items smoke + placeholder fallback).
 
 Start by asking which thread to pursue, or propose your own based on what you see in the rendered scenes.
