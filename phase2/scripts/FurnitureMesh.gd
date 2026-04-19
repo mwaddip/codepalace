@@ -43,6 +43,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "armoire": return _build_armoire(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "plant-pot": return _build_plant_pot(dims, traits)
+        "vase": return _build_vase(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
         _:
@@ -591,6 +592,29 @@ static func _build_plant_pot(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_box_primitive(
         Vector3(cap_w, cap_h, cap_d),
         Vector3(dims.x / 2.0, pot_height - cap_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_vase(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var mat: String = traits.material
+
+    # Body (primary) — wide cylinder for most of the height
+    var body_radius: float = 0.48 * min(dims.x, dims.z)
+    var body_height := 0.7 * dims.y
+    root.add_child(_make_cylinder_primitive(
+        body_radius, body_height,
+        Vector3(dims.x / 2.0, body_height / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Neck (primary) — narrower cylinder on top
+    var neck_radius: float = 0.25 * min(dims.x, dims.z)
+    var neck_height := 0.3 * dims.y
+    root.add_child(_make_cylinder_primitive(
+        neck_radius, neck_height,
+        Vector3(dims.x / 2.0, body_height + neck_height / 2.0, dims.z / 2.0),
         primary, mat))
 
     return root
