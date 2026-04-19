@@ -912,13 +912,12 @@ static func _attach_label(root: Node3D, item_name: String, dims: Vector3, label_
 static func _apply_wear(root: Node3D, dims: Vector3, traits: Dictionary) -> void:
     if traits.get("wear", "") != "abandoned":
         return
-    _attach_dust_layer(root, dims)
-    _attach_cobweb(root, dims)
-    # Desaturate every geometry primitive's albedo.
+    # Dust layer + cobweb geometry removed — with most functions uncalled, the
+    # translucent dust quads covered half the palace. Desaturation alone now
+    # carries the "abandoned" signal. _attach_dust_layer / _attach_cobweb kept
+    # in the file for potential per-family revival.
     for child in root.get_children():
         if not (child is MeshInstance3D):
-            continue
-        if child.name == "DustLayer" or child.name == "Cobweb":
             continue
         var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
         if mat != null:

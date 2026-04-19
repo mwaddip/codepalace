@@ -92,13 +92,31 @@ func test_build_includes_label3d():
     assert_eq(labels[0].text, "armchair")
     n.queue_free()
 
-func test_build_wear_abandoned_attaches_overlay():
-    var n = FurnitureMesh.build("armchair", Vector3(1, 1.3, 1.1), _traits("Seating", "abandoned"))
-    var has_overlay = false
+func test_build_wear_abandoned_desaturates_albedo():
+    # Previously attached a dust layer + cobweb, now desaturation-only so the
+    # translucent dust quads don't obscure whole rooms of uncalled items.
+    var dims = Vector3(1, 1.3, 1.1)
+    var n = FurnitureMesh.build("armchair", dims, _traits("Seating", "abandoned"))
+    # No overlay children added.
     for child in n.get_children():
-        if child.name == "DustLayer" or child.name == "Cobweb":
-            has_overlay = true; break
-    assert_true(has_overlay, "expected DustLayer or Cobweb child for abandoned wear")
+        assert_true(child.name != "DustLayer" and child.name != "Cobweb",
+            "abandoned wear should no longer attach overlay geometry, found %s" % child.name)
+    # At least one geometry primitive's albedo has drifted toward grey.
+    var saw_desaturated := false
+    for child in n.get_children():
+        if not (child is MeshInstance3D):
+            continue
+        var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
+        if mat == null:
+            continue
+        var c: Color = mat.albedo_color
+        var grey := (c.r + c.g + c.b) / 3.0
+        # Placeholder ("Body") uses family color; real builders use primary/accent.
+        # Either way, desaturate(..., 0.65) should pull the channels within ~0.1 of grey.
+        if abs(c.r - grey) < 0.15 and abs(c.g - grey) < 0.15 and abs(c.b - grey) < 0.15:
+            saw_desaturated = true
+            break
+    assert_true(saw_desaturated, "expected at least one primitive's albedo desaturated toward grey")
     n.queue_free()
 
 func test_build_no_overlay_when_not_abandoned():
