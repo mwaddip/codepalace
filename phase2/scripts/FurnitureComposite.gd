@@ -148,5 +148,37 @@ static func compose_cluster(group: Dictionary, bpv: float, tuning: Dictionary) -
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
 # and chair-to-anchor rescales applied to member dims.
 static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary) -> Dictionary:
-    push_error("compose_composite not yet implemented")
-    return {}
+    var anchor: Dictionary = group.anchor
+    var satellites: Array = group.satellites
+    var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
+
+    # Small-tier reference volume — mirrors FurnitureLayout.layout_room.
+    var small_byte_total: float = 0.0
+    var small_byte_count: int = 0
+    if anchor.get("tier", "big") == "small":
+        small_byte_total += float(anchor.bytes); small_byte_count += 1
+    for s in satellites:
+        if s.get("tier", "big") == "small":
+            small_byte_total += float(s.bytes); small_byte_count += 1
+    var stbv: float = (small_byte_total / float(max(small_byte_count, 1))) * 0.5 / bpv
+
+    # Anchor dims.
+    var anchor_dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
+        float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
+        anchor.get("tier", "big"), stsv, stbv)
+
+    var composite_id: String = "composite:" + anchor.canonical
+    var members: Array = [_member_dict(anchor, anchor_dims, Vector3.ZERO, 0.0, "anchor", "floor", composite_id)]
+
+    # Satellite slots handled in subsequent tasks; for now return anchor-only.
+    var bbox := Vector2(anchor_dims.x, anchor_dims.z)
+
+    return {
+        "root_position":    Vector3.ZERO,
+        "root_yaw":         0.0,
+        "bbox":             bbox,
+        "world_footprint":  Vector2.ZERO,
+        "members":          members,
+        "strategy":         "",
+        "dropped":          false,
+    }

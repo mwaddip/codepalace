@@ -77,6 +77,20 @@ func test_compose_cluster_anchor_at_origin_satellites_biased():
     # Bbox covers all members.
     assert_true(unit.bbox.x > 0.0 and unit.bbox.y > 0.0)
 
+func test_compose_composite_anchor_only_baseline():
+    # Composite group with anchor but no satellites (degenerate case).
+    var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
+    var group := _composite_group(anchor, [])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 1)
+    assert_eq(unit.members[0].canonical, "kin::tbl")
+    assert_eq(unit.members[0].role, "anchor")
+    assert_eq(unit.members[0].local_offset, Vector3.ZERO, "anchor at composite origin")
+    assert_almost_eq(unit.bbox.x, unit.members[0].dims.x, 0.001)
+    assert_almost_eq(unit.bbox.y, unit.members[0].dims.z, 0.001)
+    assert_eq(unit.members[0].composite_id, "composite:kin::tbl")
+    assert_false(unit.dropped)
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
