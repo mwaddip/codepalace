@@ -46,6 +46,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "vase": return _build_vase(dims, traits)
         "floor-plant": return _build_floor_plant(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
+        "suit-of-armor": return _build_suit_of_armor(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
         _:
             return _build_placeholder(dims, traits)
@@ -701,6 +702,62 @@ static func _build_mannequin(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_sphere_primitive(
         head_radius,
         Vector3(dims.x / 2.0, head_y, dims.z / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_suit_of_armor(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Base plate (accent)
+    var base_w := 0.7 * dims.x
+    var base_h := 0.03 * dims.y
+    var base_d := 0.7 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(base_w, base_h, base_d),
+        Vector3(dims.x / 2.0, base_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Legs — 2 narrow boxes (primary)
+    var leg_w := 0.18 * dims.x
+    var leg_h := 0.4 * dims.y
+    var leg_d := 0.18 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(leg_w, leg_h, leg_d),
+        Vector3(0.35 * dims.x, base_h + leg_h / 2.0, dims.z / 2.0),
+        primary, mat))
+    root.add_child(_make_box_primitive(
+        Vector3(leg_w, leg_h, leg_d),
+        Vector3(0.65 * dims.x, base_h + leg_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Torso (primary)
+    var torso_w := 0.5 * dims.x
+    var torso_h := 0.3 * dims.y
+    var torso_d := 0.25 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(torso_w, torso_h, torso_d),
+        Vector3(dims.x / 2.0, base_h + leg_h + torso_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Arm strip (primary) — wider than torso, placed at shoulder height (top of torso)
+    var arm_w := 0.85 * dims.x
+    var arm_h := 0.1 * dims.y
+    var arm_d := 0.2 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(arm_w, arm_h, arm_d),
+        Vector3(dims.x / 2.0, base_h + leg_h + torso_h - arm_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Helm (primary sphere)
+    var helm_radius: float = min(0.06 * dims.y, 0.35 * min(dims.x, dims.z))
+    var helm_y := base_h + leg_h + torso_h + helm_radius
+    root.add_child(_make_sphere_primitive(
+        helm_radius,
+        Vector3(dims.x / 2.0, helm_y, dims.z / 2.0),
         primary, mat))
 
     return root

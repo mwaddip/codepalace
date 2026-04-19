@@ -516,6 +516,23 @@ func test_build_floor_plant_root_name():
     assert_eq(n.name, "Furniture_floor-plant")
     n.queue_free()
 
+func test_build_suit_of_armor_primitive_count():
+    var dims = Vector3(0.7, 2.9, 0.7)
+    var n = FurnitureMesh.build("suit-of-armor", dims, _traits("Accent", "pristine", "suit-of-armor"))
+    assert_eq(_primitive_count(n), 6, "suit-of-armor: base + legs + torso + arm strip + helm sphere")
+    n.queue_free()
+
+func test_build_suit_of_armor_fits_dims():
+    var dims = Vector3(0.7, 2.9, 0.7)
+    var n = FurnitureMesh.build("suit-of-armor", dims, _traits("Accent", "pristine", "suit-of-armor"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_suit_of_armor_root_name():
+    var n = FurnitureMesh.build("suit-of-armor", Vector3(0.7, 2.9, 0.7), _traits("Accent", "pristine", "suit-of-armor"))
+    assert_eq(n.name, "Furniture_suit-of-armor")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
