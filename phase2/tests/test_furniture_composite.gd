@@ -233,6 +233,26 @@ func test_compose_composite_couch_u_set_without_coffee_table():
     var unit := FurnitureComposite.compose_composite(group, 10.0, {})
     assert_eq(unit.members.size(), 3, "no coffee-table placed when none available")
 
+func test_compose_composite_palace_table_with_tabletop_plants():
+    # Palace-long-table has tabletop_slots (any × 2). Two plants file-kin with it.
+    var tbl := _member("kin::ptbl", "palace-long-table", 8000, true, "Surface", "big")
+    var p1 := _member("kin::p1", "plant-pot", 100, true, "Accent", "small")
+    var p2 := _member("kin::p2", "plant-pot", 100, true, "Accent", "small")
+    var group := _composite_group(tbl, [p1, p2])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 3)
+    var tbl_m: Dictionary = unit.members[0]
+    for i in range(1, 3):
+        var p: Dictionary = unit.members[i]
+        assert_eq(p.vertical, "tabletop")
+        # Plant y = anchor dims y.
+        assert_almost_eq(p.local_offset.y, tbl_m.dims.y, 0.001)
+        # Plants distributed along X axis inside anchor's x extent.
+        assert_true(abs(p.local_offset.x) < tbl_m.dims.x / 2.0,
+            "plant X offset inside anchor X extent")
+        # Centered on Z.
+        assert_almost_eq(p.local_offset.z, 0.0, 0.01)
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")

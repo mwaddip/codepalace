@@ -240,6 +240,30 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
                 "satellite", "floor", composite_id))
             emitted_satellite_indices[si] = true
 
+    # Process anchor's direct tabletop_slots.
+    var tabletop_slots: Array = alloc.get("tabletop_slots", [])
+    for ts in tabletop_slots:
+        var pool_type: String = ts.satellite_type  # "any" or a specific item
+        var max_n: int = int(ts.max_count)
+
+        # Collect eligible satellites not yet emitted.
+        var candidates: Array = []
+        for si in range(satellites.size()):
+            if emitted_satellite_indices.has(si): continue
+            if pool_type != "any" and satellites[si].item_name != pool_type: continue
+            candidates.append(si)
+        if candidates.is_empty(): continue
+
+        var n_to_place: int = min(candidates.size(), max_n)
+        for i in range(n_to_place):
+            var si: int = candidates[i]
+            var tpos: Vector3 = _tabletop_slot_offset(
+                ts.axis, i, n_to_place, anchor_dims, sat_dims[si])
+            members.append(_member_dict(
+                satellites[si], sat_dims[si], tpos, 0.0,
+                "satellite", "tabletop", composite_id))
+            emitted_satellite_indices[si] = true
+
     # Compute bbox covering all floor members.
     var bbox_min_x: float = -anchor_dims.x / 2.0
     var bbox_max_x: float =  anchor_dims.x / 2.0
@@ -346,3 +370,18 @@ static func _floor_slot_offset_yaw(
         _:
             pass
     return [offset, yaw]
+
+# Tabletop offset: distributes satellites along an axis on top of the anchor.
+# axis == "x": spread along X, centered on Z; axis == "z": opposite.
+# Y = anchor_dims.y (satellite sits on the anchor's top surface).
+static func _tabletop_slot_offset(
+    axis: String, slot_index: int, total_slots: int,
+    anchor_dims: Vector3, satellite_dims: Vector3
+) -> Vector3:
+    var fraction: float = float(slot_index + 1) / float(total_slots + 1)
+    if axis == "x":
+        var cx: float = fraction * anchor_dims.x - anchor_dims.x / 2.0
+        return Vector3(cx, anchor_dims.y, 0.0)
+    else:
+        var cz: float = fraction * anchor_dims.z - anchor_dims.z / 2.0
+        return Vector3(0.0, anchor_dims.y, cz)
