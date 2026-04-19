@@ -900,12 +900,13 @@ func _populate_room_furniture(
 		var world_yaw: float = fposmod(180.0 - float(e["yaw"]), 360.0)
 
 		# Composite floor satellites look toward their anchor's world
-		# pivot — robust against room-mirror and composite-yaw gotchas.
-		# Snap to the nearest cardinal (90°) so chairs face perpendicular
-		# to the anchor's edge rather than gently tilting toward its
-		# centre (the slot positions aren't exactly axis-aligned).
-		# Tabletop satellites (on_host=true) keep the mirror formula —
-		# they're rotation-symmetric items (vases, plants, lamps).
+		# pivot. Snap along whichever world axis dominates the direction
+		# to the anchor, so a chair that sits on the long side of a
+		# table always faces perpendicular to that long side — even if
+		# the slot positions (with their pre-existing `cr/2` stagger)
+		# give a diagonal raw direction that round-to-90 would snap
+		# into the wrong quadrant. Tabletop satellites (on_host=true)
+		# keep the mirror formula.
 		if e.get("composite_role", "") == "satellite" and not e.get("on_host", false):
 			var cid: String = e.get("composite_id", "")
 			if anchor_pos_by_composite.has(cid):
@@ -913,8 +914,10 @@ func _populate_room_furniture(
 				var dx: float = anchor_pp.x - pivot.position.x
 				var dz: float = anchor_pp.z - pivot.position.z
 				if dx * dx + dz * dz > 0.0001:
-					var raw_deg: float = rad_to_deg(atan2(dx, dz))
-					world_yaw = fposmod(round(raw_deg / 90.0) * 90.0, 360.0)
+					if abs(dx) > abs(dz):
+						world_yaw = 90.0 if dx > 0.0 else 270.0
+					else:
+						world_yaw = 0.0 if dz > 0.0 else 180.0
 
 		pivot.rotation_degrees = Vector3(0, world_yaw, 0)
 		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
