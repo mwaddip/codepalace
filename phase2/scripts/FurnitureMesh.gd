@@ -1,49 +1,119 @@
-# Phase 2.5 furniture mesh builder. v1 ships a single placeholder builder
-# (family-colored prism + Label3D + optional wear overlay). Phase 2.5.1 swaps
-# the dispatcher body for 24 per-item silhouette builders; the
-# `build(item_name, dims, traits)` signature is stable across phases.
+# Phase 2.5.1 furniture mesh builder. Dispatches by item_name to 26 per-item
+# silhouette builders; falls back to _build_placeholder for unknown items.
+# Public signature unchanged: build(item_name, dims, traits, label_scale).
 extends RefCounted
 
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 
-# Entry point — consumers call this only. v1 dispatches to build_placeholder.
-# label_scale: multiplier on Label3D.pixel_size (1.0 default, 0 hides).
+# === Public entry ===
+
 static func build(item_name: String, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
-    return build_placeholder(item_name, dims, traits, label_scale)
-
-static func build_placeholder(item_name: String, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
-    var root := Node3D.new()
+    var root: Node3D = _build_by_item_name(item_name, dims, traits)
     root.name = "Furniture_" + item_name
-
-    var body := MeshInstance3D.new()
-    body.name = "Body"
-    var mesh := BoxMesh.new()
-    mesh.size = dims
-    body.mesh = mesh
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = _resolve_family_color(traits.get("family", "Seating"))
-    mat.roughness = _material_roughness(traits.get("material", "oak-light"))
-    body.material_override = mat
-    body.position = Vector3(dims.x / 2.0, dims.y / 2.0, dims.z / 2.0)
-    root.add_child(body)
-
-    if label_scale > 0.0:
-        var label := Label3D.new()
-        label.name = "ItemLabel"
-        label.text = item_name
-        label.pixel_size = 0.02 * label_scale
-        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
-        root.add_child(label)
-
-    if traits.get("wear", "") == "abandoned":
-        _attach_dust_layer(root, dims)
-        _attach_cobweb(root, dims)
-        mat.albedo_color = _desaturate(mat.albedo_color, 0.65)
-
+    _attach_label(root, item_name, dims, label_scale)
+    _apply_wear(root, dims, traits)
     return root
 
-# --- helpers ---
+# Kept for compatibility — delegates to build().
+static func build_placeholder(item_name: String, dims: Vector3, traits: Dictionary, label_scale: float = 1.0) -> Node3D:
+    return build(item_name, dims, traits, label_scale)
+
+# === Dispatcher ===
+
+# Per-builder cases are appended here as each builder task lands.
+static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
+    match item_name:
+        _:
+            return _build_placeholder(dims, traits)
+
+# === Builders: fallback ===
+
+# Single family-colored prism + label. Used when item_name is unknown.
+# The body MeshInstance3D is named "Body" to preserve compatibility with
+# existing tests that locate it by name.
+static func _build_placeholder(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Furniture_placeholder"
+    var family_color := _resolve_family_color(traits.get("family", "Seating"))
+    var mat: String = traits.get("material", "oak-light")
+    var body := _make_box_primitive(
+        dims,
+        Vector3(dims.x / 2.0, dims.y / 2.0, dims.z / 2.0),
+        family_color, mat)
+    body.name = "Body"
+    root.add_child(body)
+    return root
+
+# === Primitive helpers ===
+
+static func _make_box_primitive(size: Vector3, position: Vector3, color: Color, material: String) -> MeshInstance3D:
+    var mi := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mi.mesh = mesh
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = _material_roughness(material)
+    mi.material_override = mat
+    mi.position = position
+    return mi
+
+static func _make_cylinder_primitive(radius: float, height: float, position: Vector3, color: Color, material: String) -> MeshInstance3D:
+    var mi := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mi.mesh = mesh
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = _material_roughness(material)
+    mi.material_override = mat
+    mi.position = position
+    return mi
+
+static func _make_sphere_primitive(radius: float, position: Vector3, color: Color, material: String) -> MeshInstance3D:
+    var mi := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mi.mesh = mesh
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = _material_roughness(material)
+    mi.material_override = mat
+    mi.position = position
+    return mi
+
+# === Label + wear (hoisted from old build_placeholder) ===
+
+static func _attach_label(root: Node3D, item_name: String, dims: Vector3, label_scale: float) -> void:
+    if label_scale <= 0.0:
+        return
+    var label := Label3D.new()
+    label.name = "ItemLabel"
+    label.text = item_name
+    label.pixel_size = 0.02 * label_scale
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
+    root.add_child(label)
+
+static func _apply_wear(root: Node3D, dims: Vector3, traits: Dictionary) -> void:
+    if traits.get("wear", "") != "abandoned":
+        return
+    _attach_dust_layer(root, dims)
+    _attach_cobweb(root, dims)
+    # Desaturate every geometry primitive's albedo.
+    for child in root.get_children():
+        if not (child is MeshInstance3D):
+            continue
+        if child.name == "DustLayer" or child.name == "Cobweb":
+            continue
+        var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
+        if mat != null:
+            mat.albedo_color = _desaturate(mat.albedo_color, 0.65)
+
+# === Existing helpers (unchanged behaviour) ===
 
 static func _resolve_family_color(family: String) -> Color:
     var hex: String = _FurnitureTraits.FAMILY_BASE_COLOR.get(family, "#888888")

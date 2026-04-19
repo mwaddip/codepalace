@@ -14,6 +14,68 @@ func _traits(family = "Seating", wear = "pristine", item_name = "armchair") -> D
         "wear": wear,
     }
 
+# Counts geometry primitives, excluding labels and wear overlays.
+func _primitive_count(root: Node3D) -> int:
+    var n := 0
+    for child in root.get_children():
+        if not (child is MeshInstance3D):
+            continue
+        var nm: String = child.name
+        if nm == "DustLayer" or nm == "Cobweb":
+            continue
+        n += 1
+    return n
+
+# True iff every non-overlay MeshInstance3D's AABB fits inside (0,0,0) → dims.
+func _all_aabbs_fit_dims(root: Node3D, dims: Vector3) -> bool:
+    var eps := 0.0001
+    for child in root.get_children():
+        if not (child is MeshInstance3D):
+            continue
+        if child.name == "DustLayer" or child.name == "Cobweb":
+            continue
+        var mi: MeshInstance3D = child
+        var half: Vector3 = _mesh_half_extent(mi)
+        var mn: Vector3 = mi.position - half
+        var mx: Vector3 = mi.position + half
+        if mn.x < -eps or mn.y < -eps or mn.z < -eps:
+            return false
+        if mx.x > dims.x + eps or mx.y > dims.y + eps or mx.z > dims.z + eps:
+            return false
+    return true
+
+func _mesh_half_extent(mi: MeshInstance3D) -> Vector3:
+    var mesh = mi.mesh
+    if mesh is BoxMesh:
+        return (mesh as BoxMesh).size / 2.0
+    if mesh is CylinderMesh:
+        var cm: CylinderMesh = mesh
+        var r: float = max(cm.top_radius, cm.bottom_radius)
+        return Vector3(r, cm.height / 2.0, r)
+    if mesh is SphereMesh:
+        var sm: SphereMesh = mesh
+        return Vector3(sm.radius, sm.height / 2.0, sm.radius)
+    return Vector3.ZERO
+
+# Finds the first MeshInstance3D child (excluding overlays/labels) whose
+# material_override albedo matches `color` within epsilon. Returns null if none.
+func _find_child_with_color(root: Node3D, color: Color) -> MeshInstance3D:
+    for child in root.get_children():
+        if not (child is MeshInstance3D):
+            continue
+        if child.name == "DustLayer" or child.name == "Cobweb":
+            continue
+        var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
+        if mat == null:
+            continue
+        if _colors_match(mat.albedo_color, color):
+            return child
+    return null
+
+func _colors_match(a: Color, b: Color) -> bool:
+    var eps := 0.005
+    return abs(a.r - b.r) < eps and abs(a.g - b.g) < eps and abs(a.b - b.b) < eps
+
 func test_build_returns_node3d():
     var n = FurnitureMesh.build("armchair", Vector3(1, 1.3, 1.1), _traits())
     assert_not_null(n)
