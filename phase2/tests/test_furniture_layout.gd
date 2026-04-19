@@ -516,3 +516,25 @@ func test_small_tier_size_variation_one_byte_driven():
         if e.canonical == "src/u2.ts::a": dims_a = e.dims
         else: dims_b = e.dims
     assert_true(dims_b.x > dims_a.x * 1.5, "variation=1 → byte-driven size")
+
+func test_wall_affinity_dict_present():
+    var wa = FurnitureLayout._WALL_AFFINITY
+    # Wall-seekers
+    assert_eq(wa["single-bed"], "wall")
+    assert_eq(wa["twin-bed"], "wall")
+    assert_eq(wa["desk"], "wall")
+    assert_eq(wa["wardrobe"], "wall")
+    assert_eq(wa["armoire"], "wall")
+    assert_eq(wa["dresser"], "wall")
+    assert_eq(wa["chest-of-drawers"], "wall")
+    assert_eq(wa["bookshelf"], "wall")
+    assert_eq(wa["couch"], "wall")
+    # Centre-seekers
+    assert_eq(wa["dinner-table"], "center")
+    assert_eq(wa["regular-table"], "center")
+    assert_eq(wa["palace-long-table"], "center")
+    assert_eq(wa["coffee-table"], "center")
+    # Any
+    assert_eq(wa["side-table"], "any")
+    assert_eq(wa["nightstand"], "any")
+    assert_eq(wa["small-round-table"], "any")

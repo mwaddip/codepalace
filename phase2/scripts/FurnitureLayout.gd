@@ -290,6 +290,30 @@ static func _composite_satellite_positions(
             taken_per_type[item] = int(taken_per_type.get(item, 0)) + 1
     return out
 
+# Per-anchor placement affinity; drives FurniturePlacer strategy selection.
+# "wall"   — anchor's back (composite-local -Z) flush to a room wall.
+# "center" — anchor placed via golden-angle spiral from the room centre.
+# "any"    — anchor scattered (hash-driven random position).
+# Items not in the dict default to "any".
+const _WALL_AFFINITY := {
+    "single-bed":        "wall",
+    "twin-bed":          "wall",
+    "desk":              "wall",
+    "wardrobe":          "wall",
+    "armoire":           "wall",
+    "dresser":           "wall",
+    "chest-of-drawers":  "wall",
+    "bookshelf":         "wall",
+    "couch":             "wall",
+    "dinner-table":      "center",
+    "regular-table":     "center",
+    "palace-long-table": "center",
+    "coffee-table":      "center",
+    "side-table":        "any",
+    "nightstand":        "any",
+    "small-round-table": "any",
+}
+
 # Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
 # Values expressed in real-world metres; only ratios matter since
 # `_compute_dims_tiered` normalises the product at build time. Doorway
