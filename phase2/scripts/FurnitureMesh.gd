@@ -37,6 +37,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "book-stack": return _build_book_stack(dims, traits)
         "magazine-stack": return _build_magazine_stack(dims, traits)
         "nightstand": return _build_nightstand(dims, traits)
+        "dresser": return _build_dresser(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
@@ -425,6 +426,52 @@ static func _build_nightstand(dims: Vector3, traits: Dictionary) -> Node3D:
         Vector3(drawer_w, drawer_h, drawer_d),
         Vector3(dims.x / 2.0, 0.35 * dims.y, dims.z - drawer_d / 2.0),
         primary, mat))
+
+    return root
+
+static func _build_dresser(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Base (accent)
+    var base_w := dims.x
+    var base_h := 0.05 * dims.y
+    var base_d := dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(base_w, base_h, base_d),
+        Vector3(dims.x / 2.0, base_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Body (accent)
+    var body_w := dims.x
+    var body_h := 0.88 * dims.y
+    var body_d := dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(body_w, body_h, body_d),
+        Vector3(dims.x / 2.0, base_h + body_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Top (primary)
+    var top_w := dims.x
+    var top_h := 0.07 * dims.y
+    var top_d := dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(top_w, top_h, top_d),
+        Vector3(dims.x / 2.0, base_h + body_h + top_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # 3 drawer faces (primary), stacked on front
+    var drawer_w := 0.9 * dims.x
+    var drawer_h := 0.25 * dims.y
+    var drawer_d := 0.05 * dims.z
+    var drawer_y_fractions := [0.12, 0.42, 0.72]
+    for f in drawer_y_fractions:
+        root.add_child(_make_box_primitive(
+            Vector3(drawer_w, drawer_h, drawer_d),
+            Vector3(dims.x / 2.0, f * dims.y + drawer_h / 2.0, dims.z - drawer_d / 2.0),
+            primary, mat))
 
     return root
 

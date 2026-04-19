@@ -397,6 +397,23 @@ func test_build_nightstand_root_name():
     assert_eq(n.name, "Furniture_nightstand")
     n.queue_free()
 
+func test_build_dresser_primitive_count():
+    var dims = Vector3(1.6, 0.8, 0.9)
+    var n = FurnitureMesh.build("dresser", dims, _traits("Storage", "pristine", "dresser"))
+    assert_eq(_primitive_count(n), 6, "dresser: body + top + 3 drawer faces + base")
+    n.queue_free()
+
+func test_build_dresser_fits_dims():
+    var dims = Vector3(1.6, 0.8, 0.9)
+    var n = FurnitureMesh.build("dresser", dims, _traits("Storage", "pristine", "dresser"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_dresser_root_name():
+    var n = FurnitureMesh.build("dresser", Vector3(1.6, 0.8, 0.9), _traits("Storage", "pristine", "dresser"))
+    assert_eq(n.name, "Furniture_dresser")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
