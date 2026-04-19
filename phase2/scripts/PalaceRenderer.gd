@@ -901,6 +901,9 @@ func _populate_room_furniture(
 
 		# Composite floor satellites look toward their anchor's world
 		# pivot — robust against room-mirror and composite-yaw gotchas.
+		# Snap to the nearest cardinal (90°) so chairs face perpendicular
+		# to the anchor's edge rather than gently tilting toward its
+		# centre (the slot positions aren't exactly axis-aligned).
 		# Tabletop satellites (on_host=true) keep the mirror formula —
 		# they're rotation-symmetric items (vases, plants, lamps).
 		if e.get("composite_role", "") == "satellite" and not e.get("on_host", false):
@@ -910,7 +913,8 @@ func _populate_room_furniture(
 				var dx: float = anchor_pp.x - pivot.position.x
 				var dz: float = anchor_pp.z - pivot.position.z
 				if dx * dx + dz * dz > 0.0001:
-					world_yaw = fposmod(rad_to_deg(atan2(dx, dz)), 360.0)
+					var raw_deg: float = rad_to_deg(atan2(dx, dz))
+					world_yaw = fposmod(round(raw_deg / 90.0) * 90.0, 360.0)
 
 		pivot.rotation_degrees = Vector3(0, world_yaw, 0)
 		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
