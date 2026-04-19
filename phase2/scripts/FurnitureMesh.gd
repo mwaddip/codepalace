@@ -31,6 +31,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "side-table": return _build_side_table(dims, traits)
         "coffee-table": return _build_coffee_table(dims, traits)
         "regular-table": return _build_regular_table(dims, traits)
+        "palace-long-table": return _build_palace_long_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
@@ -227,6 +228,37 @@ static func _build_coffee_table(dims: Vector3, traits: Dictionary) -> Node3D:
 
 static func _build_regular_table(dims: Vector3, traits: Dictionary) -> Node3D:
     return _build_dinner_table(dims, traits)
+
+static func _build_palace_long_table(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Legs thicker (scales with elongation so corners aren't pinheads)
+    var leg_w := 0.04 * dims.x
+    var leg_d := 0.2 * dims.z
+    var leg_h := 0.92 * dims.y
+    var inset_x := 0.03 * dims.x
+    var inset_z := 0.08 * dims.z
+
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    var top_w := 0.98 * dims.x
+    var top_h := 0.08 * dims.y
+    var top_d := 0.95 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(top_w, top_h, top_d),
+        Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    return root
 
 # === Builders: Storage ===
 

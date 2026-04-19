@@ -312,6 +312,23 @@ func test_build_regular_table_root_name():
     assert_eq(n.name, "Furniture_regular-table")
     n.queue_free()
 
+func test_build_palace_long_table_primitive_count():
+    var dims = Vector3(4.0, 0.3, 1.0)
+    var n = FurnitureMesh.build("palace-long-table", dims, _traits("Surface", "pristine", "palace-long-table"))
+    assert_eq(_primitive_count(n), 5)
+    n.queue_free()
+
+func test_build_palace_long_table_fits_dims():
+    var dims = Vector3(4.0, 0.3, 1.0)
+    var n = FurnitureMesh.build("palace-long-table", dims, _traits("Surface", "pristine", "palace-long-table"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_palace_long_table_root_name():
+    var n = FurnitureMesh.build("palace-long-table", Vector3(4.0, 0.3, 1.0), _traits("Surface", "pristine", "palace-long-table"))
+    assert_eq(n.name, "Furniture_palace-long-table")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
