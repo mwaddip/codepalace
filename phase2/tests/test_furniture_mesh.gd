@@ -108,6 +108,23 @@ func test_build_no_overlay_when_not_abandoned():
             "non-abandoned wear should not attach overlay, found %s" % child.name)
     n.queue_free()
 
+func test_build_dining_chair_primitive_count():
+    var dims = Vector3(0.7, 2.0, 0.7)
+    var n = FurnitureMesh.build("dining-chair", dims, _traits("Seating", "pristine", "dining-chair"))
+    assert_eq(_primitive_count(n), 6, "dining-chair should emit 6 primitives (4 legs + seat + back)")
+    n.queue_free()
+
+func test_build_dining_chair_fits_dims():
+    var dims = Vector3(0.7, 2.0, 0.7)
+    var n = FurnitureMesh.build("dining-chair", dims, _traits("Seating", "pristine", "dining-chair"))
+    assert_true(_all_aabbs_fit_dims(n, dims), "all dining-chair primitives should fit within dims")
+    n.queue_free()
+
+func test_build_dining_chair_root_name():
+    var n = FurnitureMesh.build("dining-chair", Vector3(0.7, 2.0, 0.7), _traits("Seating", "pristine", "dining-chair"))
+    assert_eq(n.name, "Furniture_dining-chair")
+    n.queue_free()
+
 func test_build_dims_match_bounding_prism():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))

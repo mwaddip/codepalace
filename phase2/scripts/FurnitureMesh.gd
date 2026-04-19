@@ -23,8 +23,53 @@ static func build_placeholder(item_name: String, dims: Vector3, traits: Dictiona
 # Per-builder cases are appended here as each builder task lands.
 static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
     match item_name:
+        "dining-chair": return _build_dining_chair(dims, traits)
         _:
             return _build_placeholder(dims, traits)
+
+# === Builders: Seating ===
+
+static func _build_dining_chair(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    var leg_w := 0.07 * dims.x
+    var leg_d := 0.07 * dims.z
+    var leg_h := 0.45 * dims.y
+    var inset_x := 0.05 * dims.x
+    var inset_z := 0.05 * dims.z
+
+    # 4 legs (accent)
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    # Seat (primary), sits on top of legs
+    var seat_w := 0.9 * dims.x
+    var seat_h := 0.08 * dims.y
+    var seat_d := 0.9 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(seat_w, seat_h, seat_d),
+        Vector3(dims.x / 2.0, leg_h + seat_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Back (primary), vertical panel at rear. Height chosen so leg+seat+back
+    # never exceeds dims.y: 0.45 + 0.08 + 0.45 = 0.98 ≤ 1.0.
+    var back_w := 0.9 * dims.x
+    var back_h := 0.45 * dims.y
+    var back_d := 0.08 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(back_w, back_h, back_d),
+        Vector3(dims.x / 2.0, leg_h + seat_h + back_h / 2.0, back_d / 2.0),
+        primary, mat))
+
+    return root
 
 # === Builders: fallback ===
 
