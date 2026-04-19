@@ -24,6 +24,7 @@ static func build_placeholder(item_name: String, dims: Vector3, traits: Dictiona
 static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictionary) -> Node3D:
     match item_name:
         "dining-chair": return _build_dining_chair(dims, traits)
+        "couch": return _build_couch(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
@@ -72,6 +73,56 @@ static func _build_dining_chair(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_box_primitive(
         Vector3(back_w, back_h, back_d),
         Vector3(dims.x / 2.0, leg_h + seat_h + back_h / 2.0, back_d / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_couch(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Base (accent) — low wide block
+    var base_w := dims.x
+    var base_h := 0.5 * dims.y
+    var base_d := dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(base_w, base_h, base_d),
+        Vector3(dims.x / 2.0, base_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Left armrest (accent)
+    var arm_w := 0.1 * dims.x
+    var arm_h := 0.8 * dims.y
+    var arm_d := 0.9 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(arm_w, arm_h, arm_d),
+        Vector3(arm_w / 2.0, arm_h / 2.0, dims.z / 2.0),
+        accent, mat))
+    # Right armrest (accent)
+    root.add_child(_make_box_primitive(
+        Vector3(arm_w, arm_h, arm_d),
+        Vector3(dims.x - arm_w / 2.0, arm_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Back (primary). Sits on base (base_h = 0.5 dims.y); back_h = 0.5 dims.y
+    # keeps base+back within dims.y envelope.
+    var back_w := 0.8 * dims.x
+    var back_h := 0.5 * dims.y
+    var back_d := 0.2 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(back_w, back_h, back_d),
+        Vector3(dims.x / 2.0, base_h + back_h / 2.0, back_d / 2.0),
+        primary, mat))
+
+    # Cushion strip (primary)
+    var cushion_w := 0.8 * dims.x
+    var cushion_h := 0.15 * dims.y
+    var cushion_d := 0.7 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(cushion_w, cushion_h, cushion_d),
+        Vector3(dims.x / 2.0, base_h + cushion_h / 2.0, dims.z - cushion_d / 2.0),
         primary, mat))
 
     return root
