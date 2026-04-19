@@ -136,6 +136,46 @@ func test_compose_composite_chair_rescales_to_anchor_height():
     assert_almost_eq(chair_m.dims.y, 1.33 * anchor_m.dims.y, 0.001,
         "chair y rescaled to 1.33x anchor y per spec §5.2")
 
+func test_compose_composite_dinner_table_short_end_chairs():
+    # Dinner-table has 6 chair slots (4 long + 2 short). With 6 chairs, all slots fill.
+    var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
+    var chairs := []
+    for i in range(6):
+        chairs.append(_member("kin::ch%d" % i, "dining-chair", 100, true, "Seating", "small"))
+    var group := _composite_group(anchor, chairs)
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 7)
+    # 4 chairs on long sides (yaw 0 or 180), 2 chairs on short ends (yaw 90 or 270).
+    var short_chairs := 0
+    for i in range(1, 7):
+        var y: float = unit.members[i].local_yaw
+        if abs(y - 90.0) < 0.01 or abs(y - 270.0) < 0.01:
+            short_chairs += 1
+            # Short-end chair X offset at ±anchor.dims.x/2.
+            var ox: float = unit.members[i].local_offset.x
+            assert_true(abs(abs(ox) - unit.members[0].dims.x / 2.0) < 0.5,
+                "short-end chair X offset %f near anchor edge" % ox)
+    assert_eq(short_chairs, 2)
+
+func test_compose_composite_single_bed_nightstand_flush_and_rescale():
+    var bed := _member("kin::bed", "single-bed", 5000, true, "Sleeping", "big")
+    var ns := _member("kin::ns", "nightstand", 500, true, "Surface", "small")
+    var group := _composite_group(bed, [ns])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 2)
+    var bed_m: Dictionary = unit.members[0]
+    var ns_m: Dictionary = unit.members[1]
+    # Nightstand on short_1 (+X side). Non-chair satellite → flush outset.
+    # Nightstand's OUTER edge at anchor_x/2 + ns.fp_x/2. So its centre is at
+    # anchor_x/2 + ns.fp_x/2. Under yaw=270°, fp_x = ns.dims.z.
+    var expected_x: float = bed_m.dims.x / 2.0 + ns_m.dims.z / 2.0
+    assert_almost_eq(ns_m.local_offset.x, expected_x, 0.01,
+        "nightstand flush to anchor edge on +X side")
+    # Nightstand-to-bed height rescale per spec §5.2: 0.98 * ns.y = 0.8 * bed.y.
+    var target_ns_y: float = 0.8 * bed_m.dims.y / 0.98
+    assert_almost_eq(ns_m.dims.y, target_ns_y, 0.01,
+        "nightstand y rescaled so its top meets bed mattress top")
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")

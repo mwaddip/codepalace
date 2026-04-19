@@ -179,6 +179,14 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
             s.get("tier", "big"), stsv, stbv)
         sat_dims.append(d)
 
+    # Nightstand-to-bed rescale: so nightstand's top (0.98 × ns.y) meets bed's
+    # mattress top (0.8 × bed.y). Applied before chair-under-table rescale.
+    if anchor.item_name == "single-bed" or anchor.item_name == "twin-bed":
+        for si in range(satellites.size()):
+            if satellites[si].item_name != "nightstand": continue
+            var target_y: float = 0.8 * anchor_dims.y / 0.98
+            sat_dims[si] = Vector3(sat_dims[si].x, target_y, sat_dims[si].z)
+
     # Chair-under-table rescale: chair dims.y = 1.33 * anchor.dims.y.
     if anchor.item_name in CHAIR_HOST_ITEMS:
         for si in range(satellites.size()):
@@ -273,25 +281,44 @@ static func _floor_slot_offset_yaw(
     side: String, slot_index: int, total_slots: int,
     anchor_dims: Vector3, satellite_dims: Vector3, satellite_type: String
 ) -> Array:
-    # For long_a / long_b, chairs straddle the anchor edge (chair-back under table).
-    # For other satellite types (nightstand, side-table, etc.), non-chair flush is
-    # applied in later tasks. This task handles chairs on long sides only.
     var offset: Vector3 = Vector3.ZERO
     var yaw: float = 0.0
     var anchor_x: float = anchor_dims.x
     var anchor_z: float = anchor_dims.z
+    # satellite's axis-aligned footprint after its local_yaw.
+    var sat_fp_x: float; var sat_fp_z: float
+
     match side:
         "long_a":
-            # +Z side of anchor. Chair faces -Z (yaw = 180).
             var fx: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_x - anchor_x / 2.0
             offset = Vector3(fx, 0.0, anchor_z / 2.0)
             yaw = 180.0
         "long_b":
-            # -Z side of anchor. Chair faces +Z (yaw = 0).
             var fx2: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_x - anchor_x / 2.0
             offset = Vector3(fx2, 0.0, -anchor_z / 2.0)
             yaw = 0.0
+        "short_1":
+            # +X side of anchor. Satellite faces -X (yaw = 270).
+            yaw = 270.0
+            sat_fp_x = satellite_dims.z  # after 270° rotation
+            sat_fp_z = satellite_dims.x
+            var fz: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_z - anchor_z / 2.0
+            var cx: float = anchor_x / 2.0
+            # Non-chair satellites sit FLUSH against the anchor edge (outward
+            # half-footprint offset). Chairs straddle the edge.
+            if satellite_type != "dining-chair":
+                cx += sat_fp_x / 2.0
+            offset = Vector3(cx, 0.0, fz)
+        "short_2":
+            yaw = 90.0
+            sat_fp_x = satellite_dims.z
+            sat_fp_z = satellite_dims.x
+            var fz2: float = (float(slot_index + 1) / float(total_slots + 1)) * anchor_z - anchor_z / 2.0
+            var cx2: float = -anchor_x / 2.0
+            if satellite_type != "dining-chair":
+                cx2 -= sat_fp_x / 2.0
+            offset = Vector3(cx2, 0.0, fz2)
         _:
-            # short_1, short_2, front_u, center_u — implemented in later tasks.
+            # front_u, center_u — implemented in later tasks.
             pass
     return [offset, yaw]
