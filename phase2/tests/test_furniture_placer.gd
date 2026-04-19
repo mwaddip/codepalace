@@ -104,3 +104,36 @@ func test_wall_hugger_two_units_second_takes_short_wall():
         if p.strategy == "wall-hugger": wall_hugger_count += 1
     assert_true(wall_hugger_count >= 1,
         "at least one unit placed via wall-hugger strategy")
+
+func _synth_center_unit(canonical: String) -> Dictionary:
+    var member := _synth_member(canonical, "dinner-table", 5000)
+    member.tier = "big"
+    member.family = "Surface"
+    return FurnitureComposite.compose_scatter(member, 10.0, {})
+
+func test_center_spiral_single_unit_near_room_centre():
+    var unit := _synth_center_unit("A.ts::tbl")
+    var placed: Array = FurniturePlacer.place(
+        [unit], Vector2(20.0, 20.0), [], [], {})
+    assert_eq(placed.size(), 1)
+    var p: Dictionary = placed[0]
+    assert_eq(p.strategy, "centre-spiral")
+    # i=0 → r=0 → at centre.
+    assert_almost_eq(p.root_position.x, 10.0, 0.5)
+    assert_almost_eq(p.root_position.z, 10.0, 0.5)
+
+func test_center_spiral_multi_unit_distributed():
+    var units: Array = []
+    for i in range(3):
+        units.append(_synth_center_unit("A.ts::tbl%d" % i))
+    var placed: Array = FurniturePlacer.place(
+        [units[0], units[1], units[2]], Vector2(30.0, 30.0), [], [], {})
+    # All three placed, none dropped, none at exactly the same point.
+    var positions := []
+    for p in placed:
+        assert_false(p.dropped)
+        assert_eq(p.strategy, "centre-spiral")
+        positions.append(Vector2(p.root_position.x, p.root_position.z))
+    assert_true(positions[0].distance_to(positions[1]) > 0.5)
+    assert_true(positions[0].distance_to(positions[2]) > 0.5)
+    assert_true(positions[1].distance_to(positions[2]) > 0.5)

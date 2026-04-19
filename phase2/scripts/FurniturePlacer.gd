@@ -49,20 +49,25 @@ const MAX_RETRIES: int = 32
 # -----------------------------------------------------------------------------
 # Public entry: place(units, room_dims, obstacles, doorways, tuning)
 # -----------------------------------------------------------------------------
+const DEFAULT_CENTRE_SPIRAL_STEP: float = 2.0
+const DEFAULT_SPIRAL_RETRY_STEP: float = 1.0
+const GOLDEN_ANGLE_DEG: float = 137.5077640500378  # 360° × (1 − 1/φ)
+
 static func place(units: Array, room_dims: Vector2, obstacles: Array,
                   doorways: Array, tuning: Dictionary) -> Array:
     var forbidden: Array = []
     forbidden.append_array(obstacles)
     forbidden.append_array(doorways)
 
-    # Classify each unit by anchor's wall_affinity.
     var wall_units: Array = []
+    var center_units: Array = []
     var other_units: Array = []
     for u in units:
         var aff: String = _FurnitureLayout._WALL_AFFINITY.get(u.members[0].item_name, "any")
         match aff:
             "wall":   wall_units.append(u)
-            _:        other_units.append(u)  # center + any → scatter for now
+            "center": center_units.append(u)
+            _:        other_units.append(u)
 
     var by_bytes = func(a, b):
         var ba: int = 0
@@ -71,15 +76,66 @@ static func place(units: Array, room_dims: Vector2, obstacles: Array,
         for m in b.members: bb += int(m.bytes)
         return ba > bb
     wall_units.sort_custom(by_bytes)
+    center_units.sort_custom(by_bytes)
     other_units.sort_custom(by_bytes)
 
     var placed: Array = []
     for u in wall_units:
         placed.append(_place_wall_hugger(u, room_dims, forbidden, placed))
+    for i in range(center_units.size()):
+        placed.append(_place_centre_spiral(center_units[i], i, room_dims, forbidden, placed, tuning))
     for u in other_units:
         placed.append(_place_scatter(u, room_dims, forbidden, placed))
 
     return placed
+
+static func _place_centre_spiral(
+    unit: Dictionary, spiral_index: int, room_dims: Vector2,
+    forbidden: Array, already_placed: Array, tuning: Dictionary
+) -> Dictionary:
+    var out: Dictionary = unit.duplicate(true)
+    var anchor_canonical: String = unit.members[0].canonical
+    var seeds: Array = _FurnitureLayout._seeds_from_canonical(anchor_canonical)
+    var yaw_seed: float = seeds[2]
+    var yaw_idx: int = int(floor(yaw_seed * 4.0))
+    var yaw: float = float(yaw_idx) * 90.0
+
+    var bbox_x: float = unit.bbox.x
+    var bbox_z: float = unit.bbox.y
+    var fp_x: float = bbox_x if yaw_idx % 2 == 0 else bbox_z
+    var fp_z: float = bbox_z if yaw_idx % 2 == 0 else bbox_x
+
+    var room_centre := Vector2(room_dims.x / 2.0, room_dims.y / 2.0)
+    var step: float = float(tuning.get("centre_spiral_step", DEFAULT_CENTRE_SPIRAL_STEP))
+    var retry_step: float = float(tuning.get("spiral_retry_step", DEFAULT_SPIRAL_RETRY_STEP))
+
+    var r: float = step * sqrt(float(spiral_index))
+    var theta_deg: float = float(spiral_index) * GOLDEN_ANGLE_DEG
+    var theta_rad: float = deg_to_rad(theta_deg)
+
+    for retry in range(MAX_RETRIES):
+        var cx: float = room_centre.x + r * cos(theta_rad)
+        var cz: float = room_centre.y + r * sin(theta_rad)
+        # Clamp to room bounds.
+        var min_cx: float = WALL_PADDING + fp_x / 2.0
+        var max_cx: float = room_dims.x - WALL_PADDING - fp_x / 2.0
+        var min_cz: float = WALL_PADDING + fp_z / 2.0
+        var max_cz: float = room_dims.y - WALL_PADDING - fp_z / 2.0
+        cx = clamp(cx, min_cx, max_cx)
+        cz = clamp(cz, min_cz, max_cz)
+        if not _collides(cx, cz, fp_x, fp_z, already_placed, forbidden):
+            out.root_position = Vector3(cx, 0.0, cz)
+            out.root_yaw = yaw
+            out.world_footprint = Vector2(fp_x, fp_z)
+            out.strategy = "centre-spiral"
+            out.dropped = false
+            return out
+        r += retry_step
+
+    # Spiral exhausted — scatter fallback.
+    var s_out: Dictionary = _place_scatter(unit, room_dims, forbidden, already_placed)
+    s_out.strategy = "centre-spiral"
+    return s_out
 
 # Wall-hugger: anchor's back (composite-local -Z) flush to chosen wall.
 # Outer (x=0) preferred; falls through to short walls (z=0, z=z_width).
