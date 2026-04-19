@@ -32,6 +32,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "coffee-table": return _build_coffee_table(dims, traits)
         "regular-table": return _build_regular_table(dims, traits)
         "palace-long-table": return _build_palace_long_table(dims, traits)
+        "desk": return _build_desk(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
@@ -257,6 +258,46 @@ static func _build_palace_long_table(dims: Vector3, traits: Dictionary) -> Node3
         Vector3(top_w, top_h, top_d),
         Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
         primary, mat))
+
+    return root
+
+static func _build_desk(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    var leg_w := 0.07 * dims.x
+    var leg_d := 0.07 * dims.z
+    var leg_h := 0.92 * dims.y
+    var inset_x := 0.05 * dims.x
+    var inset_z := 0.05 * dims.z
+
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    # Top (primary)
+    var top_w := 0.95 * dims.x
+    var top_h := 0.08 * dims.y
+    var top_d := 0.95 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(top_w, top_h, top_d),
+        Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Modesty panel (accent) — vertical plane behind knees
+    var mp_w := 0.9 * dims.x
+    var mp_h := 0.7 * dims.y
+    var mp_d := 0.04 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(mp_w, mp_h, mp_d),
+        Vector3(dims.x / 2.0, mp_h / 2.0, mp_d / 2.0),
+        accent, mat))
 
     return root
 
