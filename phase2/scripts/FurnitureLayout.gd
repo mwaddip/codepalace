@@ -225,6 +225,12 @@ static func _composite_satellite_positions(
             #   long_b  (-Z of anchor): face +Z → yaw = 0
             #   short_1 (+X of anchor): face -X → yaw = 270
             #   short_2 (-X of anchor): face +X → yaw = 90
+            # Positions are centred on the anchor's edge on the respective side
+            # (e.g. short_1 at X = cr + anchor_x, short_2 at X = cr). The
+            # previous code used 0.0 for short_2 / long_b which straddled the
+            # bbox edge instead of the anchor edge — asymmetric with short_1
+            # / long_a and invisible while placeholder prisms rendered the
+            # same from every angle.
             var yaw: float = 0.0
             match first.side:
                 "long_a":
@@ -233,7 +239,7 @@ static func _composite_satellite_positions(
                     yaw = 180.0
                 "long_b":
                     var cx2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_x
-                    pos = Vector2(cx2 - cr / 2.0, 0.0)
+                    pos = Vector2(cx2 - cr / 2.0, cr)
                     yaw = 0.0
                 "short_1":
                     var cz = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
@@ -241,7 +247,7 @@ static func _composite_satellite_positions(
                     yaw = 270.0
                 "short_2":
                     var cz2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
-                    pos = Vector2(0.0, cz2 - cr / 2.0)
+                    pos = Vector2(cr, cz2 - cr / 2.0)
                     yaw = 90.0
             out.append({
                 "position": pos,
@@ -668,6 +674,14 @@ static func _place_composite(
         if d.y > room_h - 0.4:
             d.y = room_h - 0.4
         sat_dims.append(d)
+    # Align nightstand height to bed mattress top: bed's mattress surface is
+    # at ~0.8 × bed.dims.y, nightstand's usable top at ~0.98 × its dims.y —
+    # rescale nightstand Y so the two surfaces meet flush.
+    if anchor.item_name == "single-bed" or anchor.item_name == "twin-bed":
+        for si in range(satellites.size()):
+            if satellites[si].item_name == "nightstand":
+                var target_y: float = 0.8 * anchor_dims.y / 0.98
+                sat_dims[si] = Vector3(sat_dims[si].x, target_y, sat_dims[si].z)
     var chair_reserve: float = _composite_chair_reserve(_satellites_with_dims(satellites, sat_dims))
     var bbox_x: float = anchor_dims.x + 2.0 * chair_reserve
     var bbox_z: float = anchor_dims.z + 2.0 * chair_reserve
@@ -775,9 +789,28 @@ static func _place_composite(
             chair_slot_fp_x = sdims.z
             chair_slot_fp_z = sdims.x
 
+        # Non-chair satellites (nightstand, side-table, etc.) should not
+        # straddle the anchor's edge — they sit flush against it, fully
+        # outside. The outward direction is the satellite's back direction
+        # in composite-local (chair -Z rotated by yaw):
+        #   yaw 0   → outward -Z
+        #   yaw 90  → outward -X
+        #   yaw 180 → outward +Z
+        #   yaw 270 → outward +X
+        var cp_position: Vector2 = cp.position
+        if cp.satellite_type != "dining-chair":
+            var outset: Vector2 = Vector2.ZERO
+            var cly_mod: int = ((cly % 360) + 360) % 360
+            match cly_mod:
+                0:   outset = Vector2(0.0, -chair_slot_fp_z / 2.0)
+                90:  outset = Vector2(-chair_slot_fp_x / 2.0, 0.0)
+                180: outset = Vector2(0.0,  chair_slot_fp_z / 2.0)
+                270: outset = Vector2( chair_slot_fp_x / 2.0, 0.0)
+            cp_position = cp.position + outset
+
         var chair_local := Vector2(
-            cp.position.x - chair_slot_fp_x / 2.0,
-            cp.position.y - chair_slot_fp_z / 2.0,
+            cp_position.x - chair_slot_fp_x / 2.0,
+            cp_position.y - chair_slot_fp_z / 2.0,
         )
         var chair_rot_corner = _rotate_footprint_local(
             chair_local, Vector2(chair_slot_fp_x, chair_slot_fp_z), yaw_idx, bbox_x, bbox_z)
