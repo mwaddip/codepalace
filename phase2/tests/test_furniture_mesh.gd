@@ -573,3 +573,46 @@ func test_build_unknown_item_falls_through_to_placeholder():
     assert_almost_eq(bm.size.y, dims.y, 0.01)
     assert_almost_eq(bm.size.z, dims.z, 0.01)
     n.queue_free()
+
+# Color role smoke: representative builders apply primary vs accent colors to
+# the correct primitives. Chair (legs=accent, seat/back=primary), table
+# (legs=accent, top=primary), lamp (base/stem=accent, shade=primary).
+
+func _traits_with_colors(family: String, item_name: String, primary_hex: String, accent_hex: String) -> Dictionary:
+    var t = _traits(family, "pristine", item_name)
+    t.primary_color = primary_hex
+    t.accent_color = accent_hex
+    return t
+
+func test_dining_chair_legs_use_accent_color():
+    var dims = Vector3(0.7, 2.0, 0.7)
+    var primary_hex = "#c49a6c"
+    var accent_hex = "#5c3a21"
+    var n = FurnitureMesh.build("dining-chair", dims, _traits_with_colors("Seating", "dining-chair", primary_hex, accent_hex))
+    var accent_child = _find_child_with_color(n, Color(accent_hex))
+    var primary_child = _find_child_with_color(n, Color(primary_hex))
+    assert_not_null(accent_child, "expected at least one primitive with accent color")
+    assert_not_null(primary_child, "expected at least one primitive with primary color")
+    n.queue_free()
+
+func test_dinner_table_top_uses_primary_color():
+    var dims = Vector3(2.5, 0.4, 1.1)
+    var primary_hex = "#c49a6c"
+    var accent_hex = "#5c3a21"
+    var n = FurnitureMesh.build("dinner-table", dims, _traits_with_colors("Surface", "dinner-table", primary_hex, accent_hex))
+    var accent_child = _find_child_with_color(n, Color(accent_hex))
+    var primary_child = _find_child_with_color(n, Color(primary_hex))
+    assert_not_null(accent_child)
+    assert_not_null(primary_child)
+    n.queue_free()
+
+func test_lamp_shade_uses_primary_color():
+    var dims = Vector3(0.4, 1.6, 0.4)
+    var primary_hex = "#c49a6c"
+    var accent_hex = "#5c3a21"
+    var n = FurnitureMesh.build("lamp", dims, _traits_with_colors("Accent", "lamp", primary_hex, accent_hex))
+    var accent_child = _find_child_with_color(n, Color(accent_hex))
+    var primary_child = _find_child_with_color(n, Color(primary_hex))
+    assert_not_null(accent_child)
+    assert_not_null(primary_child)
+    n.queue_free()
