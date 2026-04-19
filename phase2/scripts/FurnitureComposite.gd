@@ -42,7 +42,9 @@ const _FurnitureLayout = preload("res://scripts/FurnitureLayout.gd")
 # Trivial 1-member scatter unit. Anchor at origin; bbox = dims x/z.
 static func compose_scatter(member: Dictionary, bpv: float, tuning: Dictionary) -> Dictionary:
     var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
-    var stbv: float = (float(member.bytes) * 0.5) / bpv
+    # Prefer scene-room-wide stbv passed by the orchestrator; fall back to
+    # per-member when called in isolation (tests, experiments).
+    var stbv: float = float(tuning.get("stbv", (float(member.bytes) * 0.5) / bpv))
     var dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
         float(member.bytes), member.item_name, bpv, float(member.size_modulation),
         member.get("tier", "big"), stsv, stbv
@@ -95,11 +97,15 @@ static func compose_cluster(group: Dictionary, bpv: float, tuning: Dictionary) -
     var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
     var bias_factor: float = float(tuning.get("cluster_bias_radius_factor", DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR))
 
-    var stbv_total: float = float(anchor.bytes)
-    var n: int = 1
-    for s in satellites:
-        stbv_total += float(s.bytes); n += 1
-    var stbv: float = (stbv_total / float(n)) * 0.5 / bpv
+    var stbv: float
+    if tuning.has("stbv"):
+        stbv = float(tuning["stbv"])
+    else:
+        var stbv_total: float = float(anchor.bytes)
+        var n: int = 1
+        for s in satellites:
+            stbv_total += float(s.bytes); n += 1
+        stbv = (stbv_total / float(n)) * 0.5 / bpv
 
     var anchor_dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
         float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
@@ -160,14 +166,18 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
     var satellites: Array = group.satellites
     var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
 
-    var small_byte_total: float = 0.0
-    var small_byte_count: int = 0
-    if anchor.get("tier", "big") == "small":
-        small_byte_total += float(anchor.bytes); small_byte_count += 1
-    for s in satellites:
-        if s.get("tier", "big") == "small":
-            small_byte_total += float(s.bytes); small_byte_count += 1
-    var stbv: float = (small_byte_total / float(max(small_byte_count, 1))) * 0.5 / bpv
+    var stbv: float
+    if tuning.has("stbv"):
+        stbv = float(tuning["stbv"])
+    else:
+        var small_byte_total: float = 0.0
+        var small_byte_count: int = 0
+        if anchor.get("tier", "big") == "small":
+            small_byte_total += float(anchor.bytes); small_byte_count += 1
+        for s in satellites:
+            if s.get("tier", "big") == "small":
+                small_byte_total += float(s.bytes); small_byte_count += 1
+        stbv = (small_byte_total / float(max(small_byte_count, 1))) * 0.5 / bpv
 
     var anchor_dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
         float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
