@@ -25,6 +25,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
     match item_name:
         "dining-chair": return _build_dining_chair(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
+        "bookshelf": return _build_bookshelf(dims, traits)
         _:
             return _build_placeholder(dims, traits)
 
@@ -103,6 +104,50 @@ static func _build_dinner_table(dims: Vector3, traits: Dictionary) -> Node3D:
         Vector3(top_w, top_h, top_d),
         Vector3(dims.x / 2.0, leg_h + top_h / 2.0, dims.z / 2.0),
         primary, mat))
+
+    return root
+
+# === Builders: Storage ===
+
+static func _build_bookshelf(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    var upright_w := 0.05 * dims.x
+    var upright_h := dims.y
+    var upright_d := dims.z
+    # Left upright (accent)
+    root.add_child(_make_box_primitive(
+        Vector3(upright_w, upright_h, upright_d),
+        Vector3(upright_w / 2.0, upright_h / 2.0, upright_d / 2.0),
+        accent, mat))
+    # Right upright (accent)
+    root.add_child(_make_box_primitive(
+        Vector3(upright_w, upright_h, upright_d),
+        Vector3(dims.x - upright_w / 2.0, upright_h / 2.0, upright_d / 2.0),
+        accent, mat))
+
+    # Back panel (accent)
+    var back_w := dims.x
+    var back_h := dims.y
+    var back_d := 0.05 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(back_w, back_h, back_d),
+        Vector3(dims.x / 2.0, dims.y / 2.0, back_d / 2.0),
+        accent, mat))
+
+    # 4 shelves (primary), distributed along dims.y
+    var shelf_w := 0.9 * dims.x
+    var shelf_h := 0.04 * dims.y
+    var shelf_d := 0.85 * dims.z
+    var y_fractions := [0.02, 0.35, 0.68, 0.96]
+    for f in y_fractions:
+        root.add_child(_make_box_primitive(
+            Vector3(shelf_w, shelf_h, shelf_d),
+            Vector3(dims.x / 2.0, f * dims.y + shelf_h / 2.0, dims.z / 2.0),
+            primary, mat))
 
     return root
 
