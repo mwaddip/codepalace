@@ -40,6 +40,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "dresser": return _build_dresser(dims, traits)
         "chest-of-drawers": return _build_chest_of_drawers(dims, traits)
         "wardrobe": return _build_wardrobe(dims, traits)
+        "armoire": return _build_armoire(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
@@ -528,6 +529,9 @@ static func _build_wardrobe(dims: Vector3, traits: Dictionary) -> Node3D:
         primary, mat))
 
     return root
+
+static func _build_armoire(dims: Vector3, traits: Dictionary) -> Node3D:
+    return _build_wardrobe(dims, traits)
 
 # === Builders: Accent ===
 
