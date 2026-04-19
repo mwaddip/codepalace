@@ -315,7 +315,7 @@
                 "id": "addCommand",
                 "canonical": "src/ab/commands/add.ts::addCommand",
                 "bytes": 1402,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -359,7 +359,7 @@
                 "id": "delCommand",
                 "canonical": "src/ab/commands/del.ts::delCommand",
                 "bytes": 808,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -394,7 +394,7 @@
                 "id": "initCommand",
                 "canonical": "src/ab/commands/init.ts::initCommand",
                 "bytes": 3220,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -438,7 +438,7 @@
                 "id": "listCommand",
                 "canonical": "src/ab/commands/list.ts::listCommand",
                 "bytes": 501,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -461,7 +461,7 @@
                 "id": "newCommand",
                 "canonical": "src/ab/commands/new.ts::newCommand",
                 "bytes": 1108,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -496,7 +496,7 @@
                 "id": "upCommand",
                 "canonical": "src/ab/commands/up.ts::upCommand",
                 "bytes": 1331,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -542,7 +542,7 @@
             "id": "loadAdminConfig",
             "canonical": "src/admin/config.ts::loadAdminConfig",
             "bytes": 1348,
-            "called": false
+            "called": true
           },
           {
             "id": "loadCommandDatabase",
@@ -554,19 +554,19 @@
             "id": "parseMetadataCommand",
             "canonical": "src/admin/index.ts::parseMetadataCommand",
             "bytes": 1236,
-            "called": false
+            "called": true
           },
           {
             "id": "validateCommand",
             "canonical": "src/admin/index.ts::validateCommand",
             "bytes": 1236,
-            "called": false
+            "called": true
           },
           {
             "id": "dispatchCommand",
             "canonical": "src/admin/index.ts::dispatchCommand",
             "bytes": 1236,
-            "called": false
+            "called": true
           },
           {
             "id": "processAdminCommands",
@@ -596,7 +596,7 @@
             "id": "AdminConfig",
             "canonical": "src/admin/index.ts::AdminConfig",
             "bytes": 1236,
-            "called": false
+            "called": true
           },
           {
             "id": "loadNonces",
@@ -644,7 +644,7 @@
             "id": "CommandDefinition",
             "canonical": "src/admin/types.ts::CommandDefinition",
             "bytes": 331,
-            "called": false
+            "called": true
           },
           {
             "id": "CommandDatabase",
@@ -811,13 +811,13 @@
                 "id": "balanceCommand",
                 "canonical": "src/bw/commands/balance.ts::balanceCommand",
                 "bytes": 1501,
-                "called": false
+                "called": true
               },
               {
                 "id": "BalanceResult",
                 "canonical": "src/bw/commands/balance.ts::BalanceResult",
                 "bytes": 1501,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -885,7 +885,7 @@
                 "id": "cleanupCommand",
                 "canonical": "src/bw/commands/cleanup.ts::cleanupCommand",
                 "bytes": 3019,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -923,7 +923,7 @@
                 "id": "configCommand",
                 "canonical": "src/bw/commands/config.ts::configCommand",
                 "bytes": 1879,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -961,7 +961,7 @@
                 "id": "planCommand",
                 "canonical": "src/bw/commands/plan.ts::planCommand",
                 "bytes": 7174,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1037,7 +1037,7 @@
                 "id": "sendCommand",
                 "canonical": "src/bw/commands/send.ts::sendCommand",
                 "bytes": 1635,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1093,7 +1093,7 @@
                 "id": "setCommand",
                 "canonical": "src/bw/commands/set.ts::setCommand",
                 "bytes": 9498,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1149,7 +1149,7 @@
                 "id": "splitCommand",
                 "canonical": "src/bw/commands/split.ts::splitCommand",
                 "bytes": 5171,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1202,7 +1202,7 @@
                 "id": "swapCommand",
                 "canonical": "src/bw/commands/swap.ts::swapCommand",
                 "bytes": 1510,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1231,7 +1231,7 @@
                 "id": "whoCommand",
                 "canonical": "src/bw/commands/who.ts::whoCommand",
                 "bytes": 2794,
-                "called": false
+                "called": true
               },
               {
                 "id": "findNftHolder",
@@ -1281,13 +1281,13 @@
                 "id": "executeWithdraw",
                 "canonical": "src/bw/commands/withdraw.ts::executeWithdraw",
                 "bytes": 6776,
-                "called": false
+                "called": true
               },
               {
                 "id": "withdrawCommand",
                 "canonical": "src/bw/commands/withdraw.ts::withdrawCommand",
                 "bytes": 6776,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -1357,7 +1357,7 @@
             "id": "NftReferenceDatum",
             "canonical": "src/cardano/types.ts::NftReferenceDatum",
             "bytes": 514,
-            "called": false
+            "called": true
           },
           {
             "id": "CardanoNetwork",
@@ -1386,7 +1386,7 @@
             "id": "saveAddressbook",
             "canonical": "src/fund-manager/addressbook.ts::saveAddressbook",
             "bytes": 965,
-            "called": false
+            "called": true
           },
           {
             "id": "resolveRole",
@@ -1500,7 +1500,7 @@
             "id": "RevenueShareRecipient",
             "canonical": "src/fund-manager/types.ts::RevenueShareRecipient",
             "bytes": 228,
-            "called": false
+            "called": true
           },
           {
             "id": "RevenueShareConfig",
@@ -1512,7 +1512,7 @@
             "id": "AddressbookEntry",
             "canonical": "src/fund-manager/types.ts::AddressbookEntry",
             "bytes": 228,
-            "called": false
+            "called": true
           },
           {
             "id": "Addressbook",
@@ -1536,7 +1536,7 @@
             "id": "Web3Config",
             "canonical": "src/fund-manager/web3-config.ts::Web3Config",
             "bytes": 931,
-            "called": false
+            "called": true
           },
           {
             "id": "runFundCycle",
@@ -1763,7 +1763,7 @@
             "id": "getKnownSubscriptions",
             "canonical": "src/monitor/scanner.ts::getKnownSubscriptions",
             "bytes": 4771,
-            "called": false
+            "called": true
           },
           {
             "id": "TrackedSubscription",
@@ -1997,7 +1997,7 @@
             "id": "callRootAgent",
             "canonical": "src/root-agent/client.ts::callRootAgent",
             "bytes": 645,
-            "called": false
+            "called": true
           },
           {
             "id": "iptablesOpen",
@@ -2044,7 +2044,7 @@
             "id": "cborNint",
             "canonical": "src/signup/encoder.ts::cborNint",
             "bytes": 429,
-            "called": false
+            "called": true
           },
           {
             "id": "cborInt",
@@ -2056,7 +2056,7 @@
             "id": "cborArrayIndef",
             "canonical": "src/signup/encoder.ts::cborArrayIndef",
             "bytes": 429,
-            "called": false
+            "called": true
           },
           {
             "id": "plutusConstr",
@@ -2074,13 +2074,13 @@
             "id": "SubscriptionDatumFields",
             "canonical": "src/signup/encoder.ts::SubscriptionDatumFields",
             "bytes": 429,
-            "called": false
+            "called": true
           },
           {
             "id": "hexToBytes",
             "canonical": "src/signup/encoder.ts::hexToBytes",
             "bytes": 429,
-            "called": false
+            "called": true
           },
           {
             "id": "bytesToHex",

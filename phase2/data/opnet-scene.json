@@ -30,589 +30,589 @@
             "id": "AccessCredentialNFTEvents",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.abi.ts::AccessCredentialNFTEvents",
             "bytes": 1482,
-            "called": false
+            "called": true
           },
           {
             "id": "AccessCredentialNFTAbi",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.abi.ts::AccessCredentialNFTAbi",
             "bytes": 1482,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.abi.ts::default",
             "bytes": 1482,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::TransferredEvent",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "Mint",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::Mint",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::Transfer",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::TransferFrom",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "Approve",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::Approve",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAll",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::SetApprovalForAll",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "IsApprovedForAll",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::IsApprovedForAll",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "GetApproved",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::GetApproved",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::Burn",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::BalanceOf",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "OwnerOf",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::OwnerOf",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenOfOwnerByIndex",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::TokenOfOwnerByIndex",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::TotalSupply",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "GetUserEncrypted",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::GetUserEncrypted",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdateUserEncrypted",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::UpdateUserEncrypted",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "IAccessCredentialNFT",
             "canonical": "contracts/access-credential-nft/abis/AccessCredentialNFT.d.ts::IAccessCredentialNFT",
             "bytes": 276,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20Events",
             "canonical": "contracts/access-credential-nft/abis/OP20.abi.ts::OP20Events",
             "bytes": 2369,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20Abi",
             "canonical": "contracts/access-credential-nft/abis/OP20.abi.ts::OP20Abi",
             "bytes": 2369,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/access-credential-nft/abis/OP20.abi.ts::default",
             "bytes": 2369,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::TransferredEvent",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::ApprovedEvent",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::BurnedEvent",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Name",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Symbol",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Icon",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Icon",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Decimals",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Decimals",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::TotalSupply",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "MaximumSupply",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::MaximumSupply",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::DomainSeparator",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::BalanceOf",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::NonceOf",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Allowance",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Allowance",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Transfer",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::TransferFrom",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::SafeTransfer",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::SafeTransferFrom",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowance",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::IncreaseAllowance",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowance",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::DecreaseAllowance",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowanceBySignature",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::IncreaseAllowanceBySignature",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowanceBySignature",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::DecreaseAllowanceBySignature",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Burn",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::Metadata",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20",
             "canonical": "contracts/access-credential-nft/abis/OP20.d.ts::IOP20",
             "bytes": 272,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SEvents",
             "canonical": "contracts/access-credential-nft/abis/OP20S.abi.ts::OP20SEvents",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SAbi",
             "canonical": "contracts/access-credential-nft/abis/OP20S.abi.ts::OP20SAbi",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/access-credential-nft/abis/OP20S.abi.ts::default",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRateUpdatedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegRateUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStalenessUpdatedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::MaxStalenessUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferStartedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegAuthorityTransferStartedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferredEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegAuthorityTransferredEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityRenouncedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegAuthorityRenouncedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRate",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthority",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegUpdatedAt",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::PegUpdatedAt",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStaleness",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::MaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IsStale",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::IsStale",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdatePegRate",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::UpdatePegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdateMaxStaleness",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::UpdateMaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferPegAuthority",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::TransferPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "AcceptPegAuthority",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::AcceptPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "RenouncePegAuthority",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::RenouncePegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20S",
             "canonical": "contracts/access-credential-nft/abis/OP20S.d.ts::IOP20S",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Events",
             "canonical": "contracts/access-credential-nft/abis/OP721.abi.ts::OP721Events",
             "bytes": 2864,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Abi",
             "canonical": "contracts/access-credential-nft/abis/OP721.abi.ts::OP721Abi",
             "bytes": 2864,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/access-credential-nft/abis/OP721.abi.ts::default",
             "bytes": 2864,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::TransferredEvent",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::ApprovedEvent",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedForAllEvent",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::ApprovedForAllEvent",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::BurnedEvent",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "URIEvent",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::URIEvent",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Name",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Symbol",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxSupply",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::MaxSupply",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenURI",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::TokenURI",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "ChangeMetadata",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::ChangeMetadata",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::TotalSupply",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::BalanceOf",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "OwnerOf",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::OwnerOf",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Transfer",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::TransferFrom",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::SafeTransfer",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::SafeTransferFrom",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Approve",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Approve",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "GetApproved",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::GetApproved",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAll",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::SetApprovalForAll",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "IsApprovedForAll",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::IsApprovedForAll",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "ApproveBySignature",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::ApproveBySignature",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAllBySignature",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::SetApprovalForAllBySignature",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Burn",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::DomainSeparator",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenOfOwnerByIndex",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::TokenOfOwnerByIndex",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::NonceOf",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "SetBaseURI",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::SetBaseURI",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::Metadata",
             "bytes": 255,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP721",
             "canonical": "contracts/access-credential-nft/abis/OP721.d.ts::IOP721",
             "bytes": 255,
-            "called": false
+            "called": true
           }
         ],
         "deps": [
@@ -667,13 +667,13 @@
             "id": "TransferredEvent",
             "canonical": "contracts/access-credential-nft/assembly/contracts/AccessCredentialNFT.ts::TransferredEvent",
             "bytes": 9421,
-            "called": false
+            "called": true
           },
           {
             "id": "AccessCredentialNFT",
             "canonical": "contracts/access-credential-nft/assembly/contracts/AccessCredentialNFT.ts::AccessCredentialNFT",
             "bytes": 9421,
-            "called": false
+            "called": true
           }
         ],
         "deps": [],
@@ -736,661 +736,661 @@
             "id": "BlockhostSubscriptionsEvents",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.abi.ts::BlockhostSubscriptionsEvents",
             "bytes": 2486,
-            "called": false
+            "called": true
           },
           {
             "id": "BlockhostSubscriptionsAbi",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.abi.ts::BlockhostSubscriptionsAbi",
             "bytes": 2486,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.abi.ts::default",
             "bytes": 2486,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanCreatedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::PlanCreatedEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanUpdatedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::PlanUpdatedEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionCancelledEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SubscriptionCancelledEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "AcceptingSubscriptionsChangedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::AcceptingSubscriptionsChangedEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionCreatedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SubscriptionCreatedEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionExtendedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SubscriptionExtendedEvent",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SetPaymentToken",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SetPaymentToken",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "CreatePlan",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::CreatePlan",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdatePlan",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::UpdatePlan",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "CancelSubscription",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::CancelSubscription",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "Withdraw",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::Withdraw",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SetAcceptingSubscriptions",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SetAcceptingSubscriptions",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "SetGracePeriod",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::SetGracePeriod",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "BuySubscription",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::BuySubscription",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "ExtendSubscription",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::ExtendSubscription",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "IsAcceptingSubscriptions",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::IsAcceptingSubscriptions",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetPaymentToken",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetPaymentToken",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetGracePeriod",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetGracePeriod",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetPlan",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetPlan",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetSubscription",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetSubscription",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "IsSubscriptionActive",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::IsSubscriptionActive",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "DaysRemaining",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::DaysRemaining",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetSubscriptionsBySubscriber",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetSubscriptionsBySubscriber",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetSubscriptionCountBySubscriber",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetSubscriptionCountBySubscriber",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetTotalSubscriptionCount",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetTotalSubscriptionCount",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetTotalPlanCount",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetTotalPlanCount",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "GetUserEncrypted",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::GetUserEncrypted",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "IBlockhostSubscriptions",
             "canonical": "contracts/blockhost-subscriptions/abis/BlockhostSubscriptions.d.ts::IBlockhostSubscriptions",
             "bytes": 263,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20Events",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.abi.ts::OP20Events",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20Abi",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.abi.ts::OP20Abi",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.abi.ts::default",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::TransferredEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::ApprovedEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::BurnedEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Name",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Symbol",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Icon",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Icon",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Decimals",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Decimals",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::TotalSupply",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "MaximumSupply",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::MaximumSupply",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::DomainSeparator",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::BalanceOf",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::NonceOf",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Allowance",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Allowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Transfer",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::TransferFrom",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::SafeTransfer",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::SafeTransferFrom",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowance",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::IncreaseAllowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowance",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::DecreaseAllowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowanceBySignature",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::IncreaseAllowanceBySignature",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowanceBySignature",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::DecreaseAllowanceBySignature",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Burn",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::Metadata",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20.d.ts::IOP20",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SEvents",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.abi.ts::OP20SEvents",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SAbi",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.abi.ts::OP20SAbi",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.abi.ts::default",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRateUpdatedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegRateUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStalenessUpdatedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::MaxStalenessUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferStartedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegAuthorityTransferStartedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferredEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegAuthorityTransferredEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityRenouncedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegAuthorityRenouncedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRate",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthority",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegUpdatedAt",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::PegUpdatedAt",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStaleness",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::MaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IsStale",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::IsStale",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdatePegRate",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::UpdatePegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdateMaxStaleness",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::UpdateMaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferPegAuthority",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::TransferPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "AcceptPegAuthority",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::AcceptPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "RenouncePegAuthority",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::RenouncePegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20S",
             "canonical": "contracts/blockhost-subscriptions/abis/OP20S.d.ts::IOP20S",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Events",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.abi.ts::OP721Events",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Abi",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.abi.ts::OP721Abi",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.abi.ts::default",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::TransferredEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::ApprovedEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedForAllEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::ApprovedForAllEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::BurnedEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "URIEvent",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::URIEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Name",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Symbol",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxSupply",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::MaxSupply",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenURI",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::TokenURI",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ChangeMetadata",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::ChangeMetadata",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::TotalSupply",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::BalanceOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "OwnerOf",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::OwnerOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Transfer",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::TransferFrom",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::SafeTransfer",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::SafeTransferFrom",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Approve",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Approve",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "GetApproved",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::GetApproved",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAll",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::SetApprovalForAll",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "IsApprovedForAll",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::IsApprovedForAll",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApproveBySignature",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::ApproveBySignature",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAllBySignature",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::SetApprovalForAllBySignature",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Burn",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::DomainSeparator",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenOfOwnerByIndex",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::TokenOfOwnerByIndex",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::NonceOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetBaseURI",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::SetBaseURI",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::Metadata",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP721",
             "canonical": "contracts/blockhost-subscriptions/abis/OP721.d.ts::IOP721",
             "bytes": 253,
-            "called": false
+            "called": true
           }
         ],
         "deps": [
@@ -1445,43 +1445,43 @@
             "id": "SubscriptionCreatedEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::SubscriptionCreatedEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionExtendedEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::SubscriptionExtendedEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionCancelledEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::SubscriptionCancelledEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanCreatedEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::PlanCreatedEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanUpdatedEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::PlanUpdatedEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "AcceptingSubscriptionsChangedEvent",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::AcceptingSubscriptionsChangedEvent",
             "bytes": 4119,
-            "called": false
+            "called": true
           },
           {
             "id": "BlockhostSubscriptions",
             "canonical": "contracts/blockhost-subscriptions/assembly/contracts/BlockhostSubscriptions.ts::BlockhostSubscriptions",
             "bytes": 4119,
-            "called": false
+            "called": true
           }
         ],
         "deps": [],
@@ -1556,475 +1556,475 @@
             "id": "OP20Events",
             "canonical": "contracts/test-token/abis/OP20.abi.ts::OP20Events",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20Abi",
             "canonical": "contracts/test-token/abis/OP20.abi.ts::OP20Abi",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/test-token/abis/OP20.abi.ts::default",
             "bytes": 2311,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/test-token/abis/OP20.d.ts::TransferredEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/test-token/abis/OP20.d.ts::ApprovedEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/test-token/abis/OP20.d.ts::BurnedEvent",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Name",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Symbol",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Icon",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Icon",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Decimals",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Decimals",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/test-token/abis/OP20.d.ts::TotalSupply",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "MaximumSupply",
             "canonical": "contracts/test-token/abis/OP20.d.ts::MaximumSupply",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/test-token/abis/OP20.d.ts::DomainSeparator",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/test-token/abis/OP20.d.ts::BalanceOf",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/test-token/abis/OP20.d.ts::NonceOf",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Allowance",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Allowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Transfer",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/test-token/abis/OP20.d.ts::TransferFrom",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/test-token/abis/OP20.d.ts::SafeTransfer",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/test-token/abis/OP20.d.ts::SafeTransferFrom",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowance",
             "canonical": "contracts/test-token/abis/OP20.d.ts::IncreaseAllowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowance",
             "canonical": "contracts/test-token/abis/OP20.d.ts::DecreaseAllowance",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IncreaseAllowanceBySignature",
             "canonical": "contracts/test-token/abis/OP20.d.ts::IncreaseAllowanceBySignature",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "DecreaseAllowanceBySignature",
             "canonical": "contracts/test-token/abis/OP20.d.ts::DecreaseAllowanceBySignature",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Burn",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/test-token/abis/OP20.d.ts::Metadata",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20",
             "canonical": "contracts/test-token/abis/OP20.d.ts::IOP20",
             "bytes": 268,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SEvents",
             "canonical": "contracts/test-token/abis/OP20S.abi.ts::OP20SEvents",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "OP20SAbi",
             "canonical": "contracts/test-token/abis/OP20S.abi.ts::OP20SAbi",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/test-token/abis/OP20S.abi.ts::default",
             "bytes": 1021,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRateUpdatedEvent",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegRateUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStalenessUpdatedEvent",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::MaxStalenessUpdatedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferStartedEvent",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegAuthorityTransferStartedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityTransferredEvent",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegAuthorityTransferredEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthorityRenouncedEvent",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegAuthorityRenouncedEvent",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegRate",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegAuthority",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "PegUpdatedAt",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::PegUpdatedAt",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxStaleness",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::MaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IsStale",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::IsStale",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdatePegRate",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::UpdatePegRate",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "UpdateMaxStaleness",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::UpdateMaxStaleness",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferPegAuthority",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::TransferPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "AcceptPegAuthority",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::AcceptPegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "RenouncePegAuthority",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::RenouncePegAuthority",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP20S",
             "canonical": "contracts/test-token/abis/OP20S.d.ts::IOP20S",
             "bytes": 226,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Events",
             "canonical": "contracts/test-token/abis/OP721.abi.ts::OP721Events",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "OP721Abi",
             "canonical": "contracts/test-token/abis/OP721.abi.ts::OP721Abi",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "default",
             "canonical": "contracts/test-token/abis/OP721.abi.ts::default",
             "bytes": 2805,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferredEvent",
             "canonical": "contracts/test-token/abis/OP721.d.ts::TransferredEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedEvent",
             "canonical": "contracts/test-token/abis/OP721.d.ts::ApprovedEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApprovedForAllEvent",
             "canonical": "contracts/test-token/abis/OP721.d.ts::ApprovedForAllEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "BurnedEvent",
             "canonical": "contracts/test-token/abis/OP721.d.ts::BurnedEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "URIEvent",
             "canonical": "contracts/test-token/abis/OP721.d.ts::URIEvent",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Name",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Name",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Symbol",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Symbol",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "MaxSupply",
             "canonical": "contracts/test-token/abis/OP721.d.ts::MaxSupply",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenURI",
             "canonical": "contracts/test-token/abis/OP721.d.ts::TokenURI",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ChangeMetadata",
             "canonical": "contracts/test-token/abis/OP721.d.ts::ChangeMetadata",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TotalSupply",
             "canonical": "contracts/test-token/abis/OP721.d.ts::TotalSupply",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "BalanceOf",
             "canonical": "contracts/test-token/abis/OP721.d.ts::BalanceOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "OwnerOf",
             "canonical": "contracts/test-token/abis/OP721.d.ts::OwnerOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Transfer",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Transfer",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TransferFrom",
             "canonical": "contracts/test-token/abis/OP721.d.ts::TransferFrom",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransfer",
             "canonical": "contracts/test-token/abis/OP721.d.ts::SafeTransfer",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SafeTransferFrom",
             "canonical": "contracts/test-token/abis/OP721.d.ts::SafeTransferFrom",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Approve",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Approve",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "GetApproved",
             "canonical": "contracts/test-token/abis/OP721.d.ts::GetApproved",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAll",
             "canonical": "contracts/test-token/abis/OP721.d.ts::SetApprovalForAll",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "IsApprovedForAll",
             "canonical": "contracts/test-token/abis/OP721.d.ts::IsApprovedForAll",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "ApproveBySignature",
             "canonical": "contracts/test-token/abis/OP721.d.ts::ApproveBySignature",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetApprovalForAllBySignature",
             "canonical": "contracts/test-token/abis/OP721.d.ts::SetApprovalForAllBySignature",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Burn",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Burn",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "DomainSeparator",
             "canonical": "contracts/test-token/abis/OP721.d.ts::DomainSeparator",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "TokenOfOwnerByIndex",
             "canonical": "contracts/test-token/abis/OP721.d.ts::TokenOfOwnerByIndex",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "NonceOf",
             "canonical": "contracts/test-token/abis/OP721.d.ts::NonceOf",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "SetBaseURI",
             "canonical": "contracts/test-token/abis/OP721.d.ts::SetBaseURI",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "Metadata",
             "canonical": "contracts/test-token/abis/OP721.d.ts::Metadata",
             "bytes": 253,
-            "called": false
+            "called": true
           },
           {
             "id": "IOP721",
             "canonical": "contracts/test-token/abis/OP721.d.ts::IOP721",
             "bytes": 253,
-            "called": false
+            "called": true
           }
         ],
         "deps": [
@@ -2074,7 +2074,7 @@
             "id": "TestToken",
             "canonical": "contracts/test-token/assembly/contracts/TestToken.ts::TestToken",
             "bytes": 633,
-            "called": false
+            "called": true
           }
         ],
         "deps": [],
@@ -2260,7 +2260,7 @@
                 "id": "addCommand",
                 "canonical": "src/ab/commands/add.ts::addCommand",
                 "bytes": 1585,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2301,7 +2301,7 @@
                 "id": "delCommand",
                 "canonical": "src/ab/commands/del.ts::delCommand",
                 "bytes": 958,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2336,7 +2336,7 @@
                 "id": "initCommand",
                 "canonical": "src/ab/commands/init.ts::initCommand",
                 "bytes": 3413,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2377,7 +2377,7 @@
                 "id": "listCommand",
                 "canonical": "src/ab/commands/list.ts::listCommand",
                 "bytes": 541,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2400,7 +2400,7 @@
                 "id": "newCommand",
                 "canonical": "src/ab/commands/new.ts::newCommand",
                 "bytes": 1353,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2435,7 +2435,7 @@
                 "id": "upCommand",
                 "canonical": "src/ab/commands/up.ts::upCommand",
                 "bytes": 1467,
-                "called": false
+                "called": true
               },
               {
                 "id": "loadAddressbook",
@@ -2478,7 +2478,7 @@
             "id": "loadAdminConfig",
             "canonical": "src/admin/config.ts::loadAdminConfig",
             "bytes": 1337,
-            "called": false
+            "called": true
           },
           {
             "id": "loadCommandDatabase",
@@ -2490,19 +2490,19 @@
             "id": "parseOpReturnCommand",
             "canonical": "src/admin/index.ts::parseOpReturnCommand",
             "bytes": 1189,
-            "called": false
+            "called": true
           },
           {
             "id": "validateCommand",
             "canonical": "src/admin/index.ts::validateCommand",
             "bytes": 1189,
-            "called": false
+            "called": true
           },
           {
             "id": "dispatchCommand",
             "canonical": "src/admin/index.ts::dispatchCommand",
             "bytes": 1189,
-            "called": false
+            "called": true
           },
           {
             "id": "processAdminCommands",
@@ -2532,7 +2532,7 @@
             "id": "AdminConfig",
             "canonical": "src/admin/index.ts::AdminConfig",
             "bytes": 1189,
-            "called": false
+            "called": true
           },
           {
             "id": "loadNonces",
@@ -2580,7 +2580,7 @@
             "id": "CommandDefinition",
             "canonical": "src/admin/types.ts::CommandDefinition",
             "bytes": 305,
-            "called": false
+            "called": true
           },
           {
             "id": "CommandDatabase",
@@ -2727,13 +2727,13 @@
                 "id": "balanceCommand",
                 "canonical": "src/bw/commands/balance.ts::balanceCommand",
                 "bytes": 1452,
-                "called": false
+                "called": true
               },
               {
                 "id": "BalanceResult",
                 "canonical": "src/bw/commands/balance.ts::BalanceResult",
                 "bytes": 1452,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -2815,7 +2815,7 @@
                 "id": "cleanupCommand",
                 "canonical": "src/bw/commands/cleanup.ts::cleanupCommand",
                 "bytes": 3206,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -2873,7 +2873,7 @@
                 "id": "configCommand",
                 "canonical": "src/bw/commands/config.ts::configCommand",
                 "bytes": 3374,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -2969,7 +2969,7 @@
                 "id": "planCommand",
                 "canonical": "src/bw/commands/plan.ts::planCommand",
                 "bytes": 3622,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3045,7 +3045,7 @@
                 "id": "sendCommand",
                 "canonical": "src/bw/commands/send.ts::sendCommand",
                 "bytes": 2074,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3127,7 +3127,7 @@
                 "id": "setCommand",
                 "canonical": "src/bw/commands/set.ts::setCommand",
                 "bytes": 2946,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3197,7 +3197,7 @@
                 "id": "splitCommand",
                 "canonical": "src/bw/commands/split.ts::splitCommand",
                 "bytes": 5462,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3297,7 +3297,7 @@
                 "id": "swapCommand",
                 "canonical": "src/bw/commands/swap.ts::swapCommand",
                 "bytes": 8789,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3399,7 +3399,7 @@
                 "id": "whoCommand",
                 "canonical": "src/bw/commands/who.ts::whoCommand",
                 "bytes": 3279,
-                "called": false
+                "called": true
               },
               {
                 "id": "ACCESS_CREDENTIAL_NFT_ABI",
@@ -3457,7 +3457,7 @@
                 "id": "withdrawCommand",
                 "canonical": "src/bw/commands/withdraw.ts::withdrawCommand",
                 "bytes": 1431,
-                "called": false
+                "called": true
               },
               {
                 "id": "Addressbook",
@@ -3717,7 +3717,7 @@
             "id": "getPaymentTokenBalance",
             "canonical": "src/fund-manager/token-utils.ts::getPaymentTokenBalance",
             "bytes": 757,
-            "called": false
+            "called": true
           },
           {
             "id": "transferToken",
@@ -3765,7 +3765,7 @@
             "id": "AddressbookEntry",
             "canonical": "src/fund-manager/types.ts::AddressbookEntry",
             "bytes": 217,
-            "called": false
+            "called": true
           },
           {
             "id": "Addressbook",
@@ -3777,7 +3777,7 @@
             "id": "RevenueShareRecipient",
             "canonical": "src/fund-manager/types.ts::RevenueShareRecipient",
             "bytes": 217,
-            "called": false
+            "called": true
           },
           {
             "id": "RevenueShareConfig",
@@ -3825,13 +3825,13 @@
             "id": "MotoSwapConfig",
             "canonical": "src/fund-manager/web3-config.ts::MotoSwapConfig",
             "bytes": 1095,
-            "called": false
+            "called": true
           },
           {
             "id": "Web3Config",
             "canonical": "src/fund-manager/web3-config.ts::Web3Config",
             "bytes": 1095,
-            "called": false
+            "called": true
           },
           {
             "id": "withdrawFromContract",
@@ -3959,31 +3959,31 @@
             "id": "SubscriptionCreatedEvent",
             "canonical": "src/handlers/index.ts::SubscriptionCreatedEvent",
             "bytes": 1589,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionExtendedEvent",
             "canonical": "src/handlers/index.ts::SubscriptionExtendedEvent",
             "bytes": 1589,
-            "called": false
+            "called": true
           },
           {
             "id": "SubscriptionCancelledEvent",
             "canonical": "src/handlers/index.ts::SubscriptionCancelledEvent",
             "bytes": 1589,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanCreatedEvent",
             "canonical": "src/handlers/index.ts::PlanCreatedEvent",
             "bytes": 1589,
-            "called": false
+            "called": true
           },
           {
             "id": "PlanUpdatedEvent",
             "canonical": "src/handlers/index.ts::PlanUpdatedEvent",
             "bytes": 1589,
-            "called": false
+            "called": true
           },
           {
             "id": "getCommand",
@@ -4310,7 +4310,7 @@
             "id": "callRootAgent",
             "canonical": "src/root-agent/client.ts::callRootAgent",
             "bytes": 538,
-            "called": false
+            "called": true
           },
           {
             "id": "iptablesOpen",
@@ -4340,7 +4340,7 @@
             "id": "RootAgentError",
             "canonical": "src/root-agent/client.ts::RootAgentError",
             "bytes": 538,
-            "called": false
+            "called": true
           }
         ],
         "deps": [],

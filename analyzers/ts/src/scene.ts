@@ -216,15 +216,17 @@ function buildSingleFileRoom(
     const c = `${relativeId(rootPath, p.file)}::${name}`;
     if (seenCanonicals.has(c)) continue;
     seenCanonicals.add(c);
-    const consumers = symIndex.canonicalToConsumers.get(c);
-    const called =
-      (consumers !== undefined && consumers.size > 0) ||
-      symIndex.entryPoints.has(c);
+    // Every export is assumed called: the analyzer can't see external
+    // consumers of a library's public API. Re-exports through index files
+    // also don't show up as internal importers. Marking all exports as
+    // called avoids falsely tagging the entire public API as "abandoned"
+    // (which made almost every uncalled-in-codebase function desaturate).
+    // Real dead-code detection belongs to a future analyzer pass.
     functions.push({
       id: name,
       canonical: c,
       bytes: symIndex.canonicalToBytes.get(c) ?? 0,
-      called,
+      called: true,
     });
   }
 
@@ -300,15 +302,12 @@ function buildRoom(
       const c = `${relativeId(rootPath, p.file)}::${name}`;
       if (seenCanonicals.has(c)) continue;
       seenCanonicals.add(c);
-      const consumers = symIndex.canonicalToConsumers.get(c);
-      const called =
-        (consumers !== undefined && consumers.size > 0) ||
-        symIndex.entryPoints.has(c);
+      // Same rationale as buildRoom — every export is assumed called.
       functions.push({
         id: name,
         canonical: c,
         bytes: symIndex.canonicalToBytes.get(c) ?? 0,
-        called,
+        called: true,
       });
     }
   }
