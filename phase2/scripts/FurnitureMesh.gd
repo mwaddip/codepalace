@@ -47,6 +47,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "floor-plant": return _build_floor_plant(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "suit-of-armor": return _build_suit_of_armor(dims, traits)
+        "sculpture": return _build_sculpture(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
         _:
             return _build_placeholder(dims, traits)
@@ -795,6 +796,41 @@ static func _build_picture_frame(dims: Vector3, traits: Dictionary) -> Node3D:
         Vector3(kick_w, kick_h, kick_d),
         Vector3(dims.x / 2.0, kick_h / 2.0, dims.z / 2.0),
         accent, mat))
+
+    return root
+
+static func _build_sculpture(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Pedestal (accent) — box bottom third of dims.y
+    var ped_w := 0.8 * dims.x
+    var ped_h := 0.4 * dims.y
+    var ped_d := 0.8 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(ped_w, ped_h, ped_d),
+        Vector3(dims.x / 2.0, ped_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Body (primary) — sphere centered above pedestal
+    var body_radius: float = min(0.25 * dims.y, 0.4 * min(dims.x, dims.z))
+    var body_y := ped_h + body_radius
+    root.add_child(_make_sphere_primitive(
+        body_radius,
+        Vector3(dims.x / 2.0, body_y, dims.z / 2.0),
+        primary, mat))
+
+    # Spire (primary) — narrow cylinder extending up from body
+    var spire_radius: float = 0.08 * min(dims.x, dims.z)
+    var remaining_h: float = max(dims.y - ped_h - 2.0 * body_radius, 0.0)
+    var spire_height: float = 0.8 * remaining_h
+    var spire_y := ped_h + 2.0 * body_radius + spire_height / 2.0
+    root.add_child(_make_cylinder_primitive(
+        spire_radius, spire_height,
+        Vector3(dims.x / 2.0, spire_y, dims.z / 2.0),
+        primary, mat))
 
     return root
 
