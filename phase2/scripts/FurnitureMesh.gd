@@ -42,6 +42,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "wardrobe": return _build_wardrobe(dims, traits)
         "armoire": return _build_armoire(dims, traits)
         "lamp": return _build_lamp(dims, traits)
+        "plant-pot": return _build_plant_pot(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
         _:
@@ -565,6 +566,31 @@ static func _build_lamp(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_box_primitive(
         Vector3(shade_w, shade_h, shade_d),
         Vector3(dims.x / 2.0, base_h + stem_height + shade_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_plant_pot(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Pot (accent) — cylinder from floor to ~85% of height
+    var pot_radius: float = 0.5 * min(dims.x, dims.z)
+    var pot_height := 0.85 * dims.y
+    root.add_child(_make_cylinder_primitive(
+        pot_radius, pot_height,
+        Vector3(dims.x / 2.0, pot_height / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Dirt cap (primary) — flat box on top of pot opening
+    var cap_w := 0.85 * dims.x
+    var cap_h := 0.1 * dims.y
+    var cap_d := 0.85 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(cap_w, cap_h, cap_d),
+        Vector3(dims.x / 2.0, pot_height - cap_h / 2.0, dims.z / 2.0),
         primary, mat))
 
     return root
