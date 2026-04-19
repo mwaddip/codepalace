@@ -346,6 +346,23 @@ func test_build_desk_root_name():
     assert_eq(n.name, "Furniture_desk")
     n.queue_free()
 
+func test_build_book_stack_primitive_count():
+    var dims = Vector3(0.5, 0.6, 0.4)
+    var n = FurnitureMesh.build("book-stack", dims, _traits("Storage", "pristine", "book-stack"))
+    assert_eq(_primitive_count(n), 3, "book-stack: 3 stacked thin boxes")
+    n.queue_free()
+
+func test_build_book_stack_fits_dims():
+    var dims = Vector3(0.5, 0.6, 0.4)
+    var n = FurnitureMesh.build("book-stack", dims, _traits("Storage", "pristine", "book-stack"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_book_stack_root_name():
+    var n = FurnitureMesh.build("book-stack", Vector3(0.5, 0.6, 0.4), _traits("Storage", "pristine", "book-stack"))
+    assert_eq(n.name, "Furniture_book-stack")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))

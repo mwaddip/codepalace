@@ -34,6 +34,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "palace-long-table": return _build_palace_long_table(dims, traits)
         "desk": return _build_desk(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
+        "book-stack": return _build_book_stack(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
@@ -342,6 +343,27 @@ static func _build_bookshelf(dims: Vector3, traits: Dictionary) -> Node3D:
             Vector3(shelf_w, shelf_h, shelf_d),
             Vector3(dims.x / 2.0, f * dims.y + shelf_h / 2.0, dims.z / 2.0),
             primary, mat))
+
+    return root
+
+static func _build_book_stack(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # 3 books stacked with jitter for visible banding
+    var book_w := 0.9 * dims.x
+    var book_d := 0.9 * dims.z
+    var book_h := 0.3 * dims.y
+    var x_jitter := [0.0, 0.03 * dims.x, -0.02 * dims.x]
+    var z_jitter := [0.0, -0.01 * dims.z, 0.02 * dims.z]
+    var colors := [primary, accent, primary]
+    for i in 3:
+        root.add_child(_make_box_primitive(
+            Vector3(book_w, book_h, book_d),
+            Vector3(dims.x / 2.0 + x_jitter[i], i * book_h + book_h / 2.0, dims.z / 2.0 + z_jitter[i]),
+            colors[i], mat))
 
     return root
 
