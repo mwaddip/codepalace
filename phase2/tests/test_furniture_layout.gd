@@ -517,6 +517,33 @@ func test_small_tier_size_variation_one_byte_driven():
         else: dims_b = e.dims
     assert_true(dims_b.x > dims_a.x * 1.5, "variation=1 → byte-driven size")
 
+func test_couch_alloc_has_u_set_slots():
+    var alloc: Dictionary = FurnitureLayout._COMPOSITE_SIDE_ALLOC["couch"]
+    var floor_slots: Array = alloc.floor_slots
+    var sides_by_type: Dictionary = {}
+    for slot in floor_slots:
+        var t: String = slot.satellite_type
+        sides_by_type[t] = sides_by_type.get(t, 0) + 1
+    assert_eq(sides_by_type.get("side-table", 0), 1)
+    assert_eq(sides_by_type.get("magazine-stack", 0), 1)
+    assert_eq(sides_by_type.get("armchair", 0), 2,
+        "couch gets 2 armchair slots on front_u")
+    assert_eq(sides_by_type.get("coffee-table", 0), 1,
+        "couch gets 1 coffee-table slot on center_u")
+    # Sides check.
+    var armchair_sides := []
+    var coffee_sides := []
+    for slot in floor_slots:
+        if slot.satellite_type == "armchair":
+            armchair_sides.append(slot.side)
+        if slot.satellite_type == "coffee-table":
+            coffee_sides.append(slot.side)
+    assert_eq(armchair_sides.size(), 2)
+    for s in armchair_sides:
+        assert_eq(s, "front_u")
+    assert_eq(coffee_sides.size(), 1)
+    assert_eq(coffee_sides[0], "center_u")
+
 func test_single_bed_alloc_has_no_lamp_slots():
     var alloc: Dictionary = FurnitureLayout._COMPOSITE_SIDE_ALLOC["single-bed"]
     var tabletop: Array = alloc.get("tabletop_slots", [])

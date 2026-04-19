@@ -128,8 +128,14 @@ const _COMPOSITE_SIDE_ALLOC := {
     },
     "couch": {
         "floor_slots": [
-            {"side": "short_1", "satellite_type": "side-table", "slot": 0},
+            # Short-end satellites (existing).
+            {"side": "short_1", "satellite_type": "side-table",     "slot": 0},
             {"side": "short_2", "satellite_type": "magazine-stack", "slot": 0},
+            # U-shape armchair satellites.
+            {"side": "front_u", "satellite_type": "armchair",       "slot": 0},  # left
+            {"side": "front_u", "satellite_type": "armchair",       "slot": 1},  # right
+            # Optional centre coffee-table — only filled if a coffee-table is available.
+            {"side": "center_u", "satellite_type": "coffee-table",  "slot": 0},
         ],
         "tabletop_slots": [],
     },
