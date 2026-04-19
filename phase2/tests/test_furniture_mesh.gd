@@ -499,6 +499,23 @@ func test_build_vase_root_name():
     assert_eq(n.name, "Furniture_vase")
     n.queue_free()
 
+func test_build_floor_plant_primitive_count():
+    var dims = Vector3(1.0, 1.0, 1.0)
+    var n = FurnitureMesh.build("floor-plant", dims, _traits("Accent", "pristine", "floor-plant"))
+    assert_eq(_primitive_count(n), 3, "floor-plant: pot + stem + foliage")
+    n.queue_free()
+
+func test_build_floor_plant_fits_dims():
+    var dims = Vector3(1.0, 1.0, 1.0)
+    var n = FurnitureMesh.build("floor-plant", dims, _traits("Accent", "pristine", "floor-plant"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_floor_plant_root_name():
+    var n = FurnitureMesh.build("floor-plant", Vector3(1.0, 1.0, 1.0), _traits("Accent", "pristine", "floor-plant"))
+    assert_eq(n.name, "Furniture_floor-plant")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))

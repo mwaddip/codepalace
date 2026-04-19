@@ -44,6 +44,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "lamp": return _build_lamp(dims, traits)
         "plant-pot": return _build_plant_pot(dims, traits)
         "vase": return _build_vase(dims, traits)
+        "floor-plant": return _build_floor_plant(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
         _:
@@ -615,6 +616,40 @@ static func _build_vase(dims: Vector3, traits: Dictionary) -> Node3D:
     root.add_child(_make_cylinder_primitive(
         neck_radius, neck_height,
         Vector3(dims.x / 2.0, body_height + neck_height / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    return root
+
+static func _build_floor_plant(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Pot (accent)
+    var pot_radius: float = 0.25 * min(dims.x, dims.z)
+    var pot_height := 0.2 * dims.y
+    root.add_child(_make_cylinder_primitive(
+        pot_radius, pot_height,
+        Vector3(dims.x / 2.0, pot_height / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Stem (accent) — thin vertical box above pot
+    var stem_w := 0.08 * dims.x
+    var stem_h := 0.4 * dims.y
+    var stem_d := 0.08 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(stem_w, stem_h, stem_d),
+        Vector3(dims.x / 2.0, pot_height + stem_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Foliage (primary) — fluffy box on top
+    var foliage_w := 0.7 * dims.x
+    var foliage_h := 0.4 * dims.y
+    var foliage_d := 0.7 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(foliage_w, foliage_h, foliage_d),
+        Vector3(dims.x / 2.0, pot_height + stem_h + foliage_h / 2.0, dims.z / 2.0),
         primary, mat))
 
     return root
