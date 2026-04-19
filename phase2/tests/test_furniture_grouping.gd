@@ -392,6 +392,63 @@ func test_cross_kin_armchair_pulled_into_couch_front_u():
         if s.item_name == "armchair": n_armchairs += 1
     assert_eq(n_armchairs, 2, "both armchairs cross-kin pulled into couch")
 
+func test_lone_coffee_table_pulled_into_couch_center_u():
+    var funcs = [
+        {"canonical": "A.ts::sofa", "bytes": 5000, "called": true},
+        {"canonical": "B.ts::ct",   "bytes": 1500, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "A.ts::sofa": {"tier": "big", "item_name": "couch"},
+        "B.ts::ct":   {"tier": "big", "item_name": "coffee-table"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var composites := []
+    for g in groups:
+        if g.tier == "composite": composites.append(g)
+    # Couch + coffee-table → composite with coffee-table as center_u satellite.
+    assert_eq(composites.size(), 1)
+    var couch_c = composites[0]
+    var ct_found := false
+    for s in couch_c.satellites:
+        if s.item_name == "coffee-table": ct_found = true
+    assert_true(ct_found, "lone coffee-table pulled into couch's composite")
+
+func test_coffee_table_with_own_composite_not_pulled():
+    # Coffee-table with its own file-kin plant forms its own composite.
+    # Cross-kin pass should NOT steal it for the couch.
+    # (The couch is a singleton — stays scatter naturally; the point is the
+    # coffee-table composite survives intact.)
+    var funcs = [
+        {"canonical": "A.ts::sofa", "bytes": 5000, "called": true},
+        {"canonical": "B.ts::ct",   "bytes": 1500, "called": true},
+        {"canonical": "B.ts::plant","bytes": 100,  "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "A.ts::sofa":  {"tier": "big",   "item_name": "couch"},
+        "B.ts::ct":    {"tier": "big",   "item_name": "coffee-table"},
+        "B.ts::plant": {"tier": "small", "item_name": "plant-pot"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    # Find the couch group (any tier) and the coffee-table composite.
+    var couch_group: Dictionary = {}
+    var ct_composite: Dictionary = {}
+    for g in groups:
+        if g.anchor.item_name == "couch": couch_group = g
+        if g.anchor.item_name == "coffee-table" and g.tier == "composite":
+            ct_composite = g
+    assert_false(couch_group.is_empty(), "couch group present")
+    assert_false(ct_composite.is_empty(),
+        "coffee-table remains composite (not stolen)")
+    # Couch does NOT have a coffee-table satellite (ct-composite preserved).
+    for s in couch_group.satellites:
+        assert_ne(s.item_name, "coffee-table",
+            "lone couch did not steal coffee-table away from its own composite")
+    # Coffee-table composite keeps the plant.
+    var plant_present := false
+    for s in ct_composite.satellites:
+        if s.item_name == "plant-pot": plant_present = true
+    assert_true(plant_present, "coffee-table composite keeps its plant satellite")
+
 func test_cross_kin_book_stack_pulled_into_bookshelf_tabletop():
     var funcs = [
         {"canonical": "A.ts::shelf", "bytes": 5000, "called": true},
