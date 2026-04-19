@@ -206,6 +206,33 @@ func test_compose_composite_couch_u_set_two_armchairs():
     assert_true(unit.bbox.y > couch_m.dims.z,
         "composite bbox extends beyond couch depth on Z axis")
 
+func test_compose_composite_couch_u_set_with_coffee_table():
+    var couch := _member("kin::sofa", "couch", 5000, true, "Seating", "big")
+    var a1 := _member("kin::a1", "armchair", 400, true, "Seating", "small")
+    var a2 := _member("kin::a2", "armchair", 400, true, "Seating", "small")
+    var ct := _member("kin::ct", "coffee-table", 1500, true, "Surface", "big")
+    var group := _composite_group(couch, [a1, a2, ct])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 4)
+    # Find the coffee-table member.
+    var ct_m: Dictionary = {}
+    for m in unit.members:
+        if m.item_name == "coffee-table": ct_m = m
+    assert_false(ct_m.is_empty(), "coffee-table satellite present")
+    assert_eq(ct_m.local_yaw, 0.0, "coffee-table aligned with couch long axis")
+    # Coffee-table centered on X, in front of couch (+Z).
+    assert_almost_eq(ct_m.local_offset.x, 0.0, 0.01, "coffee-table centered in X")
+    assert_true(ct_m.local_offset.z > 0.0, "coffee-table in front of couch (+Z)")
+
+func test_compose_composite_couch_u_set_without_coffee_table():
+    # Same as prior but no coffee-table in group: center_u stays empty.
+    var couch := _member("kin::sofa", "couch", 5000, true, "Seating", "big")
+    var a1 := _member("kin::a1", "armchair", 400, true, "Seating", "small")
+    var a2 := _member("kin::a2", "armchair", 400, true, "Seating", "small")
+    var group := _composite_group(couch, [a1, a2])
+    var unit := FurnitureComposite.compose_composite(group, 10.0, {})
+    assert_eq(unit.members.size(), 3, "no coffee-table placed when none available")
+
 func test_compose_cluster_deterministic():
     var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
     var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")

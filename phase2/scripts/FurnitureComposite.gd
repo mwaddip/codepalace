@@ -150,6 +150,7 @@ const CHAIR_HOST_ITEMS := [
     "desk", "regular-table", "dinner-table", "palace-long-table"
 ]
 const DEFAULT_FRONT_U_GAP: float = 0.5
+const DEFAULT_CENTER_U_GAP: float = 0.3
 
 # Composite unit. Anchor at origin; satellites positioned per ALLOC slot
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
@@ -335,7 +336,13 @@ static func _floor_slot_offset_yaw(
                 ofx = anchor_x / 2.0
                 yaw = 270.0
             offset = Vector3(ofx, 0.0, ofz)
+        "center_u":
+            # Coffee-table centered in X, in front of couch by its depth + gap.
+            var center_u_gap: float = float(tuning.get("center_u_gap", DEFAULT_CENTER_U_GAP))
+            # Satellite local_yaw = 0 → footprint z = satellite_dims.z.
+            var ctz: float = anchor_z / 2.0 + center_u_gap + satellite_dims.z / 2.0
+            offset = Vector3(0.0, 0.0, ctz)
+            yaw = 0.0
         _:
-            # center_u — implemented in later task.
             pass
     return [offset, yaw]
