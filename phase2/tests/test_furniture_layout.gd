@@ -517,6 +517,35 @@ func test_small_tier_size_variation_one_byte_driven():
         else: dims_b = e.dims
     assert_true(dims_b.x > dims_a.x * 1.5, "variation=1 → byte-driven size")
 
+func test_single_bed_alloc_has_no_lamp_slots():
+    var alloc: Dictionary = FurnitureLayout._COMPOSITE_SIDE_ALLOC["single-bed"]
+    var tabletop: Array = alloc.get("tabletop_slots", [])
+    for slot in tabletop:
+        assert_ne(slot.satellite_type, "lamp",
+            "single-bed should have no lamp tabletop slots")
+    var floor_slots: Array = alloc.get("floor_slots", [])
+    # single-bed keeps its nightstand short_1 slot.
+    var types: Array = []
+    for slot in floor_slots:
+        types.append(slot.satellite_type)
+    assert_true(types.has("nightstand"))
+    assert_false(types.has("lamp"))
+
+func test_twin_bed_alloc_has_no_lamp_slots():
+    var alloc: Dictionary = FurnitureLayout._COMPOSITE_SIDE_ALLOC["twin-bed"]
+    var tabletop: Array = alloc.get("tabletop_slots", [])
+    for slot in tabletop:
+        assert_ne(slot.satellite_type, "lamp",
+            "twin-bed should have no lamp tabletop slots")
+    var floor_slots: Array = alloc.get("floor_slots", [])
+    var count_nightstand := 0
+    for slot in floor_slots:
+        if slot.satellite_type == "nightstand":
+            count_nightstand += 1
+        assert_ne(slot.satellite_type, "lamp",
+            "twin-bed should have no lamp floor slots")
+    assert_eq(count_nightstand, 2, "twin-bed keeps two nightstand slots")
+
 func test_wall_affinity_dict_present():
     var wa = FurnitureLayout._WALL_AFFINITY
     # Wall-seekers

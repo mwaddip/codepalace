@@ -137,19 +137,14 @@ const _COMPOSITE_SIDE_ALLOC := {
         "floor_slots": [
             {"side": "short_1", "satellite_type": "nightstand", "slot": 0},
         ],
-        "tabletop_slots": [
-            {"side": "short_1", "axis": "x", "satellite_type": "lamp", "max_count": 1},
-        ],
+        "tabletop_slots": [],
     },
     "twin-bed": {
         "floor_slots": [
             {"side": "short_1", "satellite_type": "nightstand", "slot": 0},
             {"side": "short_2", "satellite_type": "nightstand", "slot": 0},
         ],
-        "tabletop_slots": [
-            {"side": "short_1", "axis": "x", "satellite_type": "lamp", "max_count": 1},
-            {"side": "short_2", "axis": "x", "satellite_type": "lamp", "max_count": 1},
-        ],
+        "tabletop_slots": [],
     },
 }
 
