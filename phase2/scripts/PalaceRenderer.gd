@@ -75,7 +75,7 @@ var _furniture_assignment: Dictionary = {}
 # --- Label pixel_size multipliers (1.0 = default, 0 = hide) ---
 var _room_label_scale: float = 1.0
 var _box_label_scale: float = 1.0
-var _furniture_label_scale: float = 1.0
+var _furniture_label_scale: float = 0.0
 
 # --- Doorway clearance depth (voxels kept clear in front of each door) ---
 var _door_clear_depth: float = DOOR_CLEAR_DEPTH
