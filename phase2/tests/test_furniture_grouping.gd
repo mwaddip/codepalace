@@ -317,3 +317,23 @@ func test_lossless_roundtrip_after_composite():
             assert_false(seen.has(s.canonical), "satellite %s duplicated" % s.canonical)
             seen[s.canonical] = true
     assert_eq(total, funcs.size(), "lossless: total members == input")
+
+func test_lamp_no_longer_satellite_of_any_host():
+    # Lamp is now a floor-standalone item. It should not appear in HOST_WHITELIST.
+    assert_false(FurnitureGrouping.HOST_WHITELIST.has("lamp"),
+        "lamp should not be a satellite type any more")
+    # No anchor's CAPACITY should include lamp.
+    for anchor_name in FurnitureGrouping.CAPACITY:
+        var caps: Dictionary = FurnitureGrouping.CAPACITY[anchor_name]
+        assert_false(caps.has("lamp"),
+            "CAPACITY[%s] should not list lamp" % anchor_name)
+
+func test_armchair_is_satellite_of_couch():
+    assert_true(FurnitureGrouping.HOST_WHITELIST.has("armchair"))
+    assert_true(FurnitureGrouping.HOST_WHITELIST["armchair"].has("couch"))
+    assert_eq(FurnitureGrouping.CAPACITY["couch"]["armchair"], 2)
+
+func test_coffee_table_is_satellite_of_couch():
+    assert_true(FurnitureGrouping.HOST_WHITELIST.has("coffee-table"))
+    assert_true(FurnitureGrouping.HOST_WHITELIST["coffee-table"].has("couch"))
+    assert_eq(FurnitureGrouping.CAPACITY["couch"]["coffee-table"], 1)

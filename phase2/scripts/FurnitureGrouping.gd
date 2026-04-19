@@ -5,7 +5,8 @@ extends RefCounted
 
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")
 
-# Spec §5.2 — per-satellite host whitelist.
+# Spec §5.2 — per-satellite host whitelist. Lamp removed (now floor-standalone).
+# Armchair + coffee-table added as couch satellites for U-set composites.
 const HOST_WHITELIST := {
     "dining-chair":   ["desk", "regular-table", "dinner-table", "palace-long-table"],
     "plant-pot":      ["side-table", "coffee-table", "nightstand", "desk", "bookshelf",
@@ -14,26 +15,27 @@ const HOST_WHITELIST := {
                        "regular-table", "dinner-table", "palace-long-table"],
     "book-stack":     ["bookshelf", "side-table", "nightstand", "coffee-table"],
     "magazine-stack": ["side-table", "coffee-table", "couch"],
-    "lamp":           ["side-table", "nightstand", "desk"],
     "picture-frame":  ["side-table", "nightstand"],
     "side-table":     ["couch"],
     "nightstand":     ["single-bed", "twin-bed"],
+    "armchair":       ["couch"],
+    "coffee-table":   ["couch"],
 }
 
-# Spec §5.1 — per-anchor capacity table. Each anchor lists how many of each
-# satellite type it can host. Missing keys = 0.
+# Spec §5.1 — per-anchor capacity. Lamp slots removed from desk/side-table/
+# nightstand/single-bed/twin-bed. Couch gains armchair + coffee-table.
 const CAPACITY := {
-    "desk":              {"dining-chair": 1, "lamp": 1, "plant-pot": 1, "vase": 1},
-    "side-table":        {"vase": 1, "plant-pot": 1, "lamp": 1, "picture-frame": 1, "book-stack": 1},
+    "desk":              {"dining-chair": 1, "plant-pot": 1, "vase": 1},
+    "side-table":        {"vase": 1, "plant-pot": 1, "picture-frame": 1, "book-stack": 1},
     "coffee-table":      {"vase": 1, "plant-pot": 1, "magazine-stack": 1, "book-stack": 1},
-    "nightstand":        {"lamp": 1, "picture-frame": 1, "plant-pot": 1, "vase": 1, "book-stack": 1},
+    "nightstand":        {"picture-frame": 1, "plant-pot": 1, "vase": 1, "book-stack": 1},
     "bookshelf":         {"book-stack": 4, "plant-pot": 1, "vase": 1},
     "regular-table":     {"dining-chair": 4, "vase": 1, "plant-pot": 1},
     "dinner-table":      {"dining-chair": 6, "vase": 1, "plant-pot": 1},
     "palace-long-table": {"dining-chair": 10, "vase": 2, "plant-pot": 2},
-    "couch":             {"side-table": 1, "magazine-stack": 1},
-    "single-bed":        {"nightstand": 1, "lamp": 1},
-    "twin-bed":          {"nightstand": 2, "lamp": 2},
+    "couch":             {"side-table": 1, "magazine-stack": 1, "armchair": 2, "coffee-table": 1},
+    "single-bed":        {"nightstand": 1},
+    "twin-bed":          {"nightstand": 2},
 }
 
 # Anchor priority for tiebreaking: bigger anchors preferred. Higher number = preferred.
