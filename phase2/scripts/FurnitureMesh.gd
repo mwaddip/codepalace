@@ -903,6 +903,9 @@ static func _attach_label(root: Node3D, item_name: String, dims: Vector3, label_
     label.text = item_name
     label.pixel_size = 0.02 * label_scale
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    # Discard transparent quad pixels so only the text glyphs show — no
+    # visible rectangular backdrop around the label.
+    label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
     label.position = Vector3(dims.x / 2.0, dims.y + 0.3, dims.z / 2.0)
     root.add_child(label)
 
