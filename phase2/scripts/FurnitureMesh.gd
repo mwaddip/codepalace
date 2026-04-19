@@ -25,6 +25,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
     match item_name:
         "dining-chair": return _build_dining_chair(dims, traits)
         "couch": return _build_couch(dims, traits)
+        "single-bed": return _build_single_bed(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
@@ -124,6 +125,55 @@ static func _build_couch(dims: Vector3, traits: Dictionary) -> Node3D:
         Vector3(cushion_w, cushion_h, cushion_d),
         Vector3(dims.x / 2.0, base_h + cushion_h / 2.0, dims.z - cushion_d / 2.0),
         primary, mat))
+
+    return root
+
+static func _build_single_bed(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # 4 legs (accent)
+    var leg_w := 0.06 * dims.x
+    var leg_d := 0.06 * dims.z
+    var leg_h := 0.25 * dims.y
+    var inset_x := 0.05 * dims.x
+    var inset_z := 0.05 * dims.z
+    for i in 4:
+        var px: float = (inset_x + leg_w / 2.0) if (i % 2 == 0) else (dims.x - inset_x - leg_w / 2.0)
+        var pz: float = (inset_z + leg_d / 2.0) if (i < 2) else (dims.z - inset_z - leg_d / 2.0)
+        root.add_child(_make_box_primitive(
+            Vector3(leg_w, leg_h, leg_d),
+            Vector3(px, leg_h / 2.0, pz),
+            accent, mat))
+
+    # Frame (accent) — thin slab bridging the legs
+    var frame_w := dims.x
+    var frame_h := 0.1 * dims.y
+    var frame_d := 0.95 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(frame_w, frame_h, frame_d),
+        Vector3(dims.x / 2.0, leg_h + frame_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Mattress (primary)
+    var mattress_w := 0.95 * dims.x
+    var mattress_h := 0.45 * dims.y
+    var mattress_d := 0.9 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(mattress_w, mattress_h, mattress_d),
+        Vector3(dims.x / 2.0, leg_h + frame_h + mattress_h / 2.0, dims.z / 2.0),
+        primary, mat))
+
+    # Headboard (accent) — at +z end, extending up
+    var hb_w := dims.x
+    var hb_h := 0.95 * dims.y
+    var hb_d := 0.05 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(hb_w, hb_h, hb_d),
+        Vector3(dims.x / 2.0, hb_h / 2.0, dims.z - hb_d / 2.0),
+        accent, mat))
 
     return root
 

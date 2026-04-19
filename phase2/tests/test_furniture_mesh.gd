@@ -227,6 +227,23 @@ func test_build_couch_root_name():
     assert_eq(n.name, "Furniture_couch")
     n.queue_free()
 
+func test_build_single_bed_primitive_count():
+    var dims = Vector3(1.0, 0.5, 2.1)
+    var n = FurnitureMesh.build("single-bed", dims, _traits("Seating", "pristine", "single-bed"))
+    assert_eq(_primitive_count(n), 7, "single-bed should emit 7 primitives (4 legs + frame + mattress + headboard)")
+    n.queue_free()
+
+func test_build_single_bed_fits_dims():
+    var dims = Vector3(1.0, 0.5, 2.1)
+    var n = FurnitureMesh.build("single-bed", dims, _traits("Seating", "pristine", "single-bed"))
+    assert_true(_all_aabbs_fit_dims(n, dims))
+    n.queue_free()
+
+func test_build_single_bed_root_name():
+    var n = FurnitureMesh.build("single-bed", Vector3(1.0, 0.5, 2.1), _traits("Seating", "pristine", "single-bed"))
+    assert_eq(n.name, "Furniture_single-bed")
+    n.queue_free()
+
 func test_build_couch_all_primitives_fit_dims():
     var dims = Vector3(2.0, 3.0, 1.5)
     var n = FurnitureMesh.build("couch", dims, _traits("Seating", "pristine", "couch"))
