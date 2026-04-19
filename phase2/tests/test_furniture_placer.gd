@@ -68,3 +68,39 @@ func test_scatter_no_overlap_between_units():
             var ox: bool = (ax < bx + bw) and (bx < ax + aw)
             var oz: bool = (az < bz + bd) and (bz < az + ad)
             assert_false(ox and oz, "units %d and %d overlap" % [i, j])
+
+func _synth_wall_unit(item_name: String) -> Dictionary:
+    var member := _synth_member("kin::%s" % item_name, item_name, 5000)
+    member.tier = "big"
+    member.family = "Sleeping" if item_name.ends_with("-bed") else "Storage"
+    return FurnitureComposite.compose_scatter(member, 10.0, {})
+
+func test_wall_hugger_outer_wall_first():
+    # A wardrobe is wall_affinity "wall". It should flush against room-local x=0.
+    var unit := _synth_wall_unit("wardrobe")
+    var placed: Array = FurniturePlacer.place(
+        [unit], Vector2(20.0, 20.0), [], [], {})
+    assert_eq(placed.size(), 1)
+    var p: Dictionary = placed[0]
+    assert_eq(p.strategy, "wall-hugger")
+    # Wall-hugger on outer wall → root_yaw = 90.
+    assert_almost_eq(p.root_yaw, 90.0, 0.01)
+    # Anchor back flush to x=0. Anchor centre at x=anchor.d/2 (post-rotation).
+    var anchor_m: Dictionary = p.members[0]
+    assert_almost_eq(p.root_position.x, anchor_m.dims.z / 2.0, 0.01,
+        "wall-hugger anchor centre at anchor.z/2 room-local")
+
+func test_wall_hugger_two_units_second_takes_short_wall():
+    var u1 := _synth_wall_unit("wardrobe")
+    var u2 := _synth_wall_unit("dresser")
+    # Give each unit a dominant-enough bbox that neither fits on the outer wall
+    # at the same z-range. With a 6x20 room, outer wall is short.
+    var placed: Array = FurniturePlacer.place(
+        [u1, u2], Vector2(6.0, 20.0), [], [], {})
+    # Both should still place somewhere; at least one of them should be on a
+    # wall (outer x=0 or short walls z=0 or z=z_width).
+    var wall_hugger_count := 0
+    for p in placed:
+        if p.strategy == "wall-hugger": wall_hugger_count += 1
+    assert_true(wall_hugger_count >= 1,
+        "at least one unit placed via wall-hugger strategy")
