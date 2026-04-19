@@ -852,7 +852,36 @@ func _populate_room_furniture(
 	var x_depth: float = float(room.x_depth)
 	var z_width: float = float(room.z_width)
 
-	for e in entries:
+	# Pre-pass: compute world pivot positions so composite satellites can
+	# look toward their anchor's world position, independent of sign_x mirror
+	# gotchas. The entry→world math is local to this loop but the satellite's
+	# yaw depends on the anchor's world pivot, so we stage positions first.
+	var pivot_positions: Array = []
+	var anchor_pos_by_composite: Dictionary = {}
+	for e_pre in entries:
+		var fp_x_pre: float = float(e_pre["footprint"].x)
+		var fp_z_pre: float = float(e_pre["footprint"].y)
+		var wx_pre: float
+		var wz_pre: float
+		if sign_x > 0:
+			wx_pre = hall_edge_x + x_depth - e_pre["position"].x - fp_x_pre
+			wz_pre = z_start + e_pre["position"].z
+		else:
+			wx_pre = hall_edge_x - x_depth + e_pre["position"].x
+			wz_pre = z_start + z_width - e_pre["position"].z - fp_z_pre
+		var pp: Vector3 = Vector3(
+			wx_pre + fp_x_pre / 2.0,
+			float(e_pre["position"].y) + 0.005,
+			wz_pre + fp_z_pre / 2.0,
+		)
+		pivot_positions.append(pp)
+		if e_pre.get("composite_role", "") == "anchor":
+			var cid_pre: String = e_pre.get("composite_id", "")
+			if cid_pre != "":
+				anchor_pos_by_composite[cid_pre] = pp
+
+	for i in range(entries.size()):
+		var e: Dictionary = entries[i]
 		var canonical: String = e["canonical"]
 		var ass: Dictionary = _furniture_assignment.get(canonical, {"tier": "small", "item_name": "dining-chair"})
 		var item_name: String = ass.item_name
@@ -861,42 +890,31 @@ func _populate_room_furniture(
 		var mesh_node: Node3D = _FurnitureMesh.build(
 			traits.item_name, e["dims"], traits, _furniture_label_scale)
 
-		# Rotated footprint (e.footprint.x = world-X extent after yaw,
-		# e.footprint.y = world-Z extent). The layout places items by their
-		# rotated AABB, so world transforms must use footprint — not dims —
-		# for the side flip and the pivot centre, or 90°/270° items land
-		# offset by (dims.x - dims.z) / 2 and appear to clip neighbors.
-		var fp_x: float = float(e["footprint"].x)
-		var fp_z: float = float(e["footprint"].y)
-
-		var world_x: float
-		var world_z: float
-		if sign_x > 0:
-			world_x = hall_edge_x + x_depth - e["position"].x - fp_x
-			world_z = z_start + e["position"].z
-		else:
-			world_x = hall_edge_x - x_depth + e["position"].x
-			world_z = z_start + z_width - e["position"].z - fp_z
-
 		# Pivot at the rotated footprint's centre so yaw rotates cleanly.
-		# entry.position.y is 0 for floor items, tabletop Y for plant-on-host
-		# entries — the layout already encoded the vertical offset there.
 		var pivot := Node3D.new()
 		pivot.name = "FurniturePivot"
-		pivot.position = Vector3(
-			world_x + fp_x / 2.0,
-			float(e["position"].y) + 0.005,
-			world_z + fp_z / 2.0,
-		)
-		# Yaw from the layout is in room-local coords. Empirically, the
-		# `180 - local_yaw` mirror works for both sides of the hallway —
-		# the earlier asymmetric formula (`-local_yaw` for sign_x > 0)
-		# left east-side chairs inverted by 180°.
+		pivot.position = pivot_positions[i]
+
+		# Default yaw: empirical `180 - local_yaw` mirror. Works for
+		# non-composite items (scatter, cluster, composite anchors).
 		var world_yaw: float = fposmod(180.0 - float(e["yaw"]), 360.0)
+
+		# Composite floor satellites look toward their anchor's world
+		# pivot — robust against room-mirror and composite-yaw gotchas.
+		# Tabletop satellites (on_host=true) keep the mirror formula —
+		# they're rotation-symmetric items (vases, plants, lamps).
+		if e.get("composite_role", "") == "satellite" and not e.get("on_host", false):
+			var cid: String = e.get("composite_id", "")
+			if anchor_pos_by_composite.has(cid):
+				var anchor_pp: Vector3 = anchor_pos_by_composite[cid]
+				var dx: float = anchor_pp.x - pivot.position.x
+				var dz: float = anchor_pp.z - pivot.position.z
+				if dx * dx + dz * dz > 0.0001:
+					world_yaw = fposmod(rad_to_deg(atan2(dx, dz)), 360.0)
+
 		pivot.rotation_degrees = Vector3(0, world_yaw, 0)
 		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
-		# rotates, the mesh's unrotated AABB centres on the pivot; the AABB
-		# in world matches fp_x × fp_z.
+		# rotates, the mesh's unrotated AABB centres on the pivot.
 		mesh_node.position = Vector3(-e["dims"].x / 2.0, 0.0, -e["dims"].z / 2.0)
 		pivot.add_child(mesh_node)
 		_palace_root.add_child(pivot)

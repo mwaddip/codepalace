@@ -306,7 +306,10 @@ const ASPECTS := {
     "small-round-table":  Vector3(0.80, 0.75, 0.80),
     "side-table":         Vector3(0.45, 0.60, 0.45),
     "regular-table":      Vector3(1.40, 0.75, 0.90),
-    "desk":               Vector3(1.50, 0.75, 0.70),
+    # desk z raised from 0.70 to 0.84 so the aspect product matches
+    # regular-table's (0.945), giving both items the same normalised y
+    # and therefore the same height at equal volume.
+    "desk":               Vector3(1.50, 0.75, 0.84),
     "dinner-table":       Vector3(2.20, 0.75, 1.00),
     "palace-long-table":  Vector3(4.00, 0.85, 1.20),
     "magazine-rack":      Vector3(0.45, 0.70, 0.35),
@@ -691,6 +694,21 @@ static func _place_composite(
             if satellites[si].item_name == "nightstand":
                 var target_y: float = 0.8 * anchor_dims.y / 0.98
                 sat_dims[si] = Vector3(sat_dims[si].x, target_y, sat_dims[si].z)
+    # Chair satellites of tables/desks: rescale uniformly so chair.dims.y =
+    # 1.33 × anchor.dims.y. Chair seat lands at 0.53 × chair.dims.y =
+    # 0.705 × anchor.dims.y, well below the anchor's top surface at
+    # 0.92 × anchor.dims.y — prevents the "chair fused into desk" look
+    # where a small-bytes anchor happens to be shorter than a stbv-driven
+    # chair.
+    var chair_host_items := PackedStringArray([
+        "desk", "regular-table", "dinner-table", "palace-long-table"])
+    if anchor.item_name in chair_host_items:
+        for si in range(satellites.size()):
+            if satellites[si].item_name != "dining-chair":
+                continue
+            var target_chair_y: float = 1.33 * anchor_dims.y
+            var scale: float = target_chair_y / max(sat_dims[si].y, 0.001)
+            sat_dims[si] = sat_dims[si] * scale
     var chair_reserve: float = _composite_chair_reserve(_satellites_with_dims(satellites, sat_dims))
     var bbox_x: float = anchor_dims.x + 2.0 * chair_reserve
     var bbox_z: float = anchor_dims.z + 2.0 * chair_reserve
@@ -757,6 +775,7 @@ static func _place_composite(
         "called": anchor.called,
         "on_host": false,
         "composite_id": composite_id,
+        "composite_role": "anchor",
         "kin_key": anchor.get("kin_key", ""),
     })
     if anchor.get("family", "") == "Surface":
@@ -849,6 +868,7 @@ static func _place_composite(
             "called": sat.called,
             "on_host": cp.vertical == "tabletop",
             "composite_id": composite_id,
+            "composite_role": "satellite",
             "kin_key": sat.get("kin_key", ""),
         })
         if sat.get("family", "") == "Surface" and cp.vertical == "floor":
