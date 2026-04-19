@@ -218,24 +218,31 @@ static func _composite_satellite_positions(
             continue
         for i in range(to_place):
             var pos: Vector2
+            # Satellite silhouettes have their front on +Z (chair back on -Z side).
+            # Yaw here is the composite-local rotation that makes the chair's +Z
+            # face the anchor's centre:
+            #   long_a  (+Z of anchor): face -Z → yaw = 180
+            #   long_b  (-Z of anchor): face +Z → yaw = 0
+            #   short_1 (+X of anchor): face -X → yaw = 270
+            #   short_2 (-X of anchor): face +X → yaw = 90
             var yaw: float = 0.0
             match first.side:
                 "long_a":
                     var cx = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_x
                     pos = Vector2(cx - cr / 2.0, cr + anchor_z)
-                    yaw = 270.0
+                    yaw = 180.0
                 "long_b":
                     var cx2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_x
                     pos = Vector2(cx2 - cr / 2.0, 0.0)
-                    yaw = 90.0
+                    yaw = 0.0
                 "short_1":
                     var cz = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
                     pos = Vector2(cr + anchor_x, cz - cr / 2.0)
-                    yaw = 180.0
+                    yaw = 270.0
                 "short_2":
                     var cz2 = cr + float(i + 1) / float(slots_arr.size() + 1) * anchor_z
                     pos = Vector2(0.0, cz2 - cr / 2.0)
-                    yaw = 0.0
+                    yaw = 90.0
             out.append({
                 "position": pos,
                 "yaw": yaw,
@@ -278,42 +285,43 @@ static func _composite_satellite_positions(
     return out
 
 # Item aspect ratios in Godot axis order (x-footprint, y-height, z-footprint).
-# Product is normalised at build time so actual volume tracks `bytes / bpv`
-# regardless of how elongated the silhouette is. Heights in middle slot so
-# `dims.y` is the ceiling-clamp axis; `dims.x`/`dims.z` the floor-footprint.
+# Values expressed in real-world metres; only ratios matter since
+# `_compute_dims_tiered` normalises the product at build time. Doorway
+# reference: DOOR_H=6.4 scene units = 2.40 m, so 1 scene unit ≈ 0.375 m.
+# Heights are real — e.g. dining-chair y=1.00 means a 1 m tall chair; chair
+# seat (0.53 × y) lands below dining-table top (0.75) with legroom between.
 const ASPECTS := {
-    "folding-chair":      Vector3(0.6, 2.8, 0.6),
-    "dining-chair":       Vector3(0.7, 2.0, 0.7),
-    "armchair":           Vector3(1.2, 1.3, 1.1),
-    "couch":              Vector3(2.5, 0.8, 1.0),
-    "single-bed":         Vector3(1.0, 0.5, 2.1),
-    "twin-bed":           Vector3(1.4, 0.5, 2.1),
-    "small-round-table":  Vector3(1.0, 1.0, 1.0),
-    "side-table":         Vector3(0.8, 1.6, 0.8),
-    "regular-table":      Vector3(1.6, 0.6, 1.1),
-    "desk":               Vector3(1.8, 0.6, 1.0),
-    "dinner-table":       Vector3(2.5, 0.4, 1.1),
-    "palace-long-table":  Vector3(4.0, 0.3, 1.0),
-    "magazine-rack":      Vector3(0.7, 2.0, 0.7),
-    "nightstand":         Vector3(0.7, 1.8, 0.8),
-    "chest-of-drawers":   Vector3(1.2, 1.1, 0.8),
-    "dresser":            Vector3(1.6, 0.8, 0.9),
-    "armoire":            Vector3(1.3, 1.2, 0.8),
-    "wardrobe":           Vector3(1.4, 1.0, 0.8),
-    "plant-pot":          Vector3(0.8, 1.6, 0.8),
-    "potted-plant":       Vector3(1.0, 1.0, 1.0),
-    "floor-plant":        Vector3(1.0, 1.0, 1.0),
-    "mannequin":          Vector3(0.5, 4.0, 0.5),
-    "suit-of-armor":      Vector3(0.7, 2.9, 0.7),
-    "sculpture":          Vector3(1.2, 1.2, 1.2),
-    # New items for phase 2.6 redesign:
-    "vase":               Vector3(0.4, 0.8, 0.4),
-    "lamp":               Vector3(0.4, 1.6, 0.4),
-    "magazine-stack":     Vector3(0.6, 0.4, 0.4),
-    "book-stack":         Vector3(0.5, 0.6, 0.4),
-    "picture-frame":      Vector3(0.6, 0.8, 0.1),
-    "coffee-table":       Vector3(1.4, 0.5, 0.9),
-    "bookshelf":          Vector3(1.0, 2.5, 0.4),
+    "folding-chair":      Vector3(0.45, 0.95, 0.45),
+    "dining-chair":       Vector3(0.50, 1.00, 0.55),
+    "armchair":           Vector3(0.85, 0.90, 0.90),
+    "couch":              Vector3(2.00, 0.80, 0.90),
+    "single-bed":         Vector3(1.00, 0.60, 2.00),
+    "twin-bed":           Vector3(1.35, 0.60, 2.00),
+    "small-round-table":  Vector3(0.80, 0.75, 0.80),
+    "side-table":         Vector3(0.45, 0.60, 0.45),
+    "regular-table":      Vector3(1.40, 0.75, 0.90),
+    "desk":               Vector3(1.50, 0.75, 0.70),
+    "dinner-table":       Vector3(2.20, 0.75, 1.00),
+    "palace-long-table":  Vector3(4.00, 0.85, 1.20),
+    "magazine-rack":      Vector3(0.45, 0.70, 0.35),
+    "nightstand":         Vector3(0.45, 0.65, 0.40),
+    "chest-of-drawers":   Vector3(0.90, 1.20, 0.55),
+    "dresser":            Vector3(1.50, 0.85, 0.55),
+    "armoire":            Vector3(1.20, 2.10, 0.60),
+    "wardrobe":           Vector3(1.20, 2.00, 0.60),
+    "plant-pot":          Vector3(0.25, 0.30, 0.25),
+    "potted-plant":       Vector3(0.30, 0.50, 0.30),
+    "floor-plant":        Vector3(0.50, 1.20, 0.50),
+    "mannequin":          Vector3(0.45, 1.80, 0.35),
+    "suit-of-armor":      Vector3(0.60, 1.85, 0.50),
+    "sculpture":          Vector3(0.80, 1.40, 0.80),
+    "vase":               Vector3(0.15, 0.35, 0.15),
+    "lamp":               Vector3(0.30, 1.50, 0.30),
+    "magazine-stack":     Vector3(0.25, 0.10, 0.20),
+    "book-stack":         Vector3(0.25, 0.30, 0.20),
+    "picture-frame":      Vector3(0.40, 0.50, 0.05),
+    "coffee-table":       Vector3(1.20, 0.45, 0.60),
+    "bookshelf":          Vector3(0.90, 1.90, 0.35),
 }
 
 const _FurnitureTraits = preload("res://scripts/FurnitureTraits.gd")

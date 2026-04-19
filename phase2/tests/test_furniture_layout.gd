@@ -258,9 +258,10 @@ func test_satellite_positions_dinner_table_chairs():
     for p in positions:
         assert_eq(p.vertical, "floor")
         assert_eq(p.satellite_type, "dining-chair")
-    # First two are long-A (yaw 270).
-    assert_eq(positions[0].yaw, 270.0)
-    assert_eq(positions[1].yaw, 270.0)
+    # First two are long-A. Silhouette front = +Z, so chairs at +Z side face -Z
+    # (yaw 180) to point toward the anchor.
+    assert_eq(positions[0].yaw, 180.0)
+    assert_eq(positions[1].yaw, 180.0)
 
 func test_satellite_positions_dinner_table_with_centerpiece():
     # 6 chairs + 1 vase on top.
