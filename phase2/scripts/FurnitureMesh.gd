@@ -26,6 +26,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "dining-chair": return _build_dining_chair(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
+        "lamp": return _build_lamp(dims, traits)
         _:
             return _build_placeholder(dims, traits)
 
@@ -148,6 +149,42 @@ static func _build_bookshelf(dims: Vector3, traits: Dictionary) -> Node3D:
             Vector3(shelf_w, shelf_h, shelf_d),
             Vector3(dims.x / 2.0, f * dims.y + shelf_h / 2.0, dims.z / 2.0),
             primary, mat))
+
+    return root
+
+# === Builders: Accent ===
+
+static func _build_lamp(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Base (accent) — flat box
+    var base_w := 0.4 * dims.x
+    var base_h := 0.05 * dims.y
+    var base_d := 0.4 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(base_w, base_h, base_d),
+        Vector3(dims.x / 2.0, base_h / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Stem (accent) — cylinder
+    var stem_radius: float = 0.05 * min(dims.x, dims.z)
+    var stem_height := 0.7 * dims.y
+    root.add_child(_make_cylinder_primitive(
+        stem_radius, stem_height,
+        Vector3(dims.x / 2.0, base_h + stem_height / 2.0, dims.z / 2.0),
+        accent, mat))
+
+    # Shade (primary) — box at top
+    var shade_w := 0.5 * dims.x
+    var shade_h := 0.2 * dims.y
+    var shade_d := 0.5 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(shade_w, shade_h, shade_d),
+        Vector3(dims.x / 2.0, base_h + stem_height + shade_h / 2.0, dims.z / 2.0),
+        primary, mat))
 
     return root
 
