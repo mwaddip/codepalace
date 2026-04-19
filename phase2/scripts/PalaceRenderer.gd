@@ -61,6 +61,7 @@ const _FurnitureLayout   = preload("res://scripts/FurnitureLayout.gd")
 const _FurnitureGrouping = preload("res://scripts/FurnitureGrouping.gd")
 const _FurnitureTraits   = preload("res://scripts/FurnitureTraits.gd")
 const _FurnitureMesh     = preload("res://scripts/FurnitureMesh.gd")
+const _FurniturePlacer   = preload("res://scripts/FurniturePlacer.gd")
 const _FurnitureFrequency = preload("res://scripts/FurnitureFrequency.gd")
 
 const FURNITURE_FILL_FACTOR_DEFAULT: float = 0.11
@@ -89,6 +90,12 @@ var _perspective_fov: float = 50.0
 var _cluster_bias_strength: float = 0.7
 var _cluster_bias_radius_factor: float = 2.5
 var _composite_enable: bool = true
+
+# --- Phase 2.5.1 composite-unit refactor tuning ---
+var _front_u_gap: float = 0.5
+var _center_u_gap: float = 0.3
+var _centre_spiral_step: float = 2.0
+var _spiral_retry_step: float = 1.0
 
 # --- Colours ---
 const C_FLOOR_HALL = Color(0.42, 0.32, 0.22)
@@ -801,7 +808,10 @@ func _populate_room_boxes(room: Dictionary, hall_edge_x: float, sign_x: int, z_s
 
 	return obstacles
 
-# Populates the non-box floor with furniture (functions[]) per room.
+# Populates the room with furniture via FurnitureLayout's Array[FurnitureUnit]
+# output. One Node3D pivot per unit, member children inherit local transform.
+# The world mirror applies ONCE per unit root, never per member — per-entry
+# yaw correction and the pre-pass are deleted.
 func _populate_room_furniture(
 	room: Dictionary,
 	hall_edge_x: float,
@@ -812,9 +822,6 @@ func _populate_room_furniture(
 	if room.get("functions", []).is_empty():
 		return
 
-	# Doorway clearance in room-local coords. The door sits on the front wall
-	# (x = x_depth). In layout-local z, both sides use z_width * DOOR_STAGGER
-	# because the west side mirrors z before reaching world space.
 	var doorways: Array = []
 	if _door_clear_depth > 0.0:
 		var door_z_local: float = float(room.z_width) * DOOR_STAGGER
@@ -840,88 +847,44 @@ func _populate_room_furniture(
 			else:
 				remapped.append(g)
 		groups = remapped
-	var room_dims = Vector2(float(room.x_depth), float(room.z_width))
+
+	var room_dims := Vector2(float(room.x_depth), float(room.z_width))
 	var tuning: Dictionary = {
-		"cluster_bias_strength": _cluster_bias_strength,
-		"cluster_bias_radius_factor": _cluster_bias_radius_factor,
-		"small_tier_size_variation": _small_tier_size_variation,
+		"cluster_bias_strength":       _cluster_bias_strength,
+		"cluster_bias_radius_factor":  _cluster_bias_radius_factor,
+		"small_tier_size_variation":   _small_tier_size_variation,
+		"front_u_gap":                 _front_u_gap,
+		"center_u_gap":                _center_u_gap,
+		"centre_spiral_step":          _centre_spiral_step,
+		"spiral_retry_step":           _spiral_retry_step,
 	}
-	var entries: Array = _FurnitureLayout.layout_room(
+
+	var units: Array = _FurnitureLayout.layout_room(
 		groups, _furniture_bpv, box_obstacles, ROOM_H, doorways, room_dims, tuning)
 
-	var x_depth: float = float(room.x_depth)
-	var z_width: float = float(room.z_width)
+	for unit in units:
+		if unit.get("dropped", false): continue
 
-	# Pre-pass: compute world pivot positions so composite satellites can
-	# look toward their anchor's world position, independent of sign_x mirror
-	# gotchas. The entry→world math is local to this loop but the satellite's
-	# yaw depends on the anchor's world pivot, so we stage positions first.
-	var pivot_positions: Array = []
-	var anchor_pos_by_composite: Dictionary = {}
-	for e_pre in entries:
-		var fp_x_pre: float = float(e_pre["footprint"].x)
-		var fp_z_pre: float = float(e_pre["footprint"].y)
-		var wx_pre: float
-		var wz_pre: float
-		if sign_x > 0:
-			wx_pre = hall_edge_x + x_depth - e_pre["position"].x - fp_x_pre
-			wz_pre = z_start + e_pre["position"].z
-		else:
-			wx_pre = hall_edge_x - x_depth + e_pre["position"].x
-			wz_pre = z_start + z_width - e_pre["position"].z - fp_z_pre
-		var pp: Vector3 = Vector3(
-			wx_pre + fp_x_pre / 2.0,
-			float(e_pre["position"].y) + 0.005,
-			wz_pre + fp_z_pre / 2.0,
-		)
-		pivot_positions.append(pp)
-		if e_pre.get("composite_role", "") == "anchor":
-			var cid_pre: String = e_pre.get("composite_id", "")
-			if cid_pre != "":
-				anchor_pos_by_composite[cid_pre] = pp
+		var world_pos: Vector3 = _FurniturePlacer._mirror_position(
+			unit.root_position, sign_x, hall_edge_x, z_start, room_dims)
+		var world_yaw: float = _FurniturePlacer._mirror_yaw(unit.root_yaw, sign_x)
 
-	for i in range(entries.size()):
-		var e: Dictionary = entries[i]
-		var canonical: String = e["canonical"]
-		var ass: Dictionary = _furniture_assignment.get(canonical, {"tier": "small", "item_name": "dining-chair"})
-		var item_name: String = ass.item_name
-		var traits: Dictionary = _FurnitureTraits.traits_for(
-			canonical, item_name, bool(e["called"]))
-		var mesh_node: Node3D = _FurnitureMesh.build(
-			traits.item_name, e["dims"], traits, _furniture_label_scale)
+		var parent := Node3D.new()
+		parent.name = "FurnitureUnit"
+		parent.position = Vector3(world_pos.x, 0.005, world_pos.z)
+		parent.rotation_degrees = Vector3(0, world_yaw, 0)
+		_palace_root.add_child(parent)
 
-		# Pivot at the rotated footprint's centre so yaw rotates cleanly.
-		var pivot := Node3D.new()
-		pivot.name = "FurniturePivot"
-		pivot.position = pivot_positions[i]
+		for m in unit.members:
+			var traits: Dictionary = _FurnitureTraits.traits_for(
+				m.canonical, m.item_name, bool(m.called))
+			var mesh: Node3D = _FurnitureMesh.build(
+				m.item_name, m.dims, traits, _furniture_label_scale)
+			mesh.position = Vector3(-m.dims.x / 2.0, 0.0, -m.dims.z / 2.0)
 
-		# Default yaw: empirical `180 - local_yaw` mirror. Works for
-		# non-composite items (scatter, cluster, composite anchors).
-		var world_yaw: float = fposmod(180.0 - float(e["yaw"]), 360.0)
-
-		# Composite floor satellites look toward their anchor's world
-		# pivot. Snap along whichever world axis dominates the direction
-		# to the anchor, so a chair that sits on the long side of a
-		# table always faces perpendicular to that long side — even if
-		# the slot positions (with their pre-existing `cr/2` stagger)
-		# give a diagonal raw direction that round-to-90 would snap
-		# into the wrong quadrant. Tabletop satellites (on_host=true)
-		# keep the mirror formula.
-		if e.get("composite_role", "") == "satellite" and not e.get("on_host", false):
-			var cid: String = e.get("composite_id", "")
-			if anchor_pos_by_composite.has(cid):
-				var anchor_pp: Vector3 = anchor_pos_by_composite[cid]
-				var dx: float = anchor_pp.x - pivot.position.x
-				var dz: float = anchor_pp.z - pivot.position.z
-				if dx * dx + dz * dz > 0.0001:
-					if abs(dx) > abs(dz):
-						world_yaw = 90.0 if dx > 0.0 else 270.0
-					else:
-						world_yaw = 0.0 if dz > 0.0 else 180.0
-
-		pivot.rotation_degrees = Vector3(0, world_yaw, 0)
-		# mesh_node offset is in the pivot's pre-rotation frame. After yaw
-		# rotates, the mesh's unrotated AABB centres on the pivot.
-		mesh_node.position = Vector3(-e["dims"].x / 2.0, 0.0, -e["dims"].z / 2.0)
-		pivot.add_child(mesh_node)
-		_palace_root.add_child(pivot)
+			var child := Node3D.new()
+			child.name = m.item_name
+			child.position = m.local_offset
+			child.rotation_degrees = Vector3(0, m.local_yaw, 0)
+			child.add_child(mesh)
+			parent.add_child(child)
