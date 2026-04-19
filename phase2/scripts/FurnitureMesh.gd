@@ -35,6 +35,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "desk": return _build_desk(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "book-stack": return _build_book_stack(dims, traits)
+        "magazine-stack": return _build_magazine_stack(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
         "picture-frame": return _build_picture_frame(dims, traits)
@@ -363,6 +364,25 @@ static func _build_book_stack(dims: Vector3, traits: Dictionary) -> Node3D:
         root.add_child(_make_box_primitive(
             Vector3(book_w, book_h, book_d),
             Vector3(dims.x / 2.0 + x_jitter[i], i * book_h + book_h / 2.0, dims.z / 2.0 + z_jitter[i]),
+            colors[i], mat))
+
+    return root
+
+static func _build_magazine_stack(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Flat magazines — thinner (small y) and wider than books.
+    var mag_w := 0.95 * dims.x
+    var mag_d := 0.95 * dims.z
+    var mag_h := 0.3 * dims.y
+    var colors := [primary, accent, primary]
+    for i in 3:
+        root.add_child(_make_box_primitive(
+            Vector3(mag_w, mag_h, mag_d),
+            Vector3(dims.x / 2.0, i * mag_h + mag_h / 2.0, dims.z / 2.0),
             colors[i], mat))
 
     return root
