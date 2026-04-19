@@ -368,6 +368,30 @@ func test_cross_kin_plant_pulled_into_empty_tabletop_slot():
             assert_eq(s.kin_key, "B.ts", "cross-kin plant retains original kin_key")
     assert_true(plant_found)
 
+func test_cross_kin_armchair_pulled_into_couch_front_u():
+    var funcs = [
+        {"canonical": "A.ts::sofa", "bytes": 5000, "called": true},
+        {"canonical": "B.ts::a1",   "bytes": 400, "called": true},
+        {"canonical": "C.ts::a2",   "bytes": 400, "called": true},
+    ]
+    var assignment = _build_assignment(funcs, {
+        "A.ts::sofa": {"tier": "big",   "item_name": "couch"},
+        "B.ts::a1":   {"tier": "small", "item_name": "armchair"},
+        "C.ts::a2":   {"tier": "small", "item_name": "armchair"},
+    })
+    var groups = FurnitureGrouping.group_room(funcs, assignment)
+    var composites := []
+    for g in groups:
+        if g.tier == "composite": composites.append(g)
+    # Couch alone has no file-kin satellites → it starts as scatter, then the
+    # cross-kin pass pulls both armchairs in.
+    assert_eq(composites.size(), 1)
+    assert_eq(composites[0].anchor.item_name, "couch")
+    var n_armchairs := 0
+    for s in composites[0].satellites:
+        if s.item_name == "armchair": n_armchairs += 1
+    assert_eq(n_armchairs, 2, "both armchairs cross-kin pulled into couch")
+
 func test_cross_kin_book_stack_pulled_into_bookshelf_tabletop():
     var funcs = [
         {"canonical": "A.ts::shelf", "bytes": 5000, "called": true},

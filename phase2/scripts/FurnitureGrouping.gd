@@ -149,10 +149,13 @@ static func _redistribute_tabletop_items(groups: Array) -> Array:
     if free_items_by_type.is_empty():
         return working
 
-    # Step 2 — for each composite in working, fill empty slots from free_items.
+    # Step 2 — for each group whose anchor is a valid composite anchor, fill
+    # empty slots from free_items. Accepts scatter/cluster groups too so lone
+    # anchors can be upgraded to composites when cross-kin satellites pull in.
     for gi in range(working.size()):
         var g = working[gi]
-        if g.tier != "composite": continue
+        if not _FurnitureLayout._COMPOSITE_SIDE_ALLOC.has(g.anchor.item_name):
+            continue
         var alloc: Dictionary = _FurnitureLayout._COMPOSITE_SIDE_ALLOC.get(g.anchor.item_name, {})
 
         # Collect this composite's current per-type satellite counts.
