@@ -140,9 +140,10 @@ var _cluster_radius_value_label: Label
 var _composite_enable_checkbox: CheckBox
 
 func _ready() -> void:
-	_scene_data = _load_scene_json(SCENE_JSON_PATH)
+	var scene_path := _resolve_scene_path()
+	_scene_data = _load_scene_json(scene_path)
 	if _scene_data.is_empty():
-		push_error("Failed to load scene.json at %s" % SCENE_JSON_PATH)
+		push_error("Failed to load scene.json at %s" % scene_path)
 		return
 	var scale_dict = _scene_data.get("scale", {})
 	_bytes_per_voxel = float(scale_dict.get("bytes_per_voxel", 100.0))
@@ -192,6 +193,14 @@ func _gather_unique_functions(rooms: Array) -> Array:
 	return seen.values()
 
 # ---------- scene.json loading ----------
+
+func _resolve_scene_path() -> String:
+	# CODEPALACE_SCENE env var overrides the default path. Used by
+	# bin/codepalace to pass the just-analyzed user scene.
+	var env := OS.get_environment("CODEPALACE_SCENE")
+	if env != "":
+		return env
+	return SCENE_JSON_PATH
 
 func _load_scene_json(path: String) -> Dictionary:
 	var f = FileAccess.open(path, FileAccess.READ)

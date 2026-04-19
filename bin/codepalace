@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# CodePalace onboarding wrapper: analyze a codebase and open it as a palace.
+#
+#   bin/codepalace <path-to-codebase>
+#
+# Runs the TypeScript analyzer against <path-to-codebase>, writes the resulting
+# scene.json to phase2/data/user-scene.json, then launches Godot pointed at it.
+# Only TypeScript codebases are supported right now (the analyzer is TS-only).
+
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+    cat <<EOF >&2
+usage: bin/codepalace <path-to-codebase>
+
+Currently supports TypeScript / JavaScript codebases. Requires:
+  - Node >= 22
+  - Godot 4.3 (either on PATH or at ~/.local/bin/godot)
+
+Example:
+  bin/codepalace ~/projects/my-app
+EOF
+    exit 1
+fi
+
+if [[ ! -d "$1" ]]; then
+    echo "error: '$1' is not a directory" >&2
+    exit 1
+fi
+codebase="$(cd "$1" && pwd)"
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$script_dir/.." && pwd)"
+analyzer_dir="$repo_root/analyzers/ts"
+scene_path="$repo_root/phase2/data/user-scene.json"
+
+# Install analyzer deps on first run.
+if [[ ! -d "$analyzer_dir/node_modules" ]]; then
+    echo "First run — installing analyzer dependencies (this happens once)..."
+    (cd "$analyzer_dir" && npm install --silent)
+fi
+
+# Locate Godot.
+godot_bin=""
+if command -v godot >/dev/null 2>&1; then
+    godot_bin="$(command -v godot)"
+elif [[ -x "$HOME/.local/bin/godot" ]]; then
+    godot_bin="$HOME/.local/bin/godot"
+else
+    cat <<EOF >&2
+error: godot binary not found.
+
+Install Godot 4.3 from https://godotengine.org/download and make it available
+either on your PATH (as 'godot') or at ~/.local/bin/godot.
+EOF
+    exit 1
+fi
+
+echo "Analyzing $codebase..."
+(cd "$analyzer_dir" && npm run --silent analyze -- "$codebase") > "$scene_path"
+echo "Scene written to $scene_path"
+
+echo "Launching Godot..."
+echo "  (In the editor, press F5 to run. Press F8 to stop.)"
+exec env CODEPALACE_SCENE="res://data/user-scene.json" \
+    "$godot_bin" -e --path "$repo_root/phase2"
