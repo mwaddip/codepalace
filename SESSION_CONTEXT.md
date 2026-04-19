@@ -56,9 +56,16 @@ After silhouettes landed the user walked through cardano + opnet and flagged iss
 - **Chair-under-table height rescale.** When dining-chair is a satellite of desk/regular-table/dinner-table/palace-long-table, chair dims rescale uniformly to `dims.y = 1.33 × anchor.dims.y`. Chair seat (0.53×) always lands below anchor top (0.92×).
 - **Anchor / satellite entries** tagged with `composite_role` so the renderer can distinguish them.
 
-### Phase 2.5.1 yaw rabbit hole (NOT FIXED — refactor pending)
+### Phase 2.5.1 yaw rabbit hole — SPEC + PLAN READY
 
-Composite-satellite orientation still wrong in some rooms after six attempted patches. See `project_orientation_session_wip.md` for the full attempt trail. **Next session refactors to "compose composite as a unit" per `feedback_composite_as_unit.md`.** The six per-entry yaw patches layered complexity without fixing all cases.
+Six attempts at per-entry yaw correction confirmed the bug is architectural, not formulaic. Brainstorming + design completed 2026-04-19.
+
+- **Spec:** `docs/superpowers/specs/2026-04-19-codepalace-composite-unit-refactor-design.md` (550 lines).
+- **Plan:** `docs/superpowers/plans/2026-04-19-codepalace-composite-unit-refactor.md` (24 tasks, 7 phases).
+
+Refactor splits `FurnitureLayout` into four modules (`FurnitureGrouping` extended, new `FurnitureComposite` + `FurniturePlacer`, thin orchestrator layout). `PalaceRenderer` rewritten to iterate units with one world transform per unit root. New features: couch U-set (armchairs + optional coffee-table, optional plant on coffee-table via nested tabletop filling), CentreSpiral placement (golden-angle), WallHugger placement (outer wall preferred). Lamp satellites deleted (lamps now floor-standalone). Attract post-pass deleted (replaced by generalised cross-kin redistribution in grouping).
+
+**Next session executes the plan inline via `superpowers:executing-plans`.**
 
 **Locked defaults (unchanged except where noted above):**
 - `_fill_factor` (boxes) = **0.35**
@@ -102,11 +109,9 @@ cd analyzers/ts && npm test
 
 ## Next task
 
-**Refactor composite placement to build-then-place.** The idea: a composite (table+chairs, bed+nightstands, desk+chair, couch+side-table, etc.) is assembled ONCE as a rigid unit in a neutral local frame. Internal positions and yaws are baked there. The renderer places the whole unit into the room with ONE world transform (one position, one yaw) — the room mirror then flips the unit's outer transform, and children stay correctly relative to each other without any per-entry yaw correction.
+**Execute the composite-unit refactor plan inline.** Plan: `docs/superpowers/plans/2026-04-19-codepalace-composite-unit-refactor.md`. 24 tasks, 7 phases. Use `superpowers:executing-plans`. Start with Task 1 (add `_WALL_AFFINITY` dict).
 
-See `feedback_composite_as_unit.md` and `project_orientation_session_wip.md` for motivation + trail of attempted patches.
-
-Longer-term threads still open:
+Longer-term threads still open (unchanged by refactor):
 1. **Coffee-table stacking tightening.** `max_count = 3` on 1.4m tabletop stacks items visually.
 2. **Wall-hugging.** Storage + beds prefer wall-adjacent placement.
 3. **Corner preference.** Sculptures / mannequins / suits-of-armor bias toward corners.
