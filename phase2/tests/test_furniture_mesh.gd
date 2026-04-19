@@ -616,3 +616,24 @@ func test_lamp_shade_uses_primary_color():
     assert_not_null(accent_child)
     assert_not_null(primary_child)
     n.queue_free()
+
+# Crash-proofing: every known item_name builds without error.
+# No assertions about output shape beyond "builder returned a Node3D".
+func test_all_known_items_build_without_error():
+    var items = [
+        # Small tier
+        "dining-chair", "plant-pot", "book-stack", "magazine-stack", "lamp",
+        "vase", "picture-frame", "side-table", "coffee-table", "nightstand",
+        "desk", "bookshelf", "floor-plant",
+        # Big tier
+        "regular-table", "dinner-table", "palace-long-table", "couch",
+        "single-bed", "twin-bed", "dresser", "chest-of-drawers", "wardrobe",
+        "armoire", "mannequin", "suit-of-armor", "sculpture",
+    ]
+    assert_eq(items.size(), 26, "item list must cover all 26 canonical items")
+    for item in items:
+        var dims = Vector3(1.0, 1.0, 1.0)
+        var n = FurnitureMesh.build(item, dims, _traits("Seating", "pristine", item))
+        assert_not_null(n, "build('%s') returned null" % item)
+        assert_true(n is Node3D, "build('%s') did not return Node3D" % item)
+        n.queue_free()
