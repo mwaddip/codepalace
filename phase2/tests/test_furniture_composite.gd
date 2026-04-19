@@ -48,3 +48,40 @@ func test_compose_scatter_single_member_unit():
     assert_false(unit.dropped)
     assert_true(member.has("composite_id"))
     assert_eq(member.kin_key, "foo::a")
+
+func test_compose_cluster_anchor_at_origin_satellites_biased():
+    var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
+    var sat1 := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
+    var sat2 := _member("kin::ch2", "dining-chair", 100, true, "Seating", "small")
+    var group := {
+        "tier": "cluster",
+        "kinship": "file",
+        "anchor": anchor,
+        "satellites": [sat1, sat2],
+    }
+    var tuning := {"cluster_bias_radius_factor": 2.5}
+    var unit := FurnitureComposite.compose_cluster(group, 10.0, tuning)
+    assert_eq(unit.members.size(), 3)
+    var anchor_m: Dictionary = unit.members[0]
+    assert_eq(anchor_m.role, "anchor")
+    assert_eq(anchor_m.local_offset, Vector3.ZERO, "anchor at composite origin")
+    # Satellites must all share the same composite_id as the anchor.
+    var cid: String = anchor_m.composite_id
+    for i in range(1, unit.members.size()):
+        assert_eq(unit.members[i].composite_id, cid)
+        assert_eq(unit.members[i].role, "satellite")
+        # Satellite offset is within bias_radius of origin.
+        var off_len := Vector2(unit.members[i].local_offset.x, unit.members[i].local_offset.z).length()
+        var max_bias: float = 2.5 * max(anchor_m.dims.x, anchor_m.dims.z)
+        assert_true(off_len <= max_bias + 0.01, "satellite offset within bias radius")
+    # Bbox covers all members.
+    assert_true(unit.bbox.x > 0.0 and unit.bbox.y > 0.0)
+
+func test_compose_cluster_deterministic():
+    var anchor := _member("kin::tbl", "dinner-table", 5000, true, "Surface", "big")
+    var sat := _member("kin::ch1", "dining-chair", 100, true, "Seating", "small")
+    var group := {"tier": "cluster", "kinship": "file", "anchor": anchor, "satellites": [sat]}
+    var u1 := FurnitureComposite.compose_cluster(group, 10.0, {})
+    var u2 := FurnitureComposite.compose_cluster(group, 10.0, {})
+    assert_eq(u1.members[1].local_offset, u2.members[1].local_offset,
+        "cluster offsets deterministic")

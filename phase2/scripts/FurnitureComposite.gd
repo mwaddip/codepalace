@@ -80,11 +80,69 @@ static func _member_dict(src: Dictionary, dims: Vector3, local_offset: Vector3,
         "composite_id":    composite_id,
     }
 
-# Cluster unit. Anchor at origin; satellites at hash-biased offsets within
-# bias_radius * anchor.footprint_max. Bbox covers all members + gap.
+const DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR: float = 2.5
+const CLUSTER_MEMBER_GAP: float = 0.3
+
+# Deterministic [0,1) seeds from canonical — same formula as FurnitureLayout.
+static func _seeds_from_canonical(canonical: String) -> Array:
+    return _FurnitureLayout._seeds_from_canonical(canonical)
+
+# Cluster bakes satellites at hash-biased offsets around the anchor in the
+# cluster's local frame (anchor at origin). No room coords involved.
 static func compose_cluster(group: Dictionary, bpv: float, tuning: Dictionary) -> Dictionary:
-    push_error("compose_cluster not yet implemented")
-    return {}
+    var anchor: Dictionary = group.anchor
+    var satellites: Array = group.satellites
+    var stsv: float = float(tuning.get("small_tier_size_variation", 0.0))
+    var bias_factor: float = float(tuning.get("cluster_bias_radius_factor", DEFAULT_CLUSTER_BIAS_RADIUS_FACTOR))
+
+    var stbv_total: float = float(anchor.bytes)
+    var n: int = 1
+    for s in satellites:
+        stbv_total += float(s.bytes); n += 1
+    var stbv: float = (stbv_total / float(n)) * 0.5 / bpv
+
+    var anchor_dims: Vector3 = _FurnitureLayout.compute_dims_tiered(
+        float(anchor.bytes), anchor.item_name, bpv, float(anchor.size_modulation),
+        anchor.get("tier", "big"), stsv, stbv)
+    var max_anchor_fp: float = max(anchor_dims.x, anchor_dims.z)
+    var bias_radius: float = bias_factor * max_anchor_fp
+
+    var composite_id: String = "cluster:" + anchor.canonical
+
+    var members: Array = [_member_dict(anchor, anchor_dims, Vector3.ZERO, 0.0, "anchor", "floor", composite_id)]
+
+    var min_x: float = -anchor_dims.x / 2.0
+    var max_x: float =  anchor_dims.x / 2.0
+    var min_z: float = -anchor_dims.z / 2.0
+    var max_z: float =  anchor_dims.z / 2.0
+
+    for s in satellites:
+        var sd: Vector3 = _FurnitureLayout.compute_dims_tiered(
+            float(s.bytes), s.item_name, bpv, float(s.size_modulation),
+            s.get("tier", "big"), stsv, stbv)
+        var seeds: Array = _seeds_from_canonical(s.canonical)
+        var x_seed: float = seeds[0]
+        var z_seed: float = seeds[1]
+        var off_x: float = (x_seed * 2.0 - 1.0) * bias_radius
+        var off_z: float = (z_seed * 2.0 - 1.0) * bias_radius
+        var offset: Vector3 = Vector3(off_x, 0.0, off_z)
+        members.append(_member_dict(s, sd, offset, 0.0, "satellite", "floor", composite_id))
+        min_x = min(min_x, off_x - sd.x / 2.0)
+        max_x = max(max_x, off_x + sd.x / 2.0)
+        min_z = min(min_z, off_z - sd.z / 2.0)
+        max_z = max(max_z, off_z + sd.z / 2.0)
+
+    var bbox := Vector2((max_x - min_x) + CLUSTER_MEMBER_GAP, (max_z - min_z) + CLUSTER_MEMBER_GAP)
+
+    return {
+        "root_position":    Vector3.ZERO,
+        "root_yaw":         0.0,
+        "bbox":             bbox,
+        "world_footprint":  Vector2.ZERO,
+        "members":          members,
+        "strategy":         "",
+        "dropped":          false,
+    }
 
 # Composite unit. Anchor at origin; satellites positioned per ALLOC slot
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
