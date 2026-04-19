@@ -55,6 +55,7 @@ static func compose_scatter(member: Dictionary, bpv: float, tuning: Dictionary) 
         "root_position":    Vector3.ZERO,
         "root_yaw":         0.0,
         "bbox":             Vector2(dims.x, dims.z),
+        "bbox_offset":      Vector3.ZERO,
         "world_footprint":  Vector2.ZERO,
         "members":          [m],
         "strategy":         "",
@@ -139,11 +140,13 @@ static func compose_cluster(group: Dictionary, bpv: float, tuning: Dictionary) -
         max_z = max(max_z, off_z + sd.z / 2.0)
 
     var bbox := Vector2((max_x - min_x) + CLUSTER_MEMBER_GAP, (max_z - min_z) + CLUSTER_MEMBER_GAP)
+    var bbox_offset := Vector3((min_x + max_x) / 2.0, 0.0, (min_z + max_z) / 2.0)
 
     return {
         "root_position":    Vector3.ZERO,
         "root_yaw":         0.0,
         "bbox":             bbox,
+        "bbox_offset":      bbox_offset,
         "world_footprint":  Vector2.ZERO,
         "members":          members,
         "strategy":         "",
@@ -157,6 +160,12 @@ const CHAIR_HOST_ITEMS := [
 ]
 const DEFAULT_FRONT_U_GAP: float = 0.5
 const DEFAULT_CENTER_U_GAP: float = 0.3
+
+# Items eligible for "any" tabletop slots. A chair, bed, or wardrobe landing
+# on top of a table is a bug. Only tabletop-friendly items qualify.
+const TABLETOP_ELIGIBLE := [
+    "plant-pot", "vase", "book-stack", "magazine-stack", "picture-frame"
+]
 
 # Composite unit. Anchor at origin; satellites positioned per ALLOC slot
 # geometry. Nested tabletop slots filled one level deep. Nightstand-to-bed
@@ -256,11 +265,16 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
         var pool_type: String = ts.satellite_type  # "any" or a specific item
         var max_n: int = int(ts.max_count)
 
-        # Collect eligible satellites not yet emitted.
+        # Collect eligible satellites not yet emitted. "any" pool is
+        # whitelisted to TABLETOP_ELIGIBLE so a leftover chair can't end up
+        # on top of a table.
         var candidates: Array = []
         for si in range(satellites.size()):
             if emitted_satellite_indices.has(si): continue
-            if pool_type != "any" and satellites[si].item_name != pool_type: continue
+            if pool_type == "any":
+                if not TABLETOP_ELIGIBLE.has(satellites[si].item_name): continue
+            elif satellites[si].item_name != pool_type:
+                continue
             candidates.append(si)
         if candidates.is_empty(): continue
 
@@ -292,7 +306,10 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
             var candidates: Array = []
             for si in range(satellites.size()):
                 if emitted_satellite_indices.has(si): continue
-                if pool_type != "any" and satellites[si].item_name != pool_type: continue
+                if pool_type == "any":
+                    if not TABLETOP_ELIGIBLE.has(satellites[si].item_name): continue
+                elif satellites[si].item_name != pool_type:
+                    continue
                 candidates.append(si)
             if candidates.is_empty(): continue
             var n_to_place: int = min(candidates.size(), max_n)
@@ -337,13 +354,33 @@ static func compose_composite(group: Dictionary, bpv: float, tuning: Dictionary)
         bbox_max_z = max(bbox_max_z, mz + fp_z / 2.0)
 
     var bbox := Vector2(bbox_max_x - bbox_min_x, bbox_max_z - bbox_min_z)
+    # bbox_offset: centre of the composite's axis-aligned footprint in
+    # composite-local coords (anchor sits at origin). Asymmetric composites
+    # (e.g., bed + nightstand on one side) have a non-zero offset. The
+    # placer rotates this by root_yaw to get the world bbox centre for
+    # collision checks.
+    var bbox_offset := Vector3(
+        (bbox_min_x + bbox_max_x) / 2.0,
+        0.0,
+        (bbox_min_z + bbox_max_z) / 2.0,
+    )
+
+    # Overflow: satellites the ALLOC slots couldn't absorb. Returned so the
+    # orchestrator can re-emit them as scatter units rather than dropping
+    # them silently.
+    var overflow: Array = []
+    for si in range(satellites.size()):
+        if emitted_satellite_indices.has(si): continue
+        overflow.append(satellites[si])
 
     return {
         "root_position":    Vector3.ZERO,
         "root_yaw":         0.0,
         "bbox":             bbox,
+        "bbox_offset":      bbox_offset,
         "world_footprint":  Vector2.ZERO,
         "members":          members,
+        "overflow_members": overflow,
         "strategy":         "",
         "dropped":          false,
     }

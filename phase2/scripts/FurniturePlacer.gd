@@ -21,6 +21,30 @@ static func _mirror_yaw(local_yaw: float, sign_x: int) -> float:
     else:
         return fposmod(180.0 - local_yaw, 360.0)
 
+# Rotates a composite-local offset by a yaw (0/90/180/270 deg) around Y.
+# Used to convert bbox_offset → world_bbox_offset for collision checks.
+static func _rotate_offset(offset: Vector3, yaw_deg: float) -> Vector3:
+    var yaw_i: int = int(round(yaw_deg)) % 360
+    if yaw_i < 0: yaw_i += 360
+    match yaw_i:
+        0:   return offset
+        90:  return Vector3(offset.z, offset.y, -offset.x)
+        180: return Vector3(-offset.x, offset.y, -offset.z)
+        270: return Vector3(-offset.z, offset.y, offset.x)
+        _:   return offset  # non-cardinal yaws fall back to identity
+
+# Computes the world axis-aligned footprint (fp_x, fp_z) from a unit's bbox
+# under a given room-local yaw.
+static func _world_footprint(unit: Dictionary, yaw_deg: float) -> Vector2:
+    var bbox: Vector2 = unit.bbox
+    return Vector2(bbox.x, bbox.y) if int(round(yaw_deg)) % 180 == 0 else Vector2(bbox.y, bbox.x)
+
+# World bbox centre = root_position + rotated bbox_offset.
+static func _world_bbox_centre(unit: Dictionary, root_pos: Vector3, yaw_deg: float) -> Vector2:
+    var off: Vector3 = unit.get("bbox_offset", Vector3.ZERO)
+    var rot: Vector3 = _rotate_offset(off, yaw_deg)
+    return Vector2(root_pos.x + rot.x, root_pos.z + rot.z)
+
 # Transform a room-local anchor-centre point to world-anchor-centre per sign_x.
 static func _mirror_position(
     room_local_anchor_centre: Vector3,
@@ -100,10 +124,10 @@ static func _place_centre_spiral(
     var yaw_idx: int = int(floor(yaw_seed * 4.0))
     var yaw: float = float(yaw_idx) * 90.0
 
-    var bbox_x: float = unit.bbox.x
-    var bbox_z: float = unit.bbox.y
-    var fp_x: float = bbox_x if yaw_idx % 2 == 0 else bbox_z
-    var fp_z: float = bbox_z if yaw_idx % 2 == 0 else bbox_x
+    var fp: Vector2 = _world_footprint(unit, yaw)
+    var fp_x: float = fp.x
+    var fp_z: float = fp.y
+    var rotated_off: Vector3 = _rotate_offset(unit.get("bbox_offset", Vector3.ZERO), yaw)
 
     var room_centre := Vector2(room_dims.x / 2.0, room_dims.y / 2.0)
     var step: float = float(tuning.get("centre_spiral_step", DEFAULT_CENTRE_SPIRAL_STEP))
@@ -114,9 +138,9 @@ static func _place_centre_spiral(
     var theta_rad: float = deg_to_rad(theta_deg)
 
     for retry in range(MAX_RETRIES):
+        # cx, cz are candidate BBOX CENTRES.
         var cx: float = room_centre.x + r * cos(theta_rad)
         var cz: float = room_centre.y + r * sin(theta_rad)
-        # Clamp to room bounds.
         var min_cx: float = WALL_PADDING + fp_x / 2.0
         var max_cx: float = room_dims.x - WALL_PADDING - fp_x / 2.0
         var min_cz: float = WALL_PADDING + fp_z / 2.0
@@ -124,9 +148,12 @@ static func _place_centre_spiral(
         cx = clamp(cx, min_cx, max_cx)
         cz = clamp(cz, min_cz, max_cz)
         if not _collides(cx, cz, fp_x, fp_z, already_placed, forbidden):
-            out.root_position = Vector3(cx, 0.0, cz)
+            var root_x: float = cx - rotated_off.x
+            var root_z: float = cz - rotated_off.z
+            out.root_position = Vector3(root_x, 0.0, root_z)
             out.root_yaw = yaw
             out.world_footprint = Vector2(fp_x, fp_z)
+            out.world_bbox_centre = Vector2(cx, cz)
             out.strategy = "centre-spiral"
             out.dropped = false
             return out
@@ -167,31 +194,47 @@ static func _place_wall_hugger(unit: Dictionary, room_dims: Vector2,
         else:
             fp_x = unit.bbox.y; fp_z = unit.bbox.x
 
-        # Anchor centre position depending on wall.
+        # Anchor centre position depending on wall. Anchor's back sits
+        # WALL_PADDING away from the wall so there's a visible gap.
         var cx: float; var cz: float
         match cand.wall:
             "outer":
-                cx = anchor_dims.z / 2.0  # back of anchor flush to x=0
+                cx = WALL_PADDING + anchor_dims.z / 2.0
+                # Anchor's front must also fit inside the room.
+                if cx + fp_x / 2.0 > room_dims.x - WALL_PADDING: continue
                 var min_cz: float = WALL_PADDING + fp_z / 2.0
                 var max_cz: float = room_dims.y - WALL_PADDING - fp_z / 2.0
                 if min_cz > max_cz: continue
                 cz = min_cz + z_hash * (max_cz - min_cz)
             "z0":
-                cz = anchor_dims.z / 2.0
+                cz = WALL_PADDING + anchor_dims.z / 2.0
+                if cz + fp_z / 2.0 > room_dims.y - WALL_PADDING: continue
                 var min_cx: float = WALL_PADDING + fp_x / 2.0
                 var max_cx: float = room_dims.x - WALL_PADDING - fp_x / 2.0
                 if min_cx > max_cx: continue
                 cx = min_cx + x_hash * (max_cx - min_cx)
             "z1":
-                cz = room_dims.y - anchor_dims.z / 2.0
+                cz = room_dims.y - WALL_PADDING - anchor_dims.z / 2.0
+                if cz - fp_z / 2.0 < WALL_PADDING: continue
                 var min_cx2: float = WALL_PADDING + fp_x / 2.0
                 var max_cx2: float = room_dims.x - WALL_PADDING - fp_x / 2.0
                 if min_cx2 > max_cx2: continue
                 cx = min_cx2 + x_hash * (max_cx2 - min_cx2)
-        if not _collides(cx, cz, fp_x, fp_z, already_placed, forbidden):
+        # cx/cz are anchor-root centre (anchor's back flush to wall);
+        # collision uses world bbox centre, offset from the root.
+        var rotated_off: Vector3 = _rotate_offset(unit.get("bbox_offset", Vector3.ZERO), yaw)
+        var bcx: float = cx + rotated_off.x
+        var bcz: float = cz + rotated_off.z
+        # Ensure bbox also fits inside the room.
+        if bcx - fp_x / 2.0 < WALL_PADDING or bcx + fp_x / 2.0 > room_dims.x - WALL_PADDING:
+            continue
+        if bcz - fp_z / 2.0 < WALL_PADDING or bcz + fp_z / 2.0 > room_dims.y - WALL_PADDING:
+            continue
+        if not _collides(bcx, bcz, fp_x, fp_z, already_placed, forbidden):
             out.root_position = Vector3(cx, 0.0, cz)
             out.root_yaw = yaw
             out.world_footprint = Vector2(fp_x, fp_z)
+            out.world_bbox_centre = Vector2(bcx, bcz)
             out.strategy = "wall-hugger"
             out.dropped = false
             return out
@@ -214,11 +257,13 @@ static func _place_scatter(unit: Dictionary, room_dims: Vector2,
     var yaw_idx: int = int(floor(yaw_seed * 4.0))
     var yaw: float = float(yaw_idx) * 90.0
 
-    var bbox_x: float = unit.bbox.x
-    var bbox_z: float = unit.bbox.y
-    var fp_x: float = bbox_x if yaw_idx % 2 == 0 else bbox_z
-    var fp_z: float = bbox_z if yaw_idx % 2 == 0 else bbox_x
+    var fp: Vector2 = _world_footprint(unit, yaw)
+    var fp_x: float = fp.x
+    var fp_z: float = fp.y
+    var rotated_off: Vector3 = _rotate_offset(unit.get("bbox_offset", Vector3.ZERO), yaw)
 
+    # cx, cz in this loop are the candidate BBOX CENTRE (not anchor root).
+    # The anchor root = bbox_centre - rotated(bbox_offset).
     var min_x: float = WALL_PADDING + fp_x / 2.0
     var max_x: float = room_dims.x - WALL_PADDING - fp_x / 2.0
     var min_z: float = WALL_PADDING + fp_z / 2.0
@@ -232,9 +277,12 @@ static func _place_scatter(unit: Dictionary, room_dims: Vector2,
         var cx: float = min_x + x_seed * (max_x - min_x)
         var cz: float = min_z + z_seed * (max_z - min_z)
         if not _collides(cx, cz, fp_x, fp_z, already_placed, forbidden):
-            out.root_position = Vector3(cx, 0.0, cz)
+            var root_x: float = cx - rotated_off.x
+            var root_z: float = cz - rotated_off.z
+            out.root_position = Vector3(root_x, 0.0, root_z)
             out.root_yaw = yaw
             out.world_footprint = Vector2(fp_x, fp_z)
+            out.world_bbox_centre = Vector2(cx, cz)
             out.strategy = "scatter"
             out.dropped = false
             return out
@@ -249,14 +297,21 @@ static func _place_scatter(unit: Dictionary, room_dims: Vector2,
 # plus forbidden Rect2 obstacles (whose position is a corner).
 static func _collides(cx: float, cz: float, fp_x: float, fp_z: float,
                       placed: Array, forbidden: Array) -> bool:
+    # cx, cz are the candidate unit's WORLD BBOX CENTRE (not the anchor
+    # root). Asymmetric composites (e.g., bed + nightstand) have the bbox
+    # centre offset from the root — see `_world_bbox_centre`.
     var ax: float = cx - fp_x / 2.0
     var az: float = cz - fp_z / 2.0
     var aw: float = fp_x + ITEM_GAP
     var ad: float = fp_z + ITEM_GAP
     for p in placed:
         if p.get("dropped", false): continue
-        var bx: float = p.root_position.x - p.world_footprint.x / 2.0
-        var bz: float = p.root_position.z - p.world_footprint.y / 2.0
+        # Placed unit's world bbox centre (falls back to root_position for
+        # units that don't store world_bbox_centre — e.g., if something went
+        # wrong during placement).
+        var pc: Vector2 = p.get("world_bbox_centre", Vector2(p.root_position.x, p.root_position.z))
+        var bx: float = pc.x - p.world_footprint.x / 2.0
+        var bz: float = pc.y - p.world_footprint.y / 2.0
         var bw: float = p.world_footprint.x + ITEM_GAP
         var bd: float = p.world_footprint.y + ITEM_GAP
         if (ax < bx + bw) and (bx < ax + aw) and (az < bz + bd) and (bz < az + ad):

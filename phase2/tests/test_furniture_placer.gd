@@ -85,10 +85,11 @@ func test_wall_hugger_outer_wall_first():
     assert_eq(p.strategy, "wall-hugger")
     # Wall-hugger on outer wall → root_yaw = 90.
     assert_almost_eq(p.root_yaw, 90.0, 0.01)
-    # Anchor back flush to x=0. Anchor centre at x=anchor.d/2 (post-rotation).
+    # Anchor back sits WALL_PADDING away from x=0. Anchor centre at
+    # WALL_PADDING + anchor.z/2 room-local.
     var anchor_m: Dictionary = p.members[0]
-    assert_almost_eq(p.root_position.x, anchor_m.dims.z / 2.0, 0.01,
-        "wall-hugger anchor centre at anchor.z/2 room-local")
+    assert_almost_eq(p.root_position.x, FurniturePlacer.WALL_PADDING + anchor_m.dims.z / 2.0, 0.01,
+        "wall-hugger anchor centre padded away from outer wall")
 
 func test_wall_hugger_two_units_second_takes_short_wall():
     var u1 := _synth_wall_unit("wardrobe")

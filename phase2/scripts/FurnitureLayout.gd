@@ -316,7 +316,12 @@ static func layout_room(
     for g in groups:
         match g.tier:
             "composite":
-                units.append(_FurnitureComposite.compose_composite(g, bpv, tuning_with_stbv))
+                var cu: Dictionary = _FurnitureComposite.compose_composite(g, bpv, tuning_with_stbv)
+                units.append(cu)
+                # Overflow: satellites that didn't fit into ALLOC slots
+                # become individual scatter units so they still render.
+                for om in cu.get("overflow_members", []):
+                    units.append(_FurnitureComposite.compose_scatter(om, bpv, tuning_with_stbv))
             "cluster":
                 units.append(_FurnitureComposite.compose_cluster(g, bpv, tuning_with_stbv))
             _:  # scatter
