@@ -28,6 +28,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
+        "picture-frame": return _build_picture_frame(dims, traits)
         _:
             return _build_placeholder(dims, traits)
 
@@ -237,6 +238,42 @@ static func _build_mannequin(dims: Vector3, traits: Dictionary) -> Node3D:
         head_radius,
         Vector3(dims.x / 2.0, head_y, dims.z / 2.0),
         primary, mat))
+
+    return root
+
+static func _build_picture_frame(dims: Vector3, traits: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    var primary := Color(traits.primary_color)
+    var accent := Color(traits.accent_color)
+    var mat: String = traits.material
+
+    # Frame (accent) — thick border with a shallow z extent
+    var frame_w := 0.9 * dims.x
+    var frame_h := 0.9 * dims.y
+    var frame_d := 0.4 * dims.z
+    var frame_y := 0.1 * dims.y + frame_h / 2.0
+    root.add_child(_make_box_primitive(
+        Vector3(frame_w, frame_h, frame_d),
+        Vector3(dims.x / 2.0, frame_y, dims.z - frame_d / 2.0),
+        accent, mat))
+
+    # Canvas (primary) — smaller box centered on frame's front face
+    var canvas_w := 0.8 * dims.x
+    var canvas_h := 0.8 * dims.y
+    var canvas_d := 0.2 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(canvas_w, canvas_h, canvas_d),
+        Vector3(dims.x / 2.0, frame_y, dims.z - frame_d - canvas_d / 2.0),
+        primary, mat))
+
+    # Kickstand (accent) — thin vertical box at bottom back
+    var kick_w := 0.1 * dims.x
+    var kick_h := 0.3 * dims.y
+    var kick_d := 0.9 * dims.z
+    root.add_child(_make_box_primitive(
+        Vector3(kick_w, kick_h, kick_d),
+        Vector3(dims.x / 2.0, kick_h / 2.0, dims.z / 2.0),
+        accent, mat))
 
     return root
 
