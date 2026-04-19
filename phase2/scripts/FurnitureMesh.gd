@@ -29,6 +29,7 @@ static func _build_by_item_name(item_name: String, dims: Vector3, traits: Dictio
         "twin-bed": return _build_twin_bed(dims, traits)
         "dinner-table": return _build_dinner_table(dims, traits)
         "side-table": return _build_side_table(dims, traits)
+        "coffee-table": return _build_coffee_table(dims, traits)
         "bookshelf": return _build_bookshelf(dims, traits)
         "lamp": return _build_lamp(dims, traits)
         "mannequin": return _build_mannequin(dims, traits)
@@ -218,6 +219,9 @@ static func _build_dinner_table(dims: Vector3, traits: Dictionary) -> Node3D:
     return root
 
 static func _build_side_table(dims: Vector3, traits: Dictionary) -> Node3D:
+    return _build_dinner_table(dims, traits)
+
+static func _build_coffee_table(dims: Vector3, traits: Dictionary) -> Node3D:
     return _build_dinner_table(dims, traits)
 
 # === Builders: Storage ===
